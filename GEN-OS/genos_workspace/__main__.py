@@ -9,11 +9,22 @@ from wsgiref.simple_server import make_server
 from .catalog import ARCHIVE, SOURCE, load_catalog
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
-MARK = (
-    '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">'
-    '<path d="M3 17 9 10l4 3 8-8" stroke="currentColor" stroke-width="2" '
-    'stroke-linecap="round" stroke-linejoin="round"/></svg>'
-)
+def page_shell(content):
+    return (
+        '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f'<title>GEN-OS · Кабинет развития</title><style>{STYLE}</style></head><body>'
+        '<main><header class="brand"><a class="brand-title" href="/">GEN–OS</a>'
+        '<small>ЛИЧНЫЙ КАБИНЕТ<br>ЛОКАЛЬНЫЙ ПРОТОТИП</small></header>'
+        f'{content}</main></body></html>'
+    )
+
+
+def error_page(message):
+    return page_shell(
+        '<section class="panel"><span class="eyebrow error">Не удалось открыть запрос</span>'
+        f'<h1>{escape(message)}</h1><p><a href="/">Вернуться к маршруту</a></p></section>'
+    )
 
 
 def render(catalog, role="", selected=(), compared=False):
@@ -53,14 +64,22 @@ def render(catalog, role="", selected=(), compared=False):
         after = ""
         if compared:
             names = "".join(f"<li>{escape(skill.name)}</li>" for skill in unknown[:10])
-            if unknown:
+            if skills:
                 content = (
-                    f'<p class="metric">{len(known)} <span>уже отмечено</span></p>'
-                    f'<p class="muted">Не отмечено: {len(unknown)} навыков и инструментов.</p>'
-                    f'<p class="muted">Список в порядке каталога (до 10).</p><ul>{names}</ul>'
+                    f'<div class="metrics"><p class="metric">{len(known)} <span>уже отмечено</span></p>'
+                    '<div class="measure"><label class="meter-label" for="skill-count">'
+                    f'Отмечено <strong>{len(known)} / {len(skills)}</strong></label>'
+                    f'<meter id="skill-count" min="0" max="{len(skills)}" value="{len(known)}"></meter>'
+                    '</div></div>'
                 )
-            elif skills:
-                content = "<p>Все показанные навыки и инструменты отмечены.</p>"
+                if unknown:
+                    content += (
+                        f'<p class="muted">Не отмечено: {len(unknown)} навыков и инструментов.</p>'
+                        f'<h3>Из списка профессии</h3><p class="muted">До десяти записей по порядку каталога.</p>'
+                        f'<ul>{names}</ul>'
+                    )
+                else:
+                    content += "<p>Все показанные навыки и инструменты отмечены.</p>"
             else:
                 content = "<p>Для этой профессии в выбранных таблицах нет связей.</p>"
             after = (
@@ -85,14 +104,10 @@ def render(catalog, role="", selected=(), compared=False):
             f'<fieldset><legend>Что я уже умею</legend>{skills_markup}{tools_markup}</fieldset>'
             '<div class="form-action"><button>Показать, чего не хватает</button></div></form></section>'
         )
-        workspace = f'<div class="stack">{inventory}{after}</div>'
+        sections = after + inventory if compared else inventory + after
+        workspace = f'<div class="stack">{sections}</div>'
 
-    return (
-        '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f'<title>GEN-OS · Кабинет развития</title><style>{STYLE}</style></head><body>'
-        f'<main><header class="brand"><span>{MARK}</span><div><strong>GEN-OS</strong>'
-        '<small>ЛИЧНЫЙ ГРАФ РАЗВИТИЯ</small></div><span class="badge">Локальный прототип</span></header>'
+    return page_shell(
         f'<ol class="stages" aria-label="Этапы сверки">{steps}</ol>'
         '<div class="eyebrow">ПРОФЕССИОНАЛЬНЫЕ НАВЫКИ</div><h1>Мой маршрут</h1>'
         '<p class="muted">Выбери профессию и сравни её навыки со своими.</p>'
@@ -101,7 +116,7 @@ def render(catalog, role="", selected=(), compared=False):
         f'<select name="role" id="role" required><option value="">Выбрать…</option>{opts}</select>'
         f'{chooser_button}</div></form></section>'
         f'{workspace}<footer>Источник: <a href="https://www.onetcenter.org/database.html">'
-        f'{SOURCE}</a>. Данные источника на английском. Выбор не сохраняется.</footer></main></body></html>'
+        f'{SOURCE}</a>. Данные источника на английском. Выбор не сохраняется.</footer>'
     )
 
 
@@ -110,9 +125,9 @@ def create_app(catalog):
         status = "200 OK"
         method = environ.get("REQUEST_METHOD", "GET")
         if environ.get("PATH_INFO") != "/":
-            status, page = "404 Not Found", "Страница не найдена."
+            status, page = "404 Not Found", error_page("Страница не найдена.")
         elif method not in {"GET", "POST"}:
-            status, page = "405 Method Not Allowed", "Метод не поддерживается."
+            status, page = "405 Method Not Allowed", error_page("Метод не поддерживается.")
         else:
             try:
                 length = int(environ.get("CONTENT_LENGTH") or 0)
@@ -125,12 +140,12 @@ def create_app(catalog):
                 fields = parse_qs(content, max_num_fields=512)
                 role = fields.get("role", [""])[0]
                 if role and role not in catalog:
-                    status, page = "404 Not Found", "Профессия не найдена."
+                    status, page = "404 Not Found", error_page("Профессия не найдена.")
                 else:
                     selected = fields.get("skill", ()) if method == "POST" else ()
                     page = render(catalog, role, selected, compared=method == "POST")
             except (UnicodeError, ValueError):
-                status, page = "400 Bad Request", "Некорректные параметры."
+                status, page = "400 Bad Request", error_page("Некорректные параметры.")
         body = page.encode("utf-8")
         headers = [("Content-Type", "text/html; charset=utf-8"),
                    ("Content-Length", str(len(body))), ("Cache-Control", "no-store")]

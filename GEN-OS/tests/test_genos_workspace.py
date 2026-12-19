@@ -53,6 +53,8 @@ class WorkspaceTest(unittest.TestCase):
                                                                   "skill": active.key}))
         self.assertEqual(status, "200 OK")
         self.assertIn(f'value="{active.key}" checked', page)
+        self.assertIn(f'max="{len(self.catalog[SUPPORT].skills)}" value="1"', page)
+        self.assertLess(page.index('id="result"'), page.index('Что я уже умею'))
         self.assertIn(f"Не отмечено: {len(self.catalog[SUPPORT].skills) - 1}", page)
 
     def test_stage_changes_only_after_submit(self):
@@ -66,7 +68,10 @@ class WorkspaceTest(unittest.TestCase):
         self.assertNotIn('.gif', comparison)
 
     def test_role_lookup_has_a_not_found_result(self):
-        self.assertEqual(self.request(query="role=unknown")[0], "404 Not Found")
+        status, page = self.request(query="role=unknown")
+        self.assertEqual(status, "404 Not Found")
+        self.assertIn("Вернуться к маршруту", page)
+        self.assertIn("GEN–OS", page)
 
 
 if __name__ == "__main__":
