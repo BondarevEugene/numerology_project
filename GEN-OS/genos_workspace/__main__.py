@@ -593,14 +593,15 @@ def serve_growth(catalog, reference, snapshot, store, token, environ, method):
             if not 8 <= len(result) <= 600:
                 return "422 Unprocessable Entity", error_page(translate("Опиши результат: от 8 до 600 символов.")), []
             profile = store.save_attempt(token, growth.evidence_key(plan.focus), [result])
-        elif set(form) == {"focus"}:
+        elif set(form) in ({"focus"}, {"focus", "board"}) and form.get("board", ["1"]) == ["1"]:
             focus = form["focus"][0]
             if focus not in {skill.key for skill in plan.missing}:
                 return "409 Conflict", error_page(translate("Этот навык сейчас нельзя выбрать.")), []
             profile = store.save_route_choices(token, {growth.focus_key(role): focus, growth.LAST: action})
         else:
             raise ValueError("Invalid growth action")
-        headers = [("Location", action + "#growth-focus")]
+        anchor = "#vector-board" if form.get("board") == ["1"] else "#growth-focus"
+        headers = [("Location", action + anchor)]
         if profile != token:
             headers.append(("Set-Cookie", profile_cookie(profile)))
         return "303 See Other", "", headers

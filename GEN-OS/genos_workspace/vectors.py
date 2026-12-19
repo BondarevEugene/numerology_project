@@ -166,7 +166,7 @@ def build(missing, known, mentions, advertisements, focus, methods, mode="balanc
                   sum(lane(skill) == "hard" for skill in known), sum(lane(skill) == "soft" for skill in known))
 
 
-def _wire(groups, *, direction):
+def _wire(groups, *, direction, current):
     # Inputs and outputs are rendered only for real model edges. The vertical
     # tracks are a proposed sequence, never an assertion of prerequisites.
     branches = "".join(
@@ -174,7 +174,7 @@ def _wire(groups, *, direction):
         for group, x in (("hard", 25), ("soft", 75)) if group in groups
     )
     inner = f'<g transform="translate(0 40) scale(1 -1)">{branches}</g>' if direction == "in" else branches
-    return (f'<svg class="vector-wire" viewBox="0 0 100 40" preserveAspectRatio="none" focusable="false" '
+    return (f'<svg class="vector-wire{" is-current" if current else ""}" viewBox="0 0 100 40" preserveAspectRatio="none" focusable="false" '
             f'aria-hidden="true">{inner}</svg>')
 
 
@@ -220,7 +220,7 @@ def render(plan, vector, methods, action):
     for i, cycle in enumerate(vector.cycles, 1):
         groups = {group for group, _ in cycle.nodes()}
         parts.append(
-            '<div class="vector-split">' + _wire(groups, direction="out")
+            '<div class="vector-split">' + _wire(groups, direction="out", current=i == 1)
             + f'<p class="vector-cycle">{tr("Первый цикл" if i == 1 else "Следующий цикл")}</p></div>'
             + '<div class="vector-lanes">'
         )
@@ -242,17 +242,18 @@ def render(plan, vector, methods, action):
                 f'<button name="focus" value="{escape(skill.key)}">{tr("Выбрать фокус")}</button></form>'
                 if plan.focus != skill.key else f'<p class="vector-pinned">{tr("Текущий фокус")}</p>'
             )
+            emphasis = (" is-current" if i == 1 else "") + (" is-focused" if plan.focus == skill.key else "")
             parts.append(
-                f'<details class="vector-node {group}" id="vector-{group}-{i}">'
+                f'<details class="vector-node {group}{emphasis}" id="vector-{group}-{i}">'
                 f'<summary><span class="vector-lane">{LANE_TITLE[group]}</span>'
                 f'<strong>{escape(skill.name)}</strong></summary>'
                 f'<ul>{"".join(f"<li>{e}</li>" for e in signals)}</ul>{focus_link}</details>'
             )
         parts.append("</div>")
-        parts.append(_wire(groups, direction="in"))
+        parts.append(_wire(groups, direction="in", current=i == 1))
         if cycle.joint:
             parts.append(
-                f'<details class="vector-joint" id="vector-practice-{i}">'
+                f'<details class="vector-joint{" is-current" if i == 1 else ""}" id="vector-practice-{i}">'
                 f'<summary><span class="vector-lane">{tr("Совместная практика")}</span>'
                 f'<strong>{tr(cycle.joint.title)}</strong></summary><p>{tr(cycle.joint.activity)}</p></details>'
             )
@@ -267,4 +268,6 @@ def render(plan, vector, methods, action):
         f'<div class="vector-anchor vector-goal" id="vector-target"><i aria-hidden="true"></i>'
         f'<span><small>{tr("ЦЕЛЬ")}</small><strong>{escape(plan.profession.title)}</strong></span></div></div>'
     )
-    return top + "".join(parts) + note + "</section>"
+    from . import vector_board
+
+    return top + vector_board.render(plan, vector, methods, action) + "".join(parts) + note + "</section>"

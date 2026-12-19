@@ -135,6 +135,24 @@ class GrowthTest(unittest.TestCase):
         self.assertNotIn('id="vector-soft-1"',changed)
         self.assertNotIn('id="vector-practice-1"',changed)
 
+    def test_spatial_board_projects_same_nodes_and_keeps_focus_on_board(self):
+        first = self.assessment()
+        query = f"role={ROLE}&market=UA&vector=practice"
+        page = self.request("/growth",query,cookie=first)[2]
+        self.assertIn('id="vector-board"',page)
+        self.assertIn('class="board-mini"',page)
+        self.assertIn('data-node="hard-1"',page)
+        self.assertIn('data-node="practice-1"',page)
+        self.assertIn('data-node="target"',page)
+        self.assertIn('class="vector-wire is-current"',page)
+        self.assertIn('class="vector-wire" viewBox=',page)
+        status, headers, _ = self.request("/growth",query,values={"focus":PYTHON,"board":"1"},cookie=first)
+        self.assertEqual(status,"303 See Other")
+        self.assertTrue(headers["Location"].endswith("#vector-board"))
+        self.assertIn('board-card hard is-current is-focused',self.request("/growth",query,cookie=first)[2])
+        self.assertEqual(self.request("/growth",query,values={"focus":PYTHON,"board":"2"},cookie=first)[0],
+                         "400 Bad Request")
+
     def test_account_focus_follows_login_and_requires_same_origin(self):
         from genos_workspace.accounts import Accounts
 
