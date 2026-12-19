@@ -166,7 +166,7 @@ class Accounts:
                          and "; Secure" not in value else value) for name, value in values
                     ]
                     return start_response(status, filtered + [
-                        ("Referrer-Policy", "no-referrer"),
+                        ("Referrer-Policy", "same-origin"),
                         ("X-Frame-Options", "DENY"),
                         ("X-Content-Type-Options", "nosniff"),
                         ("Content-Security-Policy",
