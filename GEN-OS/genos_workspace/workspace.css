@@ -210,3 +210,9 @@ meter::-moz-meter-bar { background:var(--green); }
   color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line); }
 .language-nav a[aria-current] { color:var(--ink); border-color:var(--green); }
 .source-language { font:500 .7rem/1.2 system-ui,sans-serif; color:var(--muted); vertical-align:middle; }
+@media (max-width:28rem) {
+  .brand { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:.9rem; row-gap:.35rem; }
+  .brand-title { white-space:nowrap; }
+  .brand .portal-links { grid-column:1 / -1; margin-left:0; gap:1rem; }
+  .brand .portal-links a { display:inline-flex; align-items:center; min-height:44px; }
+}
