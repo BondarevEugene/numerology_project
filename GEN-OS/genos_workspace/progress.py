@@ -70,6 +70,12 @@ class ProgressStore:
                     created TEXT NOT NULL,
                     answers TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS route_choice (
+                    profile TEXT NOT NULL,
+                    route_key TEXT NOT NULL,
+                    direction TEXT NOT NULL,
+                    PRIMARY KEY (profile, route_key)
+                );
                 CREATE INDEX IF NOT EXISTS practice_lookup
                 ON practice_attempt(profile, case_key, id);
             """)
@@ -100,6 +106,23 @@ class ProgressStore:
             return tuple(
                 Attempt(attempt_id, key, created, tuple(json.loads(answers)))
                 for attempt_id, key, created, answers in db.execute(query + " ORDER BY id", params)
+            )
+
+    def route_choice(self, token, route):
+        if not token:
+            return None
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute("SELECT direction FROM route_choice WHERE profile=? AND route_key=?",
+                             (_key(token), route)).fetchone()
+        return row[0] if row else None
+
+    def save_route_choice(self, token, route, direction):
+        # The route handler has verified prerequisites for this existing profile.
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute(
+                "INSERT INTO route_choice VALUES(?,?,?) ON CONFLICT(profile,route_key) "
+                "DO UPDATE SET direction=excluded.direction",
+                (_key(token), route, direction),
             )
 
     @staticmethod

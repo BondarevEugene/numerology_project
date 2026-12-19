@@ -8,17 +8,19 @@ from wsgiref.simple_server import make_server
 
 from .catalog import ARCHIVE, SOURCE
 from .i18n import current_locale, localize_request, relative_switch_links, source_text, tr, translate
-from .practice import CASES, case_url, exercise_page, parse_attempt
+from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
     DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
 )
 from .progress import ProgressStore, browser_token, profile_cookie
+from .route import BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
 def page_shell(content, *, history_enabled=False):
     history_link = (
         f'<nav class="portal-links" aria-label="{tr('Разделы кабинета')}"><a href="/practice">{tr('Практика')}</a>'
-        f'<a href="/history">{tr('История')}</a></nav>' if history_enabled else ""
+        f'<a href="/history">{tr('История')}</a>'
+        f'<a href="/route">{tr("Личный маршрут")}</a></nav>' if history_enabled else ""
     )
     return (
         f'<!doctype html><html lang="{current_locale()}"><head><meta charset="utf-8">'
@@ -247,6 +249,10 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
     chooser_button = (f'<button class="secondary">{tr('Открыть навыки')}</button>' if profession
                       else f'<button>{tr('Открыть навыки')}</button>')
     workspace = ""
+    route_link = (
+        f'<p><a class="route-cta" href="/route">{tr("Открыть маршрут «Первый шаг в техподдержку»")}</a></p>'
+        if history_enabled and (not role or role == ROLE) else ""
+    )
     if profession:
         skills = profession.skills
         known = set(selected).intersection(skill.key for skill in skills)
@@ -311,7 +317,7 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
                 f'{tr('Открыть список рабочих задач')}</a></p></details>'
             )
         inventory = (
-            f'<section class="panel"><span class="eyebrow">02 / {tr('Отправная точка')}</span>'
+            f'<section id="baseline" class="panel"><span class="eyebrow">02 / {tr('Отправная точка')}</span>'
             f'<h2>{escape(profession.title)}</h2><details class="role-description">'
             f'<summary>{tr('О профессии')}</summary><p class="muted">{escape(profession.description)}</p></details>'
             f'{tasks_markup}'
@@ -357,7 +363,7 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
         + (f'<p><a href="/esco">{tr('Поиск в европейском каталоге ESCO')}</a></p>' if reference and reference.has_source("esco") else '')
         + (f'<p><a href="/digital">{tr('Цифровые навыки по уровням · DigComp')}</a></p>'
            if reference and reference.has_source("digcomp") else '')
-        + f'</section>{workspace}<footer>{tr('Источник:')} {source}'
+        + f'{route_link}</section>{workspace}<footer>{tr('Источник:')} {source}'
         + (f'{tr('Срезы доступны в этом браузере.')}' if history_enabled else f'{tr('Выбор не сохраняется.')}')
         + '</footer>', history_enabled=history_enabled,
     )
@@ -371,6 +377,12 @@ def serve_practice(store, token, environ, method):
         case = CASES.get(query.get("case", ["support"])[0])
         if not case:
             return "404 Not Found", error_page(f"{tr('Ситуация не найдена.')}"), []
+        if case.key in ROUTE_CASES and not route_state(store, token).can_open(case.key):
+            return "409 Conflict", page_shell(
+                f'<h1>{tr("Этот шаг пока закрыт.")}</h1>'
+                f'<p><a href="/route">{tr("Вернуться к личному маршруту")}</a></p>',
+                history_enabled=True,
+            ), []
         recent = store.attempts(token, case.key)
         latest = recent[-1] if recent else None
         if method == "GET":
@@ -412,6 +424,33 @@ def create_app(catalog, store=None, reference=None):
                     if profession := reference.esco_profession(role, current_locale()):
                         supplemental[role] = profession
             page = history_page({**catalog, **supplemental}, records, store.attempts(token))
+        elif path == "/route" and store:
+            state = route_state(store, token)
+            if method == "GET":
+                page = page_shell(route_page(state), history_enabled=True)
+            elif method == "POST":
+                try:
+                    length = int(environ.get("CONTENT_LENGTH") or 0)
+                    if not 0 < length <= 256:
+                        raise ValueError("Invalid direction form")
+                    fields = parse_qs(environ["wsgi.input"].read(length).decode("utf-8"), max_num_fields=1)
+                    direction = fields.get("direction", [""])[0]
+                    if direction not in BRANCHES:
+                        raise ValueError("Unknown direction")
+                    if not state.can_choose:
+                        status = "409 Conflict"
+                        page = page_shell(
+                            f'<p role="alert">{tr("Выбор откроется после первых двух практик.")}</p>'
+                            + route_page(state), history_enabled=True,
+                        )
+                    else:
+                        store.save_route_choice(token, ROUTE_KEY, direction)
+                        extra_headers.append(("Location", "/route"))
+                        status, page = "303 See Other", ""
+                except (ValueError, UnicodeError):
+                    status, page = "400 Bad Request", error_page(translate("Некорректные параметры."))
+            else:
+                status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
         elif path == "/practice" and store:
             status, page, extra_headers = serve_practice(store, token, environ, method)
         elif path in {"/tasks", "/esco", "/digital"} and reference and method == "GET":
