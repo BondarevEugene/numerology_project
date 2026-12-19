@@ -204,3 +204,9 @@ meter::-moz-meter-bar { background:var(--green); }
   color:var(--ink); background:var(--page); border:1px solid #65505c; border-radius:.5rem;
   padding:.65rem .75rem; font:inherit; }
 .reference-results { display:grid; gap:.65rem; padding-inline-start:1.35rem; overflow-wrap:anywhere; }
+
+.language-nav { display:flex; flex-wrap:wrap; gap:.45rem; margin:.55rem 0 1rem; }
+.language-nav a { display:inline-flex; align-items:center; min-height:44px; padding:0 .55rem;
+  color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line); }
+.language-nav a[aria-current] { color:var(--ink); border-color:var(--green); }
+.source-language { font:500 .7rem/1.2 system-ui,sans-serif; color:var(--muted); vertical-align:middle; }

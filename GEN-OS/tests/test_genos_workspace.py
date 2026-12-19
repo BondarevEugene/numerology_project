@@ -250,7 +250,7 @@ class ReferenceImportTest(unittest.TestCase):
         self.assertIn("Рабочие задачи O*NET", profession)
         self.assertIn("Почему это упражнение", profession)
         self.assertIn("O*NET 1282", profession)
-        status, tasks = self.request(path="/tasks", query=urlencode({"role": SUPPORT}))
+        status, tasks = self.request(path="/tasks", query=urlencode({"role": SUPPORT, "lang": "en"}))
         self.assertEqual(status, "200 OK")
         self.assertIn("Answer user inquiries", tasks)
         _, first = self.request(path="/tasks", query=urlencode({"role": "11-1011.00"}))
@@ -274,11 +274,59 @@ class ReferenceImportTest(unittest.TestCase):
         counts = self.reference.counts()
         self.assertEqual(counts["DigComp Competence"], 21)
         self.assertEqual(counts["DigComp LearningOutcome"], 523)
-        status, index = self.request(path="/digital")
+        status, index = self.request(path="/digital", query="lang=en")
         self.assertEqual(status, "200 OK")
         self.assertIn("Browsing, searching and filtering information", index)
         status, details = self.request(path="/digital", query=urlencode({"competence": "Competence/1.1"}))
         self.assertEqual(status, "200 OK")
         self.assertIn("Базовый", details)
-        self.assertIn("different digital search tools", details)
+        self.assertIn("преимущества разных инструментов", details)
         self.assertEqual(self.request(path="/digital", query="competence=unknown")[0], "404 Not Found")
+
+
+class LanguageTest(unittest.TestCase):
+    setUp = ProgressTest.setUp
+    request = ProgressTest.request
+    def test_switch_language_preserves_saved_route_and_query(self):
+        status, headers, _ = self.request(query=urlencode({"role": SUPPORT, "lang": "uk"}))
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(headers["Content-Language"], "uk")
+        language = headers["Set-Cookie"].split(";")[0]
+        status, headers, page = self.request(query=urlencode({"role": SUPPORT}), cookie=language)
+        self.assertIn('<html lang="uk">', page)
+        self.assertIn("Що я вже вмію", page)
+        self.assertIn(f"role={SUPPORT}&amp;lang=ru", page)
+        self.assertEqual(headers["Content-Language"], "uk")
+        skill = next(s.key for s in self.catalog[SUPPORT].skills if s.name == "Active Listening")
+        status, headers, _ = self.request(values={"role": SUPPORT, "skill": skill, "intent": "save"}, cookie=language)
+        self.assertEqual(status, "303 See Other")
+        profile = headers["Set-Cookie"].split(";")[0]
+        status, headers, page = self.request("/history", "lang=ru", cookie=f"{language}; {profile}")
+        self.assertEqual(headers["Content-Language"], "ru")
+        self.assertIn("СОХРАНЁННЫЙ МАРШРУТ", page)
+        self.assertIn("Computer User Support Specialists", page)
+
+    def test_practice_and_error_copy_are_localized(self):
+        _, headers, page = self.request("/practice", "lang=uk&case=design")
+        self.assertEqual(headers["Content-Language"], "uk")
+        self.assertIn("Потрібен сучасний банер", page)
+        self.assertIn("Постав одне уточнювальне запитання", page)
+        self.assertIn("case=design&amp;lang=en", page)
+        status, headers, page = self.request("/missing", "lang=en")
+        self.assertEqual(status, "404 Not Found")
+        self.assertEqual(headers["Content-Language"], "en")
+        self.assertIn("Page not found", page)
+
+    def test_browser_choice_and_invalid_locale(self):
+        from genos_workspace.i18n import localize_request
+
+        def check(environ, respond):
+            respond("200 OK", [])
+            return [b""]
+        response = []
+        localize_request(check)({
+            "PATH_INFO": "/", "HTTP_ACCEPT_LANGUAGE": "fr-FR,en;q=0.5,uk-UA;q=0.8",
+            "QUERY_STRING": "lang=invalid"
+        }, lambda status, headers: response.extend(headers))
+        self.assertIn(("Content-Language", "uk"), response)
+        self.assertFalse(any(k == "Set-Cookie" for k, _ in response))

@@ -271,16 +271,16 @@ class Reference:
                 sql + " ORDER BY ordinal LIMIT ? OFFSET ?", (*args, limit, offset)
             )]
 
-    def esco_search(self, query):
+    def esco_search(self, query, locale="uk"):
         search = query.strip().casefold()
         if not 2 <= len(search) <= 100:
             return ()
         with closing(_open(self.path)) as db:
-            return tuple((key, uk or en, en) for key, en, uk in db.execute(
+            return tuple((key, en if locale == "en" else uk or en, en) for key, en, uk in db.execute(
                 "SELECT id,label_en,label_uk FROM esco_concept WHERE kind='occupation' ORDER BY label_en"
             ) if search in en.casefold() or search in uk.casefold())[:40]
 
-    def esco_profession(self, key):
+    def esco_profession(self, key, locale="uk"):
         from .catalog import Profession, Skill
         if not key.startswith("esco:"):
             return None
@@ -298,9 +298,11 @@ class Reference:
                 "WHERE occupation_uri=? GROUP BY c.id,c.label_en,c.label_uk ORDER BY lower(c.label_en)",
                 (uri,)
             )
-            skills = tuple(Skill("esco:skill:" + cid, u or e, "essential" if important else "optional")
+            skills = tuple(Skill("esco:skill:" + cid, e if locale == "en" else u or e,
+                                 "essential" if important else "optional")
                            for cid, e, u, important in links)
-            return Profession(key, uk or en, uk_desc or en_desc, skills)
+            return Profession(key, en if locale == "en" else uk or en,
+                              en_desc if locale == "en" else uk_desc or en_desc, skills)
 
     def has_source(self, source):
         with closing(_open(self.path)) as db:

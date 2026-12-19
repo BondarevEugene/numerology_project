@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlencode
 from wsgiref.simple_server import make_server
 
 from .catalog import ARCHIVE, SOURCE
+from .i18n import current_locale, localize_request, relative_switch_links, source_text, tr, translate
 from .practice import CASES, case_url, exercise_page, parse_attempt
 from .reference import (
     DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
@@ -16,23 +17,24 @@ from .progress import ProgressStore, browser_token, profile_cookie
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
 def page_shell(content, *, history_enabled=False):
     history_link = (
-        '<nav class="portal-links" aria-label="Разделы кабинета"><a href="/practice">Практика</a>'
-        '<a href="/history">История</a></nav>' if history_enabled else ""
+        f'<nav class="portal-links" aria-label="{tr('Разделы кабинета')}"><a href="/practice">{tr('Практика')}</a>'
+        f'<a href="/history">{tr('История')}</a></nav>' if history_enabled else ""
     )
     return (
-        '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+        f'<!doctype html><html lang="{current_locale()}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f'<title>GEN-OS · Кабинет развития</title><style>{STYLE}</style></head><body>'
+        f'<title>GEN-OS · {tr('Кабинет развития')}</title><style>{STYLE}</style></head><body>'
         '<main><header class="brand"><a class="brand-title" href="/">GEN–OS</a>'
-        f'<small>ЛИЧНЫЙ КАБИНЕТ<br>ЛОКАЛЬНЫЙ ПРОТОТИП</small>{history_link}</header>'
+        f'<small>{tr('ЛИЧНЫЙ КАБИНЕТ')}<br>{tr('ЛОКАЛЬНЫЙ ПРОТОТИП')}</small>{history_link}</header>'
+        f'<nav class="language-nav" aria-label="{tr("Язык")}">{relative_switch_links()}</nav>'
         f'{content}</main></body></html>'
     )
 
 
 def error_page(message):
     return page_shell(
-        '<section class="panel"><span class="eyebrow error">Не удалось открыть запрос</span>'
-        f'<h1>{escape(message)}</h1><p><a href="/">Вернуться к маршруту</a></p></section>'
+        f'<section class="panel"><span class="eyebrow error">{tr('Не удалось открыть запрос')}</span>'
+        f'<h1>{escape(message)}</h1><p><a href="/">{tr('Вернуться к маршруту')}</a></p></section>'
     )
 
 
@@ -52,12 +54,12 @@ def history_panel(profession, records):
 
     return (
         '<section class="panel" id="history-result" tabindex="-1">'
-        '<span class="eyebrow">ЖУРНАЛ САМООЦЕНКИ</span><h2>Было → стало</h2>'
-        f'<p><strong>{len(first.skills)}</strong> на старте → <strong>{len(latest.skills)}</strong> сейчас</p>'
-        f'<p class="muted">Старт: {escape(first.date[:10])} · Срезов: {len(records)}. '
-        'Дата в UTC. Это изменения в твоих отметках, а не подтверждение освоения навыка.</p>'
-        f'{changes("Добавил отметки", added)}{changes("Снял отметки", removed)}'
-        '<p><a href="/history">Открыть историю</a></p></section>'
+        f'<span class="eyebrow">{tr('ЖУРНАЛ САМООЦЕНКИ')}</span><h2>{tr('Было → стало')}</h2>'
+        f'<p><strong>{len(first.skills)}</strong> {tr('на старте →')} <strong>{len(latest.skills)}</strong> {tr('сейчас')}</p>'
+        f'<p class="muted">{tr('Старт:')} {escape(first.date[:10])} · {tr('Срезов:')} {len(records)}. '
+        f'{tr('Дата в UTC. Это изменения в твоих отметках, а не подтверждение освоения навыка.')}</p>'
+        f'{changes(f"{tr('Добавил отметки')}", added)}{changes(f"{tr('Снял отметки')}", removed)}'
+        f'<p><a href="/history">{tr('Открыть историю')}</a></p></section>'
     )
 
 
@@ -84,13 +86,13 @@ def route_track(points):
     def reading(mark, snap, count, css=""):
         return (
             f'<div class="route-reading {css}"><dt>{mark}</dt>'
-            f'<dd><strong>{count}</strong> отмечено'
+            f'<dd><strong>{count}</strong> {tr('отмечено')}'
             f'<time datetime="{escape(snap.date)}">{escape(snap.date[:10])}</time></dd></div>'
         )
 
     readings = (
-        reading("ПЕРВЫЙ СРЕЗ", current, last, "is-current") if single else
-        reading("СТАРТ", baseline, first) + reading("ТЕКУЩИЙ СРЕЗ", current, last, "is-current")
+        reading(f"{tr('ПЕРВЫЙ СРЕЗ')}", current, last, "is-current") if single else
+        reading(f"{tr('СТАРТ')}", baseline, first) + reading(f"{tr('ТЕКУЩИЙ СРЕЗ')}", current, last, "is-current")
     )
     return f'{diagram}<dl class="route-readings{" is-single" if single else ""}">{readings}</dl>'
 
@@ -104,38 +106,38 @@ def history_page(catalog, records, attempts=()):
         name = catalog[code].title if code in catalog else code
         href = "/?" + escape(urlencode({"role": code}))
         rows = "".join(
-            f'<li>{escape(p.date[:10])} · {len(p.skills)} отмечено'
-            + (" · отправная точка" if i == 0 else "") + "</li>"
+            f'<li>{escape(p.date[:10])} · {len(p.skills)} {tr('отмечено')}'
+            + (f" · {tr('отправная точка')}" if i == 0 else "") + "</li>"
             for i, p in enumerate(points)
         )
-        accessible_name = escape(f"Открыть маршрут: {name}")
+        accessible_name = escape(f"{translate('Открыть маршрут:')} {name}")
         sections.append(
             '<article class="route-card">'
-            '<div class="route-head"><div><p class="eyebrow">СОХРАНЁННЫЙ МАРШРУТ</p>'
+            f'<div class="route-head"><div><p class="eyebrow">{tr('СОХРАНЁННЫЙ МАРШРУТ')}</p>'
             f'<h2>{escape(name)}</h2></div><span class="route-ornament" aria-hidden="true"></span></div>'
             '<div class="route-stats">'
-            f'<span>Срезов: <strong>{len(points)}</strong></span>'
-            f'<span>Последний срез <time datetime="{escape(points[-1].date)}">'
+            f'<span>{tr('Срезов:')} <strong>{len(points)}</strong></span>'
+            f'<span>{tr('Последний срез')} <time datetime="{escape(points[-1].date)}">'
             f'{escape(points[-1].date[:10])}</time></span></div>'
-            f'{route_track(points)}<details class="route-details"><summary>Все срезы</summary>'
+            f'{route_track(points)}<details class="route-details"><summary>{tr('Все срезы')}</summary>'
             f'<ol class="route-timeline">{rows}</ol></details>'
             f'<a class="route-cta" aria-label="{accessible_name}" href="{href}">'
-            'Открыть маршрут</a></article>'
+            f'{tr('Открыть маршрут')}</a></article>'
         )
     if attempts:
         rows = "".join(
             f'<li><time datetime="{escape(item.date)}">{escape(item.date[:10])}</time> · '
-            f'<a href="{escape(case_url(item.case))}&amp;attempt={item.id}#practice-result">{escape(CASES[item.case].label)}</a></li>'
+            f'<a href="{escape(case_url(item.case))}&amp;attempt={item.id}#practice-result">{tr(CASES[item.case].label)}</a></li>'
             for item in reversed(attempts) if item.case in CASES
         )
-        journal = f'<section class="panel"><h2>Практика</h2><ol>{rows}</ol></section>'
+        journal = f'<section class="panel"><h2>{tr('Практика')}</h2><ol>{rows}</ol></section>'
     else:
         journal = ""
-    empty = '<p class="muted">Пока нет срезов. Выбери профессию и сохрани отправную точку.</p>'
+    empty = f'<p class="muted">{tr('Пока нет срезов. Выбери профессию и сохрани отправную точку.')}</p>'
     return page_shell(
-        '<span class="eyebrow">МОЙ МАРШРУТ</span><h1>История</h1>'
-        '<p>Первый срез остаётся отправной точкой. Даты показаны в UTC.</p>'
-        '<p><a href="/">Вернуться к маршруту</a></p>'
+        f'<span class="eyebrow">{tr('МОЙ МАРШРУТ')}</span><h1>{tr('История')}</h1>'
+        f'<p>{tr('Первый срез остаётся отправной точкой. Даты показаны в UTC.')}</p>'
+        f'<p><a href="/">{tr('Вернуться к маршруту')}</a></p>'
         + ("".join(sections) if sections else empty) + journal,
         history_enabled=True,
     )
@@ -144,23 +146,32 @@ def history_page(catalog, records, attempts=()):
 PRACTICE_TASKS = {"support": "1282", "design": "305"}
 
 
+def task_label(row):
+    key = f"onet:30.3:task:{row['O*NET-SOC Code']}:{row['Task ID']}"
+    return source_text(key, row["Task"])
+
+
+def digital_label(row, field):
+    return source_text("digcomp:3.0:" + row["@id"], row[field])
+
+
 def task_page(profession, reference, offset):
     role = profession.key
     rows = reference.tasks(role, offset=offset, limit=21)
-    items = "".join(f'<li lang="en">{escape(row["Task"])}</li>' for row in rows[:20])
+    items = "".join(f"<li>{task_label(row)}</li>" for row in rows[:20])
     prior = urlencode({"role": role, "offset": max(0, offset - 20)})
     following = urlencode({"role": role, "offset": offset + 20})
     pagination = (
-        (f'<a href="/tasks?{escape(prior)}">Назад по списку</a> ' if offset else "")
-        + (f'<a href="/tasks?{escape(following)}">Следующие задачи</a>' if len(rows) > 20 else "")
+        (f'<a href="/tasks?{escape(prior)}">{tr('Назад по списку')}</a> ' if offset else "")
+        + (f'<a href="/tasks?{escape(following)}">{tr('Следующие задачи')}</a>' if len(rows) > 20 else "")
     )
     return page_shell(
-        '<p class="eyebrow">МОЙ МАРШРУТ / РАБОЧИЕ ЗАДАЧИ</p>'
+        f'<p class="eyebrow">{tr('МОЙ МАРШРУТ / РАБОЧИЕ ЗАДАЧИ')}</p>'
         f'<h1>{escape(profession.title)}</h1><section class="panel">'
-        '<h2>Что делают на работе</h2>'
-        '<p class="muted">O*NET 30.3, США. Описание работы, не инструкция и не требование для допуска.</p>'
-        + (f'<ol start="{offset+1}">{items}</ol>' if items else '<p>Нет задач на этой странице.</p>')
-        + f'<p>{pagination}</p><a href="/?{urlencode({"role": role})}">Вернуться к навыкам</a></section>'
+        f'<h2>{tr('Что делают на работе')}</h2>'
+        f'<p class="muted">O*NET 30.3, {tr('США. Описание работы, не инструкция и не требование для допуска.')}</p>'
+        + (f'<ol start="{offset+1}">{items}</ol>' if items else f'<p>{tr('Нет задач на этой странице.')}</p>')
+        + f'<p>{pagination}</p><a href="/?{urlencode({"role": role})}">{tr('Вернуться к навыкам')}</a></section>'
     )
 
 
@@ -168,16 +179,16 @@ def esco_page(reference, query):
     results = "".join(
         f'<li><a href="/?{urlencode({"role": "esco:" + key})}">{escape(label)}</a>'
         + (f' <span class="muted" lang="en">· {escape(original)}</span>' if original != label else "")
-        + '</li>' for key, label, original in reference.esco_search(query)
+        + '</li>' for key, label, original in reference.esco_search(query, current_locale())
     )
     return page_shell(
-        '<p class="eyebrow">МОЙ МАРШРУТ / КАТАЛОГ ЕС</p><h1>Профессии ESCO</h1>'
-        '<section class="panel"><form class="reference-search" action="/esco"><label for="esco-q">Название на украинском или английском</label>'
+        f'<p class="eyebrow">{tr('МОЙ МАРШРУТ / КАТАЛОГ ЕС')}</p><h1>{tr('Профессии ESCO')}</h1>'
+        f'<section class="panel"><form class="reference-search" action="/esco"><label for="esco-q">{tr('Название на украинском или английском')}</label>'
         f'<input id="esco-q" type="search" name="q" minlength="2" maxlength="100" required value="{escape(query)}">'
-        '<button>Найти профессию</button></form>'
-        + (f'<ul class="reference-results">{results}</ul>' if results else '<p>Нет результатов. Попробуй другое название.</p>' if query else '')
-        + f'<p class="muted">До 40 совпадений. Источник: <a href="{ESCO_URL}">ESCO 1.2.1</a>.</p>'
-        '<a href="/">Мой маршрут</a></section>'
+        f'<button>{tr('Найти профессию')}</button></form>'
+        + (f'<ul class="reference-results">{results}</ul>' if results else f'<p>{tr('Нет результатов. Попробуй другое название.')}</p>' if query else '')
+        + f'<p class="muted">{tr('До 40 совпадений. Источник:')} <a href="{ESCO_URL}">ESCO 1.2.1</a>.</p>'
+        f'<a href="/">{tr('Мой маршрут')}</a></section>'
     )
 
 
@@ -185,36 +196,36 @@ def digital_page(reference, competence):
     index = reference.digital_skills()
     if competence:
         description = next(item for item in index if item["@id"] == competence)
-        title = description["name"]
-        levels = {"Basic": "Базовый", "Intermediate": "Средний",
-                  "Advanced": "Продвинутый", "HighlyAdvanced": "Экспертный"}
+        title = digital_label(description, "name")
+        levels = {"Basic": f"{tr('Базовый')}", "Intermediate": f"{tr('Средний')}",
+                  "Advanced": f"{tr('Продвинутый')}", "HighlyAdvanced": f"{tr('Экспертный')}"}
         groups = {}
         for row in reference.digital_skills(competence):
             level = row.get("four_levels_proficiency_name", "").split("/")[-1]
-            groups.setdefault(level, []).append(f'<li lang="en">{escape(row["description"])}</li>')
+            groups.setdefault(level, []).append(f'<li>{digital_label(row, "description")}</li>')
         listings = "".join(
             f'<details{" open" if i==0 else ""}><summary>{name} · {len(groups[level])}</summary>'
             f'<ul class="reference-results">{"".join(groups[level])}</ul></details>'
             for i, (level, name) in enumerate(levels.items()) if level in groups
         )
         listings += "".join(
-            f'<details><summary>{escape(level or "Без уровня")}</summary>'
+            f'<details><summary>{escape(level or f"{tr('Без уровня')}")}</summary>'
             f'<ul class="reference-results">{"".join(rows)}</ul></details>'
             for level, rows in groups.items() if level not in levels
         )
-        listings += '<p><a href="/digital">Все компетенции</a></p>'
+        listings += f'<p><a href="/digital">{tr('Все компетенции')}</a></p>'
     else:
-        title = "Цифровые навыки по уровням"
+        title = tr("Цифровые навыки по уровням")
         listings = '<ul class="reference-results">' + "".join(
-            f'<li><a href="/digital?{urlencode({"competence": row["@id"]})}" lang="en">{escape(row["name"])}</a></li>'
+            f'<li><a href="/digital?{urlencode({"competence": row["@id"]})}">{digital_label(row, "name")}</a></li>'
             for row in index
         ) + '</ul>'
     return page_shell(
-        '<p class="eyebrow">МОЙ МАРШРУТ / ЦИФРОВЫЕ НАВЫКИ</p>'
-        f'<h1>{escape(title)}</h1><section class="panel">'
-        '<p>Что человек может знать и делать на каждом уровне. Это не курсы и не оценка.</p>'
-        f'{listings}<p class="muted">Источник: <a href="{DIGCOMP_URL}">DigComp 3.0, JRC Европейской комиссии</a>. '
-        'Формулировки на английском.</p><a href="/">Мой маршрут</a></section>'
+        f'<p class="eyebrow">{tr('МОЙ МАРШРУТ / ЦИФРОВЫЕ НАВЫКИ')}</p>'
+        f'<h1>{title}</h1><section class="panel">'
+        f'<p>{tr('Что человек может знать и делать на каждом уровне. Это не курсы и не оценка.')}</p>'
+        f'{listings}<p class="muted">{tr('Источник:')} <a href="{DIGCOMP_URL}">DigComp 3.0, JRC {tr('Европейской комиссии')}</a>. '
+        f'{tr('Если перевода нет, показан оригинал.')}</p><a href="/">{tr('Мой маршрут')}</a></section>'
     )
 
 
@@ -223,7 +234,7 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
     stage = 2 if profession and compared else 1 if profession else 0
     steps = "".join(
         f'<li{" aria-current=step" if index == stage else ""}>{index + 1:02d} {name}</li>'
-        for index, name in enumerate(("Цель", "Навыки", "Сверка"))
+        for index, name in enumerate((f"{tr('Цель')}", f"{tr('Навыки')}", f"{tr('Сверка')}"))
     )
     opts = "".join(
         f'<option value="{escape(p.key)}"{" selected" if p.key == role else ""}>'
@@ -233,8 +244,8 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
     esco = role.startswith("esco:")
     if esco and profession:
         opts = f'<option value="{escape(role)}" selected>{escape(profession.title)}</option>' + opts
-    chooser_button = ('<button class="secondary">Открыть навыки</button>' if profession
-                      else '<button>Открыть навыки</button>')
+    chooser_button = (f'<button class="secondary">{tr('Открыть навыки')}</button>' if profession
+                      else f'<button>{tr('Открыть навыки')}</button>')
     workspace = ""
     if profession:
         skills = profession.skills
@@ -245,7 +256,7 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
             return (
                 '<label class="skill">'
                 f'<input type="checkbox" name="skill" value="{escape(skill.key)}"'
-                f'{" checked" if skill.key in known else ""}>{escape(skill.name)}{" · основной" if skill.kind == "essential" else " · дополнительный" if skill.kind == "optional" else ""}</label>'
+                f'{" checked" if skill.key in known else ""}>{escape(skill.name)}{f" · {tr('основной')}" if skill.kind == "essential" else f" · {tr('дополнительный')}" if skill.kind == "optional" else ""}</label>'
             )
 
         skills_markup = "".join(check(skill) for skill in skills if skill.kind != "tool")
@@ -253,63 +264,63 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
         if tools_markup:
             tools_markup = (
                 f'<details{" open" if any(s.key in known and s.kind == "tool" for s in skills) else ""}>'
-                f'<summary>Инструменты</summary>{tools_markup}</details>'
+                f'<summary>{tr('Инструменты')}</summary>{tools_markup}</details>'
             )
         after = ""
         if compared:
             names = "".join(f"<li>{escape(skill.name)}</li>" for skill in unknown[:10])
             if skills:
                 content = (
-                    f'<div class="metrics"><p class="metric">{len(known)} <span>уже отмечено</span></p>'
+                    f'<div class="metrics"><p class="metric">{len(known)} <span>{tr('уже отмечено')}</span></p>'
                     '<div class="measure"><label class="meter-label" for="skill-count">'
-                    f'Отмечено <strong>{len(known)} / {len(skills)}</strong></label>'
+                    f'{tr('Отмечено')} <strong>{len(known)} / {len(skills)}</strong></label>'
                     f'<meter id="skill-count" min="0" max="{len(skills)}" value="{len(known)}"></meter>'
                     '</div></div>'
                 )
                 if unknown:
                     content += (
-                        f'<p class="muted">Не отмечено: {len(unknown)} навыков и инструментов.</p>'
-                        f'<h3>Из списка профессии</h3><p class="muted">До десяти записей по порядку каталога.</p>'
+                        f'<p class="muted">{tr('Не отмечено:')} {len(unknown)} {tr('навыков и инструментов.')}</p>'
+                        f'<h3>{tr('Из списка профессии')}</h3><p class="muted">{tr('До десяти записей по порядку каталога.')}</p>'
                         f'<ul>{names}</ul>'
                     )
                 else:
-                    content += "<p>Все показанные навыки и инструменты отмечены.</p>"
+                    content += f"<p>{tr('Все показанные навыки и инструменты отмечены.')}</p>"
             else:
-                content = "<p>Для этой профессии в выбранных таблицах нет связей.</p>"
+                content = f"<p>{tr('Для этой профессии в выбранных таблицах нет связей.')}</p>"
             after = (
                 '<section id="result" class="panel result is-current" tabindex="-1">'
-                '<span class="eyebrow">03 / Сверка с каталогом</span><h2>Чего не хватает</h2>'
-                f'{content}<p class="muted">Это самооценка, не оценка пригодности. '
-                'Курсы пока не подключены.</p></section>'
+                f'<span class="eyebrow">03 / {tr('Сверка с каталогом')}</span><h2>{tr('Чего не хватает')}</h2>'
+                f'{content}<p class="muted">{tr('Это самооценка, не оценка пригодности.')} '
+                f'{tr('Курсы пока не подключены.')}</p></section>'
             )
         else:
             after = (
-                '<section class="panel result"><span class="eyebrow">03 / Следующий шаг</span>'
-                '<h2>Сверь навыки с целью</h2><p class="muted">Отметь, что уже умеешь. '
-                'После сверки здесь появятся навыки и инструменты, которых ещё нет в твоём списке.</p>'
+                f'<section class="panel result"><span class="eyebrow">03 / {tr('Следующий шаг')}</span>'
+                f'<h2>{tr('Сверь навыки с целью')}</h2><p class="muted">{tr('Отметь, что уже умеешь.')} '
+                f'{tr('После сверки здесь появятся навыки и инструменты, которых ещё нет в твоём списке.')}</p>'
                 '</section>'
             )
 
         tasks = reference.tasks(role, limit=4) if reference and not esco else []
         tasks_markup = ""
         if tasks:
-            preview = "".join(f'<li lang="en">{escape(row["Task"])}</li>' for row in tasks[:3])
+            preview = "".join(f"<li>{task_label(row)}</li>" for row in tasks[:3])
             tasks_markup = (
-                '<details><summary>Рабочие задачи O*NET</summary>'
+                f'<details><summary>{tr('Рабочие задачи O*NET')}</summary>'
                 f'<ul>{preview}</ul><p><a href="/tasks?{urlencode({"role": role})}">'
-                'Открыть список рабочих задач</a></p></details>'
+                f'{tr('Открыть список рабочих задач')}</a></p></details>'
             )
         inventory = (
-            '<section class="panel"><span class="eyebrow">02 / Отправная точка</span>'
+            f'<section class="panel"><span class="eyebrow">02 / {tr('Отправная точка')}</span>'
             f'<h2>{escape(profession.title)}</h2><details class="role-description">'
-            f'<summary>О профессии</summary><p class="muted">{escape(profession.description)}</p></details>'
+            f'<summary>{tr('О профессии')}</summary><p class="muted">{escape(profession.description)}</p></details>'
             f'{tasks_markup}'
             f'<form method="post" action="/#result"><input type="hidden" name="role" value="{escape(role)}">'
-            f'<fieldset><legend>Что я уже умею</legend>{skills_markup}{tools_markup}</fieldset>'
-            '<div class="form-action"><button>Показать, чего не хватает</button></div></form></section>'
+            f'<fieldset><legend>{tr('Что я уже умею')}</legend>{skills_markup}{tools_markup}</fieldset>'
+            f'<div class="form-action"><button>{tr('Показать, чего не хватает')}</button></div></form></section>'
         )
         if history_enabled:
-            label = "Сохранить новый срез" if records else "Сохранить отправную точку"
+            label = f"{tr('Сохранить новый срез')}" if records else f"{tr('Сохранить отправную точку')}"
             inventory = inventory.replace(
                 "</button></div></form>",
                 f'</button><button class="secondary" name="intent" value="save">{label}</button></div></form>',
@@ -319,47 +330,47 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
         if linked and history_enabled:
             evidence = reference.tasks(role, PRACTICE_TASKS[linked.key], limit=1) if reference else []
             basis = (
-                '<details><summary>Почему это упражнение</summary><p class="muted">'
-                f'O*NET {PRACTICE_TASKS[linked.key]} · Рабочая задача, из которой взяли идею:</p>'
-                f'<p lang="en">{escape(evidence[0]["Task"])}</p></details>' if evidence else ""
+                f'<details><summary>{tr('Почему это упражнение')}</summary><p class="muted">'
+                f'O*NET {PRACTICE_TASKS[linked.key]} · {tr('Рабочая задача, из которой взяли идею:')}</p>'
+                f"<p>{task_label(evidence[0])}</p></details>" if evidence else ""
             )
             after += (
-                '<section class="panel"><p class="eyebrow">СЛЕДУЮЩИЙ ШАГ</p>'
-                '<h2>Попробуй навык в ситуации</h2>'
-                f'<p><a href="{case_url(linked.key)}">Открыть практику: {linked.label}</a></p>{basis}</section>'
+                f'<section class="panel"><p class="eyebrow">{tr('СЛЕДУЮЩИЙ ШАГ')}</p>'
+                f'<h2>{tr('Попробуй навык в ситуации')}</h2>'
+                f'<p><a href="{case_url(linked.key)}">{tr('Открыть практику:')} {tr(linked.label)}</a></p>{basis}</section>'
             )
         report = history_panel(profession, records)
         sections = (after + inventory if compared else inventory + after) + report
         workspace = f'<div class="stack">{sections}</div>'
 
-    source = (f'<a href="{ESCO_URL}">ESCO 1.2.1</a>. Навыки на украинском или английском. '
+    source = (f'<a href="{ESCO_URL}">ESCO 1.2.1</a>. {tr('Навыки на украинском или английском.')} '
               if esco else
-              f'<a href="https://www.onetcenter.org/database.html">{SOURCE}</a>. Данные источника на английском. ')
+              f'<a href="https://www.onetcenter.org/database.html">{SOURCE}</a>. {tr('Если перевода нет, показан оригинал.')} ')
     return page_shell(
-        f'<ol class="stages" aria-label="Этапы сверки">{steps}</ol>'
-        '<div class="eyebrow">ПРОФЕССИОНАЛЬНЫЕ НАВЫКИ</div><h1>Мой маршрут</h1>'
-        '<p class="muted">Выбери профессию и сравни её навыки со своими.</p>'
+        f'<ol class="stages" aria-label="{tr('Этапы сверки')}">{steps}</ol>'
+        f'<div class="eyebrow">{tr('ПРОФЕССИОНАЛЬНЫЕ НАВЫКИ')}</div><h1>{tr('Мой маршрут')}</h1>'
+        f'<p class="muted">{tr('Выбери профессию и сравни её навыки со своими.')}</p>'
         '<section class="panel chooser"><form method="get">'
-        '<label for="role" class="eyebrow">01 / Целевая профессия</label><div class="selector">'
-        f'<select name="role" id="role" required><option value="">Выбрать…</option>{opts}</select>'
+        f'<label for="role" class="eyebrow">01 / {tr('Целевая профессия')}</label><div class="selector">'
+        f'<select name="role" id="role" required><option value="">{tr('Выбрать…')}</option>{opts}</select>'
         f'{chooser_button}</div></form>'
-        + ('<p><a href="/esco">Поиск в европейском каталоге ESCO</a></p>' if reference and reference.has_source("esco") else '')
-        + ('<p><a href="/digital">Цифровые навыки по уровням · DigComp</a></p>'
+        + (f'<p><a href="/esco">{tr('Поиск в европейском каталоге ESCO')}</a></p>' if reference and reference.has_source("esco") else '')
+        + (f'<p><a href="/digital">{tr('Цифровые навыки по уровням · DigComp')}</a></p>'
            if reference and reference.has_source("digcomp") else '')
-        + f'</section>{workspace}<footer>Источник: {source}'
-        + ('Срезы доступны в этом браузере.' if history_enabled else 'Выбор не сохраняется.')
+        + f'</section>{workspace}<footer>{tr('Источник:')} {source}'
+        + (f'{tr('Срезы доступны в этом браузере.')}' if history_enabled else f'{tr('Выбор не сохраняется.')}')
         + '</footer>', history_enabled=history_enabled,
     )
 
 
 def serve_practice(store, token, environ, method):
     if method not in {"GET", "POST"}:
-        return "405 Method Not Allowed", error_page("Метод не поддерживается."), []
+        return "405 Method Not Allowed", error_page(f"{tr('Метод не поддерживается.')}"), []
     try:
         query = parse_qs(environ.get("QUERY_STRING", ""), max_num_fields=8)
         case = CASES.get(query.get("case", ["support"])[0])
         if not case:
-            return "404 Not Found", error_page("Ситуация не найдена."), []
+            return "404 Not Found", error_page(f"{tr('Ситуация не найдена.')}"), []
         recent = store.attempts(token, case.key)
         latest = recent[-1] if recent else None
         if method == "GET":
@@ -367,7 +378,7 @@ def serve_practice(store, token, environ, method):
                 selected = query["attempt"][0]
                 latest = next((item for item in recent if str(item.id) == selected), None)
                 if latest is None:
-                    return "404 Not Found", error_page("Попытка не найдена."), []
+                    return "404 Not Found", error_page(f"{tr('Попытка не найдена.')}"), []
             return "200 OK", page_shell(exercise_page(case, latest=latest), history_enabled=True), []
         length = int(environ.get("CONTENT_LENGTH") or 0)
         if not 0 < length <= 16000:
@@ -383,7 +394,7 @@ def serve_practice(store, token, environ, method):
             headers.append(("Set-Cookie", profile_cookie(profile)))
         return "303 See Other", "", headers
     except (ValueError, UnicodeError):
-        return "400 Bad Request", error_page("Некорректные параметры."), []
+        return "400 Bad Request", error_page(f"{tr('Некорректные параметры.')}"), []
 
 
 def create_app(catalog, store=None, reference=None):
@@ -398,7 +409,7 @@ def create_app(catalog, store=None, reference=None):
             supplemental = {}
             if reference:
                 for role in {item.role for item in records if item.role.startswith("esco:")}:
-                    if profession := reference.esco_profession(role):
+                    if profession := reference.esco_profession(role, current_locale()):
                         supplemental[role] = profession
             page = history_page({**catalog, **supplemental}, records, store.attempts(token))
         elif path == "/practice" and store:
@@ -411,7 +422,7 @@ def create_app(catalog, store=None, reference=None):
                 elif path == "/digital":
                     competence = fields.get("competence", [""])[0]
                     if competence and not any(row["@id"] == competence for row in reference.digital_skills()):
-                        status, page = "404 Not Found", error_page("Компетенция не найдена.")
+                        status, page = "404 Not Found", error_page(f"{tr('Компетенция не найдена.')}")
                     else:
                         page = digital_page(reference, competence)
                 else:
@@ -420,15 +431,15 @@ def create_app(catalog, store=None, reference=None):
                     if offset < 0 or offset > 10000 or offset % 20:
                         raise ValueError("Invalid offset")
                     if role not in catalog:
-                        status, page = "404 Not Found", error_page("Профессия не найдена.")
+                        status, page = "404 Not Found", error_page(f"{tr('Профессия не найдена.')}")
                     else:
                         page = task_page(catalog[role], reference, offset)
             except ValueError:
-                status, page = "400 Bad Request", error_page("Некорректные параметры.")
+                status, page = "400 Bad Request", error_page(f"{tr('Некорректные параметры.')}")
         elif path != "/":
-            status, page = "404 Not Found", error_page("Страница не найдена.")
+            status, page = "404 Not Found", error_page(f"{tr('Страница не найдена.')}")
         elif method not in {"GET", "POST"}:
-            status, page = "405 Method Not Allowed", error_page("Метод не поддерживается.")
+            status, page = "405 Method Not Allowed", error_page(f"{tr('Метод не поддерживается.')}")
         else:
             try:
                 length = int(environ.get("CONTENT_LENGTH") or 0)
@@ -442,11 +453,11 @@ def create_app(catalog, store=None, reference=None):
                 role = fields.get("role", [""])[0]
                 view = catalog
                 if reference and role.startswith("esco:"):
-                    profession = reference.esco_profession(role)
+                    profession = reference.esco_profession(role, current_locale())
                     if profession:
                         view = {**catalog, role: profession}
                 if role and role not in view:
-                    status, page = "404 Not Found", error_page("Профессия не найдена.")
+                    status, page = "404 Not Found", error_page(f"{tr('Профессия не найдена.')}")
                 else:
                     records = store.history(token, role) if store and role else ()
                     selected = (
@@ -464,7 +475,7 @@ def create_app(catalog, store=None, reference=None):
                         page = render(view, role, selected, compared=method == "POST",
                                       history_enabled=store is not None, records=records, reference=reference)
             except (UnicodeError, ValueError):
-                status, page = "400 Bad Request", error_page("Некорректные параметры.")
+                status, page = "400 Bad Request", error_page(f"{tr('Некорректные параметры.')}")
         body = page.encode("utf-8")
         headers = [("Content-Type", "text/html; charset=utf-8"),
                    ("Content-Length", str(len(body))), ("Cache-Control", "no-store")]
@@ -472,7 +483,7 @@ def create_app(catalog, store=None, reference=None):
             headers.append(("Allow", "GET, POST"))
         start_response(status, headers + extra_headers)
         return [body]
-    return app
+    return localize_request(app)
 
 
 def main():
