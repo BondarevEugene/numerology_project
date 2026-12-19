@@ -1090,5 +1090,165 @@
   "Следующее задание открыто.": {
     "uk": "Наступне завдання відкрито.",
     "en": "Next task unlocked."
+  },
+  "Передача 3D-проекта": {
+    "uk": "Передача 3D-проєкту",
+    "en": "3D project handoff"
+  },
+  "Паспорт сцены": {
+    "uk": "Паспорт сцени",
+    "en": "Scene handoff record"
+  },
+  "Документировать ход проекта": {
+    "uk": "Документувати хід виконання проєкту",
+    "en": "Document project progress"
+  },
+  "Коллега продолжит работу над сценой завтра.": {
+    "uk": "Колега продовжить роботу над сценою завтра.",
+    "en": "A colleague will continue work on the scene tomorrow."
+  },
+  "Учебные файлы: scene_v03.blend — рабочая версия; preview.png — черновой рендер. Папка textures не передана. Следующий шаг: восстановить связи с текстурами.": {
+    "uk": "Навчальні файли: scene_v03.blend — робоча версія; preview.png — чорновий рендер. Папку textures не передано. Наступний крок: відновити зв’язки з текстурами.",
+    "en": "Practice files: scene_v03.blend is the working file and preview.png is a draft render. The textures folder is missing. Next step: relink the textures."
+  },
+  "Между двумя сменами появилась новая версия.": {
+    "uk": "Між двома змінами з’явилася нова версія.",
+    "en": "A new version arrived between shifts."
+  },
+  "scene_v04.blend заменил v03; ссылка на рабочую сцену изменилась. Текстуры теперь в папке assets/textures, но рендер не проверяли. Обнови запись: что теперь актуально, кто проверяет рендер и что остаётся неизвестным.": {
+    "uk": "scene_v04.blend замінив v03; посилання на робочу сцену змінилося. Текстури тепер у папці assets/textures, але рендер не перевіряли. Онови запис: що тепер актуальне, хто перевіряє рендер і що залишається невідомим.",
+    "en": "scene_v04.blend replaces v03 and the working file link has changed. Textures are now in assets/textures, but the render is unverified. Update the record with the current file, who will check the render, and what is still unknown."
+  },
+  "Названы актуальная версия сцены и состояние ресурсов.": {
+    "uk": "Названо актуальну версію сцени і стан ресурсів.",
+    "en": "I named the current scene version and the status of its assets."
+  },
+  "Коллеге понятны следующий шаг и его ответственный.": {
+    "uk": "Колезі зрозумілі наступний крок і його відповідальний.",
+    "en": "A colleague can see the next action and who owns it."
+  },
+  "Непроверенный рендер или недостающие ресурсы не выданы за готовый результат.": {
+    "uk": "Неперевірений рендер чи відсутні ресурси не видано за готовий результат.",
+    "en": "I did not present an unchecked render or missing assets as finished."
+  },
+  "Передача смены в клинике": {
+    "uk": "Передача зміни в клініці",
+    "en": "Clinic front-desk handover"
+  },
+  "Записка для администратора": {
+    "uk": "Нотатка для адміністратора",
+    "en": "Front-desk handover note"
+  },
+  "Административные задачи в медицинской среде": {
+    "uk": "Адміністративні завдання в медичному середовищі",
+    "en": "Administrative tasks in a medical environment"
+  },
+  "Администратор следующей смены принимает открытые задачи.": {
+    "uk": "Адміністратор наступної зміни приймає відкриті завдання.",
+    "en": "The next front-desk shift takes over open tasks."
+  },
+  "В учебном примере переговорную подготовили. Поставка канцелярии ещё не подтверждена. Следующая смена должна уточнить статус у хозяйственной службы.": {
+    "uk": "У навчальному прикладі кімнату для нарад підготували. Постачання канцелярії ще не підтверджене. Наступна зміна має уточнити стан у господарської служби.",
+    "en": "In this exercise the meeting room is ready. The stationery delivery is not yet confirmed. The next shift should check with facilities."
+  },
+  "К началу новой смены изменился статус поставки.": {
+    "uk": "До початку нової зміни стан постачання змінився.",
+    "en": "The delivery status changed before the next shift."
+  },
+  "Хозяйственная служба подтвердила получение коробок, но сверку количества ещё не провели. Обнови записку: что подтверждено, кто сверяет количество и что пока не закрыто.": {
+    "uk": "Господарська служба підтвердила отримання коробок, але кількість іще не звірили. Онови нотатку: що підтверджено, хто звіряє кількість і що поки не закрито.",
+    "en": "Facilities confirmed receipt of the boxes, but quantities have not been checked. Update the note with what is confirmed, who will count them, and what is still open."
+  },
+  "Различены подтверждённые административные факты и открытые задачи.": {
+    "uk": "Підтверджені адміністративні факти відокремлено від відкритих завдань.",
+    "en": "I distinguished confirmed administrative facts from open tasks."
+  },
+  "Записка называет следующий шаг и его ответственного.": {
+    "uk": "У нотатці названо наступний крок і його відповідального.",
+    "en": "The note names the next action and its owner."
+  },
+  "В записке нет данных пациентов, а неподтверждённое остаётся отмеченным.": {
+    "uk": "У нотатці немає даних пацієнтів, а непідтверджене позначено.",
+    "en": "The note contains no patient information and identifies unconfirmed details."
+  },
+  "Учебная административная ситуация. Не вводи данные пациентов и не описывай лечение.": {
+    "uk": "Навчальна адміністративна ситуація. Не вводь дані пацієнтів і не описуй лікування.",
+    "en": "This is an administrative exercise. Do not enter patient information or describe treatment."
+  },
+  "Подготовь передачу": {
+    "uk": "Підготуй передачу роботи",
+    "en": "Prepare the handoff"
+  },
+  "Обнови передачу после изменения": {
+    "uk": "Онови передачу після зміни",
+    "en": "Update the handoff after a change"
+  },
+  "Зафиксируй состояние работы": {
+    "uk": "Зафіксуй стан роботи",
+    "en": "Record the current status"
+  },
+  "Передай следующий шаг и ответственного": {
+    "uk": "Передай наступний крок і відповідального",
+    "en": "Name the next action and its owner"
+  },
+  "Укажи, что не проверено или что нельзя передавать": {
+    "uk": "Вкажи, що не перевірено або що не можна передавати",
+    "en": "Say what is unverified or must not be shared"
+  },
+  "Посмотреть итог": {
+    "uk": "Переглянути підсумок",
+    "en": "View outcome"
+  },
+  "РЕЗУЛЬТАТ": {
+    "uk": "РЕЗУЛЬТАТ",
+    "en": "OUTCOME"
+  },
+  "ПЕРЕНОСИМЫЙ НАВЫК": {
+    "uk": "ПЕРЕНОСНА НАВИЧКА",
+    "en": "TRANSFERABLE SKILL"
+  },
+  "Один навык. Две профессии.": {
+    "uk": "Одна навичка. Дві професії.",
+    "en": "One skill. Two professions."
+  },
+  "Передай работу так, чтобы другой человек мог продолжить без догадок.": {
+    "uk": "Передай роботу так, щоб інша людина могла продовжити без здогадок.",
+    "en": "Hand off work so the next person can continue without guessing."
+  },
+  "Коммуникация": {
+    "uk": "Комунікація",
+    "en": "Communication"
+  },
+  "Рамка Еврокомиссии": {
+    "uk": "Рамка Європейської комісії",
+    "en": "European Commission framework"
+  },
+  "Связь с заданиями определена GEN-OS": {
+    "uk": "Зв’язок із завданнями визначено GEN-OS",
+    "en": "Practice alignment by GEN-OS"
+  },
+  "Пунктир: общий навык, не условие доступа.": {
+    "uk": "Пунктир: спільна навичка, не умова доступу.",
+    "en": "Dashed line: a shared skill, not a prerequisite."
+  },
+  "Сплошная линия: сначала сохрани предыдущий шаг.": {
+    "uk": "Суцільна лінія: спершу збережи попередній крок.",
+    "en": "Solid line: save the previous step first."
+  },
+  "Маршруты независимы. Самопроверка отмечает практику, а не профессиональную квалификацию.": {
+    "uk": "Маршрути незалежні. Самоперевірка фіксує практику, а не професійну кваліфікацію.",
+    "en": "The routes are independent. Self-check records practice, not professional qualification."
+  },
+  "Навыки в разных профессиях": {
+    "uk": "Навички в різних професіях",
+    "en": "Skills across professions"
+  },
+  "Вернуться к двум маршрутам": {
+    "uk": "Повернутися до двох маршрутів",
+    "en": "Back to the two routes"
+  },
+  "Маршрут завершён. Итог доступен на общей карте.": {
+    "uk": "Маршрут завершено. Підсумок доступний на спільній карті.",
+    "en": "Route complete. See your outcome on the shared map."
   }
 }

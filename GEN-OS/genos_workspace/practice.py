@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 
 from .chapters import EXERCISES
 from .i18n import tr
+from .transfer import CASE_INDEX, PROMPTS, STEPS, STEP_TITLES, TRACKS, TRANSFER_URL
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,10 @@ ROUTE_CASES.update({
     for key, title, request, facts, *_ in EXERCISES
 })
 CASES.update(ROUTE_CASES)
+CASES.update({
+    key: Case(key, TRACKS[slug].role, STEP_TITLES[STEPS[index]], *TRACKS[slug].briefs[index], ())
+    for key, (slug, index) in CASE_INDEX.items()
+})
 
 TITLE = "Преврати расплывчатый запрос в ясную задачу"
 PARTS = (
@@ -81,6 +86,12 @@ CHAPTER_CRITERIA = (
 
 
 def case_parts(case):
+    if case.key in CASE_INDEX:
+        track = TRACKS[CASE_INDEX[case.key][0]]
+        return tuple(
+            (key, label, prompt, criterion)
+            for (key, label, *_), prompt, criterion in zip(PARTS, PROMPTS, track.rubric, strict=True)
+        )
     if case.key not in CHAPTER_PROMPTS:
         return PARTS
     return tuple(
@@ -134,12 +145,16 @@ def parse_attempt(fields):
 
 def exercise_page(case, answers=(), error="", latest=None, route_outcome=None):
     parts = case_parts(case)
-    title = case.label if case.key in CHAPTER_PROMPTS else TITLE
+    transfer = case.key in CASE_INDEX
+    track = TRACKS[CASE_INDEX[case.key][0]] if transfer else None
+    title = case.label if case.key in CHAPTER_PROMPTS or transfer else TITLE
     nav = "".join(
         f'<li{" aria-current=page" if key == case.key else ""}>'
         f'<a href="{case_url(key)}">{tr(item.label)}</a></li>'
-        for key, item in CASES.items() if key not in ROUTE_CASES or key == case.key
+        for key, item in CASES.items() if (key not in ROUTE_CASES and key not in CASE_INDEX) or key == case.key
     )
+    if track:
+        nav = f'<li><a href="{TRANSFER_URL}">{tr("Навыки в разных профессиях")}</a></li>'
     result = ""
     if latest:
         saved = "".join(
@@ -155,7 +170,9 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None):
                if route_outcome else "")
             + f'<a href="/history">{tr('Открыть журнал')}</a>'
             + (f' <a class="route-cta" href="/route">{tr("Вернуться к личному маршруту")}</a>'
-               if case.role == "15-1232.00" else "") + '</section>'
+               if case.role == "15-1232.00" else
+               f' <a class="route-cta" href="{TRANSFER_URL}">{tr("Вернуться к двум маршрутам")}</a>'
+               if track else "") + '</section>'
         )
     body = []
     for i, (key, line, prompt, criterion) in enumerate(parts):
@@ -170,15 +187,20 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None):
         f'<label class="skill"><input type="checkbox" name="check" value="{key}" required>{tr(criterion)}</label>'
         for key, _, _, criterion in parts
     )
+    context = (
+        f'<p class="eyebrow">{tr(track.title)} · {tr(track.artifact)}</p>'
+        + (f'<p class="transfer-safety">{tr(track.context_note)}</p>' if track.context_note else "")
+        if track else ""
+    )
     samples = "".join(f"<li>{escape(tr(sample))}</li>" for sample in case.examples)
     alert = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
     return (
         f'<p class="eyebrow">{tr('МОЙ МАРШРУТ / ПРАКТИКА')}</p>'
         f'<h1>{tr(title)}</h1><nav aria-label="{tr('Контексты упражнения')}"><ul class="practice-contexts">{nav}</ul></nav>'
         f'{result}<section class="practice-brief"><p class="eyebrow">{tr(case.label).upper()}</p>'
-        f'<h2>{escape(tr(case.request))}</h2><p>{escape(tr(case.facts))}</p></section>'
+        f'<h2>{tr(case.request)}</h2><p>{tr(case.facts)}</p>{context}</section>'
         f'<p>{tr('Используй вымышленный пример, не добавляй имена, номера и данные клиентов.')}</p>'
-        f'{skill_lens(parts) if case.key in ROUTE_CASES else ""}'
+        f'{skill_lens(parts) if case.key in ROUTE_CASES or transfer else ""}'
         + (f'<details><summary>{tr("Посмотреть пример ответа")}</summary><ol>{samples}</ol></details>'
            if case.examples else '')
         + 

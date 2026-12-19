@@ -473,3 +473,65 @@ class ChapterRouteTest(unittest.TestCase):
         }, cookie=cookie)
         self.assertEqual(status, "422 Unprocessable Entity")
         self.assertEqual(self.submit(ADVANCED[1], cookie)[0], "409 Conflict")
+
+
+class CrossProfessionTest(unittest.TestCase):
+    setUp = ProgressTest.setUp
+    request = ProgressTest.request
+    submit = PersonalRouteTest.submit
+
+    def test_routes_share_a_skill_but_not_unlock_conditions(self):
+        from genos_workspace.transfer import CASES_BY_TRACK
+
+        design_first, design_next = CASES_BY_TRACK["design3d"]
+        clinic_first, clinic_next = CASES_BY_TRACK["clinic-admin"]
+        status, _, page = self.request("/transfer", "lang=en")
+        self.assertEqual(status, "200 OK")
+        self.assertIn("One skill. Two professions.", page)
+        self.assertIn("LIFECOMP · S2", page)
+        self.assertIn("Scene handoff record", page)
+        self.assertIn("Front-desk handover note", page)
+        self.assertEqual(self.submit(design_next, "")[0], "409 Conflict")
+        self.assertEqual(self.submit(clinic_next, "")[0], "409 Conflict")
+
+        status, headers, _ = self.submit(design_first, "")
+        self.assertEqual(status, "303 See Other")
+        cookie = headers["Set-Cookie"].split(";")[0]
+        self.assertEqual(self.request("/practice", f"case={design_next}", cookie=cookie)[0], "200 OK")
+        self.assertEqual(self.submit(clinic_next, cookie)[0], "409 Conflict")
+        self.assertEqual(self.submit(design_next, cookie)[0], "303 See Other")
+        self.assertEqual(self.submit(clinic_first, cookie)[0], "303 See Other")
+        self.assertEqual(self.submit(clinic_next, cookie)[0], "303 See Other")
+
+        _, _, done = self.request("/transfer", cookie=cookie)
+        self.assertEqual(done.count('class="transfer-result"'), 2)
+        self.assertIn('href="/history"', done)
+        _, _, outsider = self.request("/transfer", cookie="")
+        self.assertNotIn('class="transfer-result"', outsider)
+        self.assertEqual(self.request("/practice", f"case={clinic_next}", cookie="")[0], "409 Conflict")
+        _, _, history = self.request("/history", cookie=cookie)
+        self.assertIn(design_first, history)
+        self.assertIn(clinic_next, history)
+
+    def test_scenario_specific_rubric_localization_and_escaped_evidence(self):
+        from genos_workspace.transfer import CASES_BY_TRACK
+
+        first, last = CASES_BY_TRACK["clinic-admin"]
+        _, _, exercise = self.request("/practice", f"case={first}&lang=uk")
+        self.assertIn("Підтверджені адміністративні факти", exercise)
+        self.assertIn("Не вводь дані пацієнтів", exercise)
+        self.assertNotIn("scene_v03", exercise)
+        status, headers, _ = self.submit(first, "")
+        self.assertEqual(status, "303 See Other")
+        cookie = headers["Set-Cookie"].split(";")[0]
+        data = {"fact": "<img src=x> сохранённый результат", "question": "Назначена проверка у администратора.",
+                "reply": "Количество ещё не успели проверить.", "check": ["fact", "question"]}
+        self.assertEqual(self.request("/practice", f"case={last}", values=data, cookie=cookie)[0],
+                         "422 Unprocessable Entity")
+        _, _, page = self.request("/transfer", cookie=cookie)
+        self.assertNotIn('class="transfer-result"', page)
+        data["check"].append("reply")
+        self.assertEqual(self.request("/practice", f"case={last}", values=data, cookie=cookie)[0], "303 See Other")
+        _, _, page = self.request("/transfer", cookie=cookie)
+        self.assertNotIn("<img src=x>", page)
+        self.assertIn("&lt;img src=x&gt;", page)
