@@ -185,3 +185,16 @@ meter::-moz-meter-bar { background:var(--green); }
 }
 .route-cta:hover { background:#ffe7b1; text-decoration:underline; }
 @media(max-width:28rem){.route-cta{display:flex;}}
+.portal-links { display:flex; gap:.65rem; margin-left:auto; flex-wrap:wrap; font-size:.88rem; }
+.practice-contexts { display:flex; flex-wrap:wrap; list-style:none; padding:0; gap:.6rem; }
+.practice-contexts a { display:inline-flex; align-items:center; min-height:44px; padding:0 .65rem; }
+.practice-contexts [aria-current] a { border-bottom:2px solid var(--burgundy); color:var(--ink); }
+.practice-brief { border:1px solid #593647; padding:1rem; margin:1.1rem 0; background:#141015; }
+.practice-form { display:grid; gap:1rem; margin-top:1.2rem; }
+.practice-step { border-top:1px solid var(--line); padding-top:.7rem; }
+.practice-step textarea { display:block; width:100%; margin-top:.45rem; padding:.6rem; resize:vertical;
+  color:var(--ink); background:#101013; border:1px solid #65505c; border-radius:.35rem; font:inherit; }
+.practice-criterion { font-size:.86rem; }
+.practice-record dd { margin:0 0 .6rem; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--muted); }
+.practice-record dt { font-weight:700; }
+#practice-result { scroll-margin:1rem; }

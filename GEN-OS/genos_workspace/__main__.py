@@ -7,11 +7,15 @@ from urllib.parse import parse_qs, urlencode
 from wsgiref.simple_server import make_server
 
 from .catalog import ARCHIVE, SOURCE, load_catalog
+from .practice import CASES, case_url, exercise_page, parse_attempt
 from .progress import ProgressStore, browser_token, profile_cookie
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
 def page_shell(content, *, history_enabled=False):
-    history_link = '<a class="portal-link" href="/history">История</a>' if history_enabled else ""
+    history_link = (
+        '<nav class="portal-links" aria-label="Разделы кабинета"><a href="/practice">Практика</a>'
+        '<a href="/history">История</a></nav>' if history_enabled else ""
+    )
     return (
         '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -88,7 +92,7 @@ def route_track(points):
     return f'{diagram}<dl class="route-readings{" is-single" if single else ""}">{readings}</dl>'
 
 
-def history_page(catalog, records):
+def history_page(catalog, records, attempts=()):
     groups = {}
     for record in records:
         groups.setdefault(record.role, []).append(record)
@@ -115,12 +119,21 @@ def history_page(catalog, records):
             f'<a class="route-cta" aria-label="{accessible_name}" href="{href}">'
             'Открыть маршрут</a></article>'
         )
+    if attempts:
+        rows = "".join(
+            f'<li><time datetime="{escape(item.date)}">{escape(item.date[:10])}</time> · '
+            f'<a href="{escape(case_url(item.case))}&amp;attempt={item.id}#practice-result">{escape(CASES[item.case].label)}</a></li>'
+            for item in reversed(attempts) if item.case in CASES
+        )
+        journal = f'<section class="panel"><h2>Практика</h2><ol>{rows}</ol></section>'
+    else:
+        journal = ""
     empty = '<p class="muted">Пока нет срезов. Выбери профессию и сохрани отправную точку.</p>'
     return page_shell(
         '<span class="eyebrow">МОЙ МАРШРУТ</span><h1>История</h1>'
         '<p>Первый срез остаётся отправной точкой. Даты показаны в UTC.</p>'
         '<p><a href="/">Вернуться к маршруту</a></p>'
-        + ("".join(sections) if sections else empty),
+        + ("".join(sections) if sections else empty) + journal,
         history_enabled=True,
     )
 
@@ -209,6 +222,13 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
                 f'</button><button class="secondary" name="intent" value="save">{label}</button></div></form>',
                 1,
             )
+        linked = next((case for case in CASES.values() if case.role == role), None)
+        if linked and history_enabled:
+            after += (
+                '<section class="panel"><p class="eyebrow">СЛЕДУЮЩИЙ ШАГ</p>'
+                '<h2>Попробуй навык в ситуации</h2>'
+                f'<p><a href="{case_url(linked.key)}">Открыть практику: {linked.label}</a></p></section>'
+            )
         report = history_panel(profession, records)
         sections = (after + inventory if compared else inventory + after) + report
         workspace = f'<div class="stack">{sections}</div>'
@@ -228,6 +248,40 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
     )
 
 
+def serve_practice(store, token, environ, method):
+    if method not in {"GET", "POST"}:
+        return "405 Method Not Allowed", error_page("Метод не поддерживается."), []
+    try:
+        query = parse_qs(environ.get("QUERY_STRING", ""), max_num_fields=8)
+        case = CASES.get(query.get("case", ["support"])[0])
+        if not case:
+            return "404 Not Found", error_page("Ситуация не найдена."), []
+        recent = store.attempts(token, case.key)
+        latest = recent[-1] if recent else None
+        if method == "GET":
+            if "attempt" in query:
+                selected = query["attempt"][0]
+                latest = next((item for item in recent if str(item.id) == selected), None)
+                if latest is None:
+                    return "404 Not Found", error_page("Попытка не найдена."), []
+            return "200 OK", page_shell(exercise_page(case, latest=latest), history_enabled=True), []
+        length = int(environ.get("CONTENT_LENGTH") or 0)
+        if not 0 < length <= 16000:
+            raise ValueError("Invalid practice size")
+        fields = parse_qs(environ["wsgi.input"].read(length).decode("utf-8"), max_num_fields=12)
+        answers, error = parse_attempt(fields)
+        if error:
+            page = exercise_page(case, answers=answers, error=error, latest=latest)
+            return "422 Unprocessable Entity", page_shell(page, history_enabled=True), []
+        profile = store.save_attempt(token, case.key, answers)
+        headers = [("Location", f"{case_url(case.key)}#practice-result")]
+        if profile != token:
+            headers.append(("Set-Cookie", profile_cookie(profile)))
+        return "303 See Other", "", headers
+    except (ValueError, UnicodeError):
+        return "400 Bad Request", error_page("Некорректные параметры."), []
+
+
 def create_app(catalog, store=None):
     def app(environ, start_response):
         status = "200 OK"
@@ -236,7 +290,9 @@ def create_app(catalog, store=None):
         token = browser_token(environ) if store else None
         extra_headers = []
         if path == "/history" and store and method == "GET":
-            page = history_page(catalog, store.history(token))
+            page = history_page(catalog, store.history(token), store.attempts(token))
+        elif path == "/practice" and store:
+            status, page, extra_headers = serve_practice(store, token, environ, method)
         elif path != "/":
             status, page = "404 Not Found", error_page("Страница не найдена.")
         elif method not in {"GET", "POST"}:

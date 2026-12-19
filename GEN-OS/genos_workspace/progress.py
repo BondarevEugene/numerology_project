@@ -22,6 +22,14 @@ class Snapshot:
     skills: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class Attempt:
+    id: int
+    case: str
+    date: str
+    answers: tuple[str, ...]
+
+
 def browser_token(environ):
     try:
         entry = SimpleCookie(environ.get("HTTP_COOKIE", "")).get(COOKIE)
@@ -55,6 +63,15 @@ class ProgressStore:
                 );
                 CREATE INDEX IF NOT EXISTS snapshot_lookup
                 ON snapshot(profile, role, id);
+                CREATE TABLE IF NOT EXISTS practice_attempt (
+                    id INTEGER PRIMARY KEY,
+                    profile TEXT NOT NULL,
+                    case_key TEXT NOT NULL,
+                    created TEXT NOT NULL,
+                    answers TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS practice_lookup
+                ON practice_attempt(profile, case_key, id);
             """)
 
     def history(self, token, role=None):
@@ -71,17 +88,55 @@ class ProgressStore:
                 for code, created, picks in db.execute(query + " ORDER BY id", params)
             )
 
+    def attempts(self, token, case=None):
+        if not token:
+            return ()
+        query = "SELECT id, case_key, created, answers FROM practice_attempt WHERE profile = ?"
+        params = (_key(token),)
+        if case is not None:
+            query += " AND case_key = ?"
+            params += (case,)
+        with closing(sqlite3.connect(self.path)) as db:
+            return tuple(
+                Attempt(attempt_id, key, created, tuple(json.loads(answers)))
+                for attempt_id, key, created, answers in db.execute(query + " ORDER BY id", params)
+            )
+
+    @staticmethod
+    def _profile_for_write(db, token):
+        profile = _key(token) if token else None
+        exists = profile and db.execute(
+            "SELECT 1 FROM snapshot WHERE profile = ? "
+            "UNION ALL SELECT 1 FROM practice_attempt WHERE profile = ? LIMIT 1",
+            (profile, profile),
+        ).fetchone()
+        if not exists:
+            token = token_urlsafe(32)
+            profile = _key(token)
+        return token, profile
+
+    def save_attempt(self, token, case, answers):
+        encoded = json.dumps(answers, ensure_ascii=False, separators=(",", ":"))
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            token, profile = self._profile_for_write(db, token)
+            previous = db.execute(
+                "SELECT answers FROM practice_attempt WHERE profile = ? AND case_key = ? "
+                "ORDER BY id DESC LIMIT 1",
+                (profile, case),
+            ).fetchone()
+            if not previous or previous[0] != encoded:
+                db.execute(
+                    "INSERT INTO practice_attempt(profile,case_key,created,answers) VALUES(?,?,?,?)",
+                    (profile, case, datetime.now(UTC).isoformat(timespec="seconds"), encoded),
+                )
+        return token
+
     def save(self, token, role, skills):
         encoded = json.dumps(sorted(set(skills)), ensure_ascii=False, separators=(",", ":"))
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            profile = _key(token) if token else None
-            exists = profile and db.execute(
-                "SELECT 1 FROM snapshot WHERE profile = ? LIMIT 1", (profile,)
-            ).fetchone()
-            if not exists:
-                token = token_urlsafe(32)
-                profile = _key(token)
+            token, profile = self._profile_for_write(db, token)
             previous = db.execute(
                 "SELECT skills FROM snapshot WHERE profile = ? AND role = ? ORDER BY id DESC LIMIT 1",
                 (profile, role),

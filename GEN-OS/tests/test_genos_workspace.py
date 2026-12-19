@@ -151,5 +151,37 @@ class ProgressTest(unittest.TestCase):
         self.assertIn("Срезов: 1", page)
 
 
+    def test_reusable_practice_and_journal(self):
+        from genos_workspace.practice import CASES, PARTS, TITLE
+
+        fields = {key: example for (key, *_), example in zip(PARTS, CASES["support"].examples)}
+        status, _, _ = self.request("/practice", "case=support", values=fields)
+        self.assertEqual(status, "422 Unprocessable Entity")
+        fields["check"] = [key for key, *_ in PARTS]
+        status, headers, _ = self.request("/practice", "case=support", values=fields)
+        self.assertEqual(status, "303 See Other")
+        cookie = headers["Set-Cookie"].split(";")[0]
+        status, headers, _ = self.save([], cookie)
+        self.assertEqual(status, "303 See Other")
+        self.assertNotIn("Set-Cookie", headers)
+        _, _, support = self.request("/practice", "case=support", cookie=cookie)
+        _, _, design = self.request("/practice", "case=design", cookie=cookie)
+        self.assertIn(TITLE, support)
+        self.assertIn(TITLE, design)
+        self.assertIn("не открывается отчёт", support)
+        self.assertIn("Нужен современный баннер", design)
+        self.assertIn("Попытка сохранена", support)
+        self.assertNotIn("Попытка сохранена", design)
+        _, _, history = self.request("/history", cookie=cookie)
+        self.assertIn("Техподдержка", history)
+        self.assertIn("отправная точка", history)
+        self.assertIn("case=support&amp;attempt=1", history)
+        _, _, older = self.request("/practice", "case=support&attempt=1", cookie=cookie)
+        self.assertIn("Причина неизвестна", older)
+        status, _, _ = self.request("/practice", "case=support&attempt=1")
+        self.assertEqual(status, "404 Not Found")
+        self.assertTrue(all(case.role in self.catalog for case in CASES.values()))
+
+
 if __name__ == "__main__":
     unittest.main()
