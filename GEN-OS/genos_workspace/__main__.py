@@ -482,12 +482,12 @@ def serve_skill_route(store, token, environ, method):
         return "400 Bad Request", error_page(translate("Некорректные параметры.")), []
 
 
-def serve_account(auth, store, environ, method, identity, guest):
+def serve_account(auth, store, environ, method, identity, guest, *, closed=False):
     has_guest = bool(guest and (store.history(guest) or store.attempts(guest)
                     or any(store.route_choice(guest, r.start_key) for r in skill_route.ROUTES.values())))
     if method == "GET":
         if not identity:
-            return "200 OK", page_shell(accounts.sign_in_form(has_guest)), []
+            return "200 OK", page_shell(accounts.sign_in_form(has_guest, closed=closed)), []
         profile = identity.profile
         last = store.route_choice(profile, "account-last-route")
         if not last:
@@ -523,27 +523,29 @@ def serve_account(auth, store, environ, method, identity, guest):
         error = ("В аккаунте уже есть прогресс. Войди без переноса: данные браузера останутся на месте."
                  if conflict else "Логин или ключ доступа не подошли.")
         return ("409 Conflict" if conflict else "401 Unauthorized",
-                page_shell(accounts.sign_in_form(has_guest, error)), [])
+                page_shell(accounts.sign_in_form(has_guest, error, closed=closed)), [])
     headers = [("Location", "/account"), ("Set-Cookie", auth.cookie(session, accounts.SESSION_AGE))]
     if migrate:
         headers.append(("Set-Cookie", auth.cookie(name=accounts.COOKIE)))
     return "303 See Other", "", headers
 
 
-def create_app(catalog, store=None, reference=None, *, account_origin=None):
+def create_app(catalog, store=None, reference=None, *, account_origin=None, closed=False):
     auth = accounts.Accounts(store, account_origin) if account_origin and store else None
+    if closed and not auth:
+        raise ValueError("Closed pilot requires accounts")
     def app(environ, start_response):
         status = "200 OK"
         method = environ.get("REQUEST_METHOD", "GET")
         path = environ.get("PATH_INFO")
-        guest = browser_token(environ) if store else None
+        guest = browser_token(environ) if store and not closed else None
         identity = environ.get("genos.account_identity") if auth else None
         token = identity.profile if identity else guest
         extra_headers = []
         if auth and method == "POST" and environ.get("HTTP_ORIGIN") != auth.origin:
             status, page = "403 Forbidden", error_page(translate("Открой форму на этом сайте и попробуй ещё раз."))
         elif path == "/account" and auth:
-            status, page, extra_headers = serve_account(auth, store, environ, method, identity, guest)
+            status, page, extra_headers = serve_account(auth, store, environ, method, identity, guest, closed=closed)
         elif path == "/logout" and auth:
             if method == "POST":
                 auth.sign_out(environ)
@@ -551,6 +553,12 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None):
                 extra_headers = [("Location", "/account"), ("Set-Cookie", auth.cookie())]
             else:
                 status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
+        elif closed and not identity:
+            if method in {"GET", "HEAD"}:
+                status, page = "303 See Other", ""
+                extra_headers = [("Location", "/account?" + urlencode({"lang": current_locale()}))]
+            else:
+                status, page = "401 Unauthorized", error_page(translate("Войти в GEN-OS"))
         elif path == "/history" and store and method == "GET":
             records = store.history(token)
             supplemental = {}
