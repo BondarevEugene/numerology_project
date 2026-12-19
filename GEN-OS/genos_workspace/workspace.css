@@ -223,13 +223,16 @@ meter::-moz-meter-bar { background:var(--green); }
 .vector-wire .wire-hard { stroke:#75d6a0; }
 .vector-wire .wire-soft { stroke:#e6b570; }
 .vector-split { position:relative; }
-.vector-cycle { position:absolute; inset-inline:30%; bottom:1px; text-align:center; color:var(--muted); font-size:.68rem;
+.vector-cycle { position:absolute; left:50%; transform:translateX(-50%); bottom:1px; width:max-content;
+  max-width:46%; padding-inline:.3rem; text-align:center; color:var(--muted); font-size:.68rem;
   margin:0; background:#0b0b0d; border-radius:.32rem; }
 .vector-lanes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(.45rem,2vw,.9rem); }
 .vector-node { min-width:0; margin:0; overflow-wrap:anywhere; background:#11151a; border:1px solid #477863; border-radius:.55rem; }
 .vector-node.soft { border-color:#8a6d4c; background:#191512; }
-.vector-node summary,.vector-joint summary { cursor:pointer; display:grid; gap:.28rem; padding:.65rem; min-height:48px; }
-.vector-node summary::after,.vector-joint summary::after { content:"+"; color:var(--muted); justify-self:end; }
+.vector-node summary,.vector-joint summary { position:relative; cursor:pointer; display:grid; gap:.28rem;
+  padding:.65rem 1.6rem .65rem .65rem; min-height:48px; }
+.vector-node summary::after,.vector-joint summary::after { content:"+"; position:absolute; top:.55rem;
+  inset-inline-end:.55rem; color:var(--muted); }
 .vector-node[open] summary::after,.vector-joint[open] summary::after { content:"−"; }
 .vector-lane { color:#a6e5bd; font-size:.68rem; font-weight:750; letter-spacing:.055em; }
 .vector-node.soft .vector-lane { color:#f0c788; }
