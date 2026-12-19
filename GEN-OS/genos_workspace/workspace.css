@@ -120,3 +120,7 @@ meter::-moz-meter-bar { background:var(--green); }
 @media (min-width:46rem) {
   .stack { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); }
 }
+.portal-link { margin-left:.7rem; padding:.35rem 0; }
+#history-result { scroll-margin:1rem; }
+#history-result:focus-visible { outline:2px solid var(--yellow); outline-offset:2px; }
+.form-action { gap:.4rem; }

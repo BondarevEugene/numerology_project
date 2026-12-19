@@ -3,19 +3,21 @@
 from argparse import ArgumentParser
 from html import escape
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlencode
 from wsgiref.simple_server import make_server
 
 from .catalog import ARCHIVE, SOURCE, load_catalog
+from .progress import ProgressStore, browser_token, profile_cookie
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
-def page_shell(content):
+def page_shell(content, *, history_enabled=False):
+    history_link = '<a class="portal-link" href="/history">История</a>' if history_enabled else ""
     return (
         '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f'<title>GEN-OS · Кабинет развития</title><style>{STYLE}</style></head><body>'
         '<main><header class="brand"><a class="brand-title" href="/">GEN–OS</a>'
-        '<small>ЛИЧНЫЙ КАБИНЕТ<br>ЛОКАЛЬНЫЙ ПРОТОТИП</small></header>'
+        f'<small>ЛИЧНЫЙ КАБИНЕТ<br>ЛОКАЛЬНЫЙ ПРОТОТИП</small>{history_link}</header>'
         f'{content}</main></body></html>'
     )
 
@@ -27,7 +29,57 @@ def error_page(message):
     )
 
 
-def render(catalog, role="", selected=(), compared=False):
+def history_panel(profession, records):
+    if not records:
+        return ""
+    first, latest = records[0], records[-1]
+    names = {s.key: s.name for s in profession.skills}
+    added = set(latest.skills) - set(first.skills)
+    removed = set(first.skills) - set(latest.skills)
+
+    def changes(title, keys):
+        if not keys:
+            return ""
+        rows = "".join(f"<li>{escape(names.get(k, k))}</li>" for k in sorted(keys))
+        return f"<h3>{title}</h3><ul>{rows}</ul>"
+
+    return (
+        '<section class="panel" id="history-result" tabindex="-1">'
+        '<span class="eyebrow">ЖУРНАЛ САМООЦЕНКИ</span><h2>Было → стало</h2>'
+        f'<p><strong>{len(first.skills)}</strong> на старте → <strong>{len(latest.skills)}</strong> сейчас</p>'
+        f'<p class="muted">Старт: {escape(first.date[:10])} · Срезов: {len(records)}. '
+        'Дата в UTC. Это изменения в твоих отметках, а не подтверждение освоения навыка.</p>'
+        f'{changes("Добавил отметки", added)}{changes("Снял отметки", removed)}'
+        '<p><a href="/history">Открыть историю</a></p></section>'
+    )
+
+
+def history_page(catalog, records):
+    groups = {}
+    for record in records:
+        groups.setdefault(record.role, []).append(record)
+    sections = []
+    for code, points in groups.items():
+        name = catalog[code].title if code in catalog else code
+        href = "/?" + escape(urlencode({"role": code}))
+        rows = "".join(
+            f'<li>{escape(p.date[:10])} · {len(p.skills)} отмечено'
+            + (" · отправная точка" if i == 0 else "") + "</li>"
+            for i, p in enumerate(points)
+        )
+        sections.append(f'<section class="panel"><h2><a href="{href}">{escape(name)}</a></h2>'
+                        f'<ol>{rows}</ol></section>')
+    empty = '<p class="muted">Пока нет срезов. Выбери профессию и сохрани отправную точку.</p>'
+    return page_shell(
+        '<span class="eyebrow">МОЙ МАРШРУТ</span><h1>История</h1>'
+        '<p>Первый срез остаётся отправной точкой. Даты показаны в UTC.</p>'
+        '<p><a href="/">Вернуться к маршруту</a></p>'
+        + ("".join(sections) if sections else empty),
+        history_enabled=True,
+    )
+
+
+def render(catalog, role="", selected=(), compared=False, history_enabled=False, records=()):
     profession = catalog.get(role)
     stage = 2 if profession and compared else 1 if profession else 0
     steps = "".join(
@@ -86,7 +138,7 @@ def render(catalog, role="", selected=(), compared=False):
                 '<section id="result" class="panel result is-current" tabindex="-1">'
                 '<span class="eyebrow">03 / Сверка с каталогом</span><h2>Чего не хватает</h2>'
                 f'{content}<p class="muted">Это самооценка, не оценка пригодности. '
-                'Курсы и сохранение прогресса пока не подключены.</p></section>'
+                'Курсы пока не подключены.</p></section>'
             )
         else:
             after = (
@@ -104,7 +156,15 @@ def render(catalog, role="", selected=(), compared=False):
             f'<fieldset><legend>Что я уже умею</legend>{skills_markup}{tools_markup}</fieldset>'
             '<div class="form-action"><button>Показать, чего не хватает</button></div></form></section>'
         )
-        sections = after + inventory if compared else inventory + after
+        if history_enabled:
+            label = "Сохранить новый срез" if records else "Сохранить отправную точку"
+            inventory = inventory.replace(
+                "</button></div></form>",
+                f'</button><button class="secondary" name="intent" value="save">{label}</button></div></form>',
+                1,
+            )
+        report = history_panel(profession, records)
+        sections = (after + inventory if compared else inventory + after) + report
         workspace = f'<div class="stack">{sections}</div>'
 
     return page_shell(
@@ -116,22 +176,29 @@ def render(catalog, role="", selected=(), compared=False):
         f'<select name="role" id="role" required><option value="">Выбрать…</option>{opts}</select>'
         f'{chooser_button}</div></form></section>'
         f'{workspace}<footer>Источник: <a href="https://www.onetcenter.org/database.html">'
-        f'{SOURCE}</a>. Данные источника на английском. Выбор не сохраняется.</footer>'
+        f'{SOURCE}</a>. Данные источника на английском. '
+        + ('Срезы доступны в этом браузере.' if history_enabled else 'Выбор не сохраняется.')
+        + '</footer>', history_enabled=history_enabled,
     )
 
 
-def create_app(catalog):
+def create_app(catalog, store=None):
     def app(environ, start_response):
         status = "200 OK"
         method = environ.get("REQUEST_METHOD", "GET")
-        if environ.get("PATH_INFO") != "/":
+        path = environ.get("PATH_INFO")
+        token = browser_token(environ) if store else None
+        extra_headers = []
+        if path == "/history" and store and method == "GET":
+            page = history_page(catalog, store.history(token))
+        elif path != "/":
             status, page = "404 Not Found", error_page("Страница не найдена.")
         elif method not in {"GET", "POST"}:
             status, page = "405 Method Not Allowed", error_page("Метод не поддерживается.")
         else:
             try:
                 length = int(environ.get("CONTENT_LENGTH") or 0)
-                if not 0 <= length <= 16384:
+                if not 0 <= length <= 65536:
                     raise ValueError("Invalid size")
                 if method == "POST":
                     content = environ["wsgi.input"].read(length).decode("utf-8")
@@ -142,8 +209,21 @@ def create_app(catalog):
                 if role and role not in catalog:
                     status, page = "404 Not Found", error_page("Профессия не найдена.")
                 else:
-                    selected = fields.get("skill", ()) if method == "POST" else ()
-                    page = render(catalog, role, selected, compared=method == "POST")
+                    records = store.history(token, role) if store and role else ()
+                    selected = (
+                        fields.get("skill", ()) if method == "POST"
+                        else records[-1].skills if records else ()
+                    )
+                    if store and method == "POST" and fields.get("intent") == ["save"] and role:
+                        allowed = {skill.key for skill in catalog[role].skills}
+                        saved = store.save(token, role, allowed.intersection(selected))
+                        extra_headers.append(("Location", "/?" + urlencode({"role": role}) + "#history-result"))
+                        if saved != token:
+                            extra_headers.append(("Set-Cookie", profile_cookie(saved)))
+                        status, page = "303 See Other", ""
+                    else:
+                        page = render(catalog, role, selected, compared=method == "POST",
+                                      history_enabled=store is not None, records=records)
             except (UnicodeError, ValueError):
                 status, page = "400 Bad Request", error_page("Некорректные параметры.")
         body = page.encode("utf-8")
@@ -151,7 +231,7 @@ def create_app(catalog):
                    ("Content-Length", str(len(body))), ("Cache-Control", "no-store")]
         if status.startswith("405"):
             headers.append(("Allow", "GET, POST"))
-        start_response(status, headers)
+        start_response(status, headers + extra_headers)
         return [body]
     return app
 
@@ -160,9 +240,10 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--archive", default=ARCHIVE)
     parser.add_argument("--port", type=int, default=8090)
+    parser.add_argument("--progress-db", type=Path, default=Path.home() / ".local/share/genos/progress.sqlite3")
     args = parser.parse_args()
     catalog = load_catalog(args.archive)
-    with make_server("127.0.0.1", args.port, create_app(catalog)) as server:
+    with make_server("127.0.0.1", args.port, create_app(catalog, ProgressStore(args.progress_db))) as server:
         print(f"GEN-OS: http://127.0.0.1:{server.server_port}/")
         server.serve_forever()
 
