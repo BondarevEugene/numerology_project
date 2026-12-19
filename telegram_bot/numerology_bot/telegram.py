@@ -24,6 +24,14 @@ from aiogram.types import (
 )
 
 from numerology_bot.engine import Profile, calculate, parse_birth_date
+from numerology_bot.explorer import (
+    COPY,
+    PAIR_ICONS,
+    TOPIC_ICONS,
+    pair_card,
+    portal_link,
+    topic_card,
+)
 from numerology_bot.i18n import LANGUAGES, ui
 from numerology_bot.observations import LABELS
 from numerology_bot.pdf_report import render_pdf
@@ -33,21 +41,22 @@ WELCOME = "◈ NUMEROLOGY\n\nОбери мову · Выбери язык · Cho
 CLOSED = "Пілот закритий · Пилот закрыт · Private pilot"
 EXAMPLE = date(1992, 9, 14)
 
-NAV_ACTIONS = ("start", "home", "create", "example", "pdf", "help", "language")
+NAV_ACTIONS = ("start", "home", "create", "example", "pdf", "help", "language", "pair")
 NAV_LABELS = {
     "uk": ("↻ Старт", "⌂ Головне меню", "✦ Створити портрет", "◉ Приклад", "↓ PDF", "❔ Допомога", "🌐 Мова"),
     "ru": ("↻ Старт", "⌂ Главное меню", "✦ Создать портрет", "◉ Пример", "↓ PDF", "❔ Помощь", "🌐 Язык"),
     "en": ("↻ Start", "⌂ Main menu", "✦ Create portrait", "◉ Example", "↓ PDF", "❔ Help", "🌐 Language"),
 }
+NAV_LABELS = {lang: (*labels, "◇ " + COPY[lang]["pair"]) for lang, labels in NAV_LABELS.items()}
 NAV_LOOKUP = {
     label: (lang, action)
     for lang, labels in NAV_LABELS.items()
     for action, label in zip(NAV_ACTIONS, labels, strict=True)
 }
 NAV_HINT = {
-    "uk": "Кнопки меню тепер під полем вводу.",
-    "ru": "Кнопки меню теперь под полем ввода.",
-    "en": "The menu buttons are now below the message field.",
+    "uk": "⌂ Додому можна повернутися з будь-якого кроку.",
+    "ru": "⌂ В главное меню можно вернуться с любого шага.",
+    "en": "⌂ You can return to the main menu from any step.",
 }
 PDF_HINT = {
     "uk": "Спочатку створи портрет або відкрий приклад.",
@@ -64,6 +73,8 @@ class Visit:
     profile: Profile | None = None
     scores: tuple[int, ...] = ()
     sample: bool = False
+    pair_mode: bool = False
+    pair_dates: tuple[date, ...] = ()
 
 
 class Visits:
@@ -109,21 +120,23 @@ def languages():
 def menu_keys(lang):
     return _keyboard([
         [_button("✦ " + ui(lang, "create"), "menu:create")],
-        [_button(ui(lang, "help"), "menu:help"), _button(ui(lang, "language"), "menu:language")],
+        [_button("◇ " + COPY[lang]["pair"], "menu:pair")],
+        [_button(NAV_LABELS[lang][3], "menu:example")],
+        [_button("❔ " + ui(lang, "help"), "menu:help"),
+         _button("🌐 " + ui(lang, "language"), "menu:language")],
     ])
 
 
 def bottom_keys(lang: str) -> ReplyKeyboardMarkup:
-    keys = [KeyboardButton(text=label) for label in NAV_LABELS[lang]]
     return ReplyKeyboardMarkup(
-        keyboard=[keys[:2], keys[2:4], keys[4:6], keys[6:]],
+        keyboard=[[KeyboardButton(text=NAV_LABELS[lang][1])]],
         resize_keyboard=True,
         is_persistent=True,
     )
 
 
 def menu_text(lang: str) -> str:
-    return f"◈ {ui(lang, 'menu')}\n\n{ui(lang, 'intro')}"
+    return f"◈ NUMEROLOGY\n\n{COPY[lang]['welcome']}"
 
 
 def help_text(lang: str) -> str:
@@ -137,14 +150,46 @@ def help_keys(lang: str) -> InlineKeyboardMarkup:
     ]])
 
 
-def actions(visit: Visit, *, expanded: bool = False):
+def portal_row(lang: str, url: str | None) -> list:
+    return [[InlineKeyboardButton(text="↗ " + COPY[lang]["portal"], url=url)]] if url else []
+
+
+def pair_keys(visit: Visit, url: str | None, *, result=False) -> InlineKeyboardMarkup:
+    local = COPY[visit.lang]
+    marker = f"pair:{visit.nonce}:"
+    if result:
+        return _keyboard([
+            [_button(local["choose"], marker + "choose")],
+            [_button(local["restart"], "menu:pair"), _button(ui(visit.lang, "back"), "menu:back")],
+            *portal_row(visit.lang, url),
+        ])
+    return _keyboard([
+        *[[_button(f"{icon} {label}", marker + str(i))]
+          for i, (icon, label) in enumerate(zip(PAIR_ICONS, local["focuses"], strict=True))],
+        [_button(ui(visit.lang, "back"), "menu:back")],
+    ])
+
+
+def topic_keys(visit: Visit) -> InlineKeyboardMarkup:
+    marker = f"num:{visit.nonce}:"
+    keys = ("temperament", "planning", "relationships", "expression", "priorities")
+    return _keyboard([
+        *[[_button(f"{icon} {ui(visit.lang, key)}", marker + f"topic{i}")]
+          for i, (icon, key) in enumerate(zip(TOPIC_ICONS, keys, strict=True))],
+        [_button(ui(visit.lang, "back"), marker + "brief")],
+    ])
+
+
+def actions(visit: Visit, *, expanded: bool = False, url: str | None = None):
     def button(label: str, command: str):
         return _button(label, f"num:{visit.nonce}:{command}")
 
     rows = [
         [button(ui(visit.lang, "brief" if expanded else "details"), "brief" if expanded else "details"),
          button(ui(visit.lang, "pdf"), "download")],
+        [button("◉ " + COPY[visit.lang]["topics"], "topics")],
         [button(ui(visit.lang, "new"), "reset")],
+        *portal_row(visit.lang, url),
     ]
     if expanded:
         rows.insert(1, [button(LABELS[visit.lang]["button"], "observe")])
@@ -160,13 +205,13 @@ def _present(visit):
     return title + summary(visit.profile, visit.lang)
 
 
-async def _question(message, visit):
+async def _question(message, visit, url=None):
     localized = LABELS[visit.lang]
     i = len(visit.scores)
     if i >= 3:
         choices = "\n".join(f"{label}: {value}/5" for label, value in zip(localized["short"], visit.scores, strict=True))
         await message.edit_text(f"{localized['title']}\n\n{choices}\n\n{localized['done']}",
-                                reply_markup=actions(visit, expanded=True))
+                                reply_markup=actions(visit, expanded=True, url=url))
         return
     await message.edit_text(
         f"{localized['title']} · {i+1}/3\n\n{localized['intro']}:\n{localized['items'][i]}\n\n{localized['scale']}",
@@ -177,7 +222,8 @@ async def _question(message, visit):
     )
 
 
-def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
+def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: str = "") -> Router:
+    url = portal_link(portal_url)
     router = Router(name="numerology")
 
     @router.errors()
@@ -204,10 +250,20 @@ def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
     async def send_pdf(message: Message, user_id: int, visit: Visit):
         data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores, sample=visit.sample)
         if visits.get(user_id) is visit:
-            await message.answer_document(BufferedInputFile(data, filename="Numerology-portrait.pdf"))
+            await message.answer_document(
+                BufferedInputFile(data, filename="Numerology-portrait.pdf"),
+                reply_markup=_keyboard(portal_row(visit.lang, url)) if url else None,
+            )
 
     async def show_home(message: Message, lang: str):
         await message.answer(menu_text(lang), reply_markup=menu_keys(lang))
+
+    async def begin_pair(user_id, lang, emit):
+        state = visits.put(user_id, lang)
+        state.pair_mode = True
+        await emit(COPY[lang]["first"], reply_markup=_keyboard([[
+            _button(ui(lang, "back"), "menu:back"),
+        ]]))
 
     @router.message(CommandStart(), F.chat.type == "private")
     async def start(message: Message):
@@ -241,10 +297,14 @@ def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
         elif action == "help":
             await query.message.edit_text(help_text(visit.lang), reply_markup=help_keys(visit.lang))
         elif action == "back":
+            if visit.pair_mode:
+                visits.put(query.from_user.id, visit.lang)
             await query.message.edit_text(menu_text(visit.lang), reply_markup=menu_keys(visit.lang))
+        elif action == "pair":
+            await begin_pair(query.from_user.id, visit.lang, query.message.edit_text)
         elif action == "example":
             sample = visits.put(query.from_user.id, visit.lang, calculate(EXAMPLE), sample=True)
-            await query.message.edit_text(_present(sample), reply_markup=actions(sample))
+            await query.message.edit_text(_present(sample), reply_markup=actions(sample, url=url))
         elif action == "create":
             visits.put(query.from_user.id, visit.lang)
             await query.message.edit_text(ui(visit.lang, "ask"))
@@ -255,6 +315,23 @@ def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
             visit = visits.get(message.from_user.id)
             visits.forget(message.from_user.id)
             await message.answer(ui(visit.lang, "forgot") if visit else WELCOME, reply_markup=languages())
+
+    @router.callback_query(F.data.startswith("pair:"))
+    async def pair_navigation(query: CallbackQuery):
+        if not await accessible_query(query):
+            return
+        visit = visits.get(query.from_user.id)
+        _, marker, action = query.data.split(":", 2) if query.data.count(":") == 2 else ("", "", "")
+        if not visit or not visit.pair_mode or len(visit.pair_dates) != 2 or marker != visit.nonce:
+            await query.answer(ui(visit.lang if visit else "en", "closed"), show_alert=True)
+            return
+        await query.answer()
+        if action == "choose":
+            await query.message.edit_text(COPY[visit.lang]["focus"], reply_markup=pair_keys(visit, url))
+        elif action in {"0", "1", "2"}:
+            first, second = map(calculate, visit.pair_dates)
+            await query.message.edit_text(pair_card(first, second, visit.lang, int(action)),
+                                          reply_markup=pair_keys(visit, url, result=True))
 
     @router.callback_query(F.data.startswith("num:"))
     async def navigate(query: CallbackQuery):
@@ -273,14 +350,21 @@ def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
         elif action in {"brief", "details"}:
             expanded = action == "details"
             await message.edit_text(details(visit.profile, visit.lang) if expanded else _present(visit),
-                                    reply_markup=actions(visit, expanded=expanded))
+                                    reply_markup=actions(visit, expanded=expanded, url=url))
+        elif action == "topics":
+            local = COPY[visit.lang]
+            await message.edit_text(f"◉ {local['topics']}\n\n{local['prompt']}",
+                                    reply_markup=topic_keys(visit))
+        elif action in {"topic0", "topic1", "topic2", "topic3", "topic4"}:
+            await message.edit_text(topic_card(visit.profile, visit.lang, int(action[-1])),
+                                    reply_markup=topic_keys(visit))
         elif action == "observe":
-            await _question(message, visit)
+            await _question(message, visit, url)
         elif action == "answer" and len(parts) == 5:
             i = len(visit.scores)
             if i < 3 and parts[3] == str(i) and parts[4] in {"1", "2", "3", "4", "5"}:
                 visit.scores += (int(parts[4]),)
-                await _question(message, visit)
+                await _question(message, visit, url)
         elif action == "reset":
             visits.put(query.from_user.id, visit.lang)
             await message.edit_text(ui(visit.lang, "ask"))
@@ -307,12 +391,16 @@ def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
         if not current:
             visits.put(user_id, lang)
         if action == "home":
+            if current and current.pair_mode:
+                visits.put(user_id, lang)
             await show_home(message, lang)
+        elif action == "pair":
+            await begin_pair(user_id, lang, message.answer)
         elif action == "help":
             await message.answer(help_text(lang), reply_markup=help_keys(lang))
         elif action == "example":
             sample = visits.put(user_id, lang, calculate(EXAMPLE), sample=True)
-            await message.answer(_present(sample), reply_markup=actions(sample))
+            await message.answer(_present(sample), reply_markup=actions(sample, url=url))
         elif action == "create":
             visits.put(user_id, lang)
             await message.answer(ui(lang, "ask"))
@@ -331,6 +419,18 @@ def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
         except ValueError:
             await message.answer(ui(current.lang, "bad_date"))
             return
+        if current.pair_mode:
+            local = COPY[current.lang]
+            if len(current.pair_dates) == 0:
+                current.pair_dates = (birth,)
+                await message.answer(local["second"], reply_markup=_keyboard([[
+                    _button(ui(current.lang, "back"), "menu:back"),
+                ]]))
+            else:
+                if len(current.pair_dates) == 1:
+                    current.pair_dates += (birth,)
+                await message.answer(local["focus"], reply_markup=pair_keys(current, url))
+            return
         visit = visits.put(user_id, current.lang, calculate(birth))
-        await message.answer(_present(visit), reply_markup=actions(visit))
+        await message.answer(_present(visit), reply_markup=actions(visit, url=url))
     return router
