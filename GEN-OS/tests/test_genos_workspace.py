@@ -548,7 +548,9 @@ class DesignPersonalizationTest(unittest.TestCase):
         return headers["Set-Cookie"].split(";")[0]
 
     def test_two_profiles_get_different_exercises_without_unlocking_revision(self):
-        from genos_workspace.personal3d import DRAFT, REVISION
+        from genos_workspace.skill_route import ROUTES
+
+        DRAFT, REVISION = ROUTES["design3d"].draft, ROUTES["design3d"].revision
 
         guided = self.choose("guided")
         experienced = self.choose("challenge")
@@ -574,7 +576,9 @@ class DesignPersonalizationTest(unittest.TestCase):
         self.assertNotIn("scene_v02", after)
 
     def test_comparison_and_followup_are_private_and_prior_work_is_preserved(self):
-        from genos_workspace.personal3d import DRAFT, REVISION
+        from genos_workspace.skill_route import ROUTES
+
+        DRAFT, REVISION = ROUTES["design3d"].draft, ROUTES["design3d"].revision
 
         cookie = self.choose("challenge")
         answers = {"fact": 'Рабочая v03 <img src=x>', "question": "Коллега проверит текстуры.",
@@ -604,3 +608,63 @@ class DesignPersonalizationTest(unittest.TestCase):
         existing = self.store.save_attempt(None, DRAFT, ["Старая версия", "Следующий шаг", "Открытый вопрос"])
         self.assertIn("Открыть обновление",
                       self.request("/design-route", cookie=f"genos_local_profile={existing}")[2])
+
+
+class SharedSkillRouteTest(unittest.TestCase):
+    setUp = ProgressTest.setUp
+    request = ProgressTest.request
+    submit = PersonalRouteTest.submit
+
+    def test_one_browser_can_use_both_routes_without_mixing_progress(self):
+        from genos_workspace.skill_route import ROUTES
+
+        design, clinic = ROUTES["design3d"], ROUTES["clinic-admin"]
+        _, _, links = self.request("/transfer", "lang=en")
+        for route in (design, clinic):
+            self.assertIn(route.url, links)
+        self.assertEqual(self.request("/skill-route", "track=unknown")[0], "404 Not Found")
+        status, headers, _ = self.request("/design-route", values={"start": "guided"})
+        self.assertEqual(status, "303 See Other")
+        self.assertEqual(headers["Location"], design.url)
+        cookie = headers["Set-Cookie"].split(";")[0]
+        self.assertEqual(self.request("/skill-route", "track=clinic-admin&lang=uk",
+                                      values={"start": "challenge"}, cookie=cookie)[0], "303 See Other")
+        self.assertIn("Уже передаю смены", self.request("/skill-route", "track=clinic-admin", cookie=cookie)[2])
+        design_form = self.request("/practice", f"case={design.draft}&lang=en", cookie=cookie)[2]
+        self.assertIn("Write down the working file and version", design_form)
+        clinic_form = self.request("/practice", f"case={clinic.draft}&lang=uk", cookie=cookie)[2]
+        self.assertIn("господарська служба ще не відповіла", clinic_form)
+        self.assertNotIn("scene_v03", clinic_form)
+        self.assertIn("/skill-route?track=clinic-admin&amp;lang=en",
+                      self.request("/skill-route", "track=clinic-admin&lang=uk", cookie=cookie)[2])
+        self.assertEqual(self.submit(design.draft, cookie)[0], "303 See Other")
+        self.assertEqual(self.submit(design.revision, cookie)[0], "303 See Other")
+        self.assertEqual(self.submit(clinic.revision, cookie)[0], "409 Conflict")
+        self.assertEqual(self.request("/skill-route", "track=clinic-admin",
+                                      values={"next": "quality"}, cookie=cookie)[0], "409 Conflict")
+        self.assertEqual(self.submit(clinic.draft, cookie)[0], "303 See Other")
+        self.assertEqual(self.submit(clinic.revision, cookie)[0], "303 See Other")
+        self.assertEqual(self.request("/skill-route", "track=clinic-admin",
+                                      values={"next": "quality"}, cookie=cookie)[0], "303 See Other")
+        _, _, clinic_done = self.request("/skill-route", "track=clinic-admin&lang=en", cookie=cookie)
+        self.assertIn("who counts the boxes", clinic_done)
+        self.assertIn("What changed in your work", clinic_done)
+        self.assertNotIn("who counts the boxes", self.request("/design-route", "lang=en", cookie=cookie)[2])
+        self.assertNotIn("What changed in your work",
+                         self.request("/skill-route", "track=clinic-admin&lang=en")[2])
+
+    def test_configuration_is_checked_before_runtime(self):
+        import json
+        from genos_workspace.skill_route import ROUTES, load_routes
+
+        config = self.path.parent / "route-test.json"
+        row = {"goal": "Цель", "eyebrow": "GEN–OS", "start": {"a": ["А", "Б", "В"], "b": ["Г", "Д", "Е"]},
+               "next": {"a": ["А", "Б"], "b": ["В", "Г"]}}
+        config.write_text(json.dumps({"clinic-admin": row}), encoding="utf-8")
+        routes = load_routes(config)
+        self.assertEqual(routes["clinic-admin"].revision, ROUTES["clinic-admin"].revision)
+        for invalid in ({"unknown": row}, {"clinic-admin": {**row, "goal": ""}},
+                        {"clinic-admin": {**row, "start": {"x": ["x"]}}}):
+            config.write_text(json.dumps(invalid), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_routes(config)
