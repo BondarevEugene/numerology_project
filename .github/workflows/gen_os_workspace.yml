@@ -6,6 +6,8 @@ on:
       - "GEN-OS/genos_workspace/**"
       - "GEN-OS/tests/test_genos_workspace.py"
       - "GEN-OS/datasets/onet/onet30_3_text.zip"
+      - "GEN-OS/datasets/esco/esco_v1_2_1.zip"
+      - "GEN-OS/datasets/digcomp/**"
       - ".github/workflows/gen_os_workspace.yml"
   push:
     branches: [gen-os_last]
@@ -13,6 +15,8 @@ on:
       - "GEN-OS/genos_workspace/**"
       - "GEN-OS/tests/test_genos_workspace.py"
       - "GEN-OS/datasets/onet/onet30_3_text.zip"
+      - "GEN-OS/datasets/esco/esco_v1_2_1.zip"
+      - "GEN-OS/datasets/digcomp/**"
       - ".github/workflows/gen_os_workspace.yml"
 permissions:
   contents: read
@@ -31,6 +35,8 @@ jobs:
             /GEN-OS/genos_workspace/
             /GEN-OS/tests/test_genos_workspace.py
             /GEN-OS/datasets/onet/onet30_3_text.zip
+            /GEN-OS/datasets/esco/esco_v1_2_1.zip
+            /GEN-OS/datasets/digcomp/
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
