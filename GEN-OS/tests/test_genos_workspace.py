@@ -422,3 +422,54 @@ class PersonalMapTest(unittest.TestCase):
         self.assertIn("Values", chosen)
         self.assertIn('href="#route-compare">See how my question changed', chosen)
         self.assertNotIn('aria-label="Communication: Locked"', chosen)
+
+
+class ChapterRouteTest(unittest.TestCase):
+    setUp = ProgressTest.setUp
+    request = ProgressTest.request
+    submit = PersonalRouteTest.submit
+
+    def test_complete_chapter_route_requires_saved_evidence(self):
+        from genos_workspace.route import ADVANCED, ROUTE_KEY, route_state
+
+        token = self.store.save(None, SUPPORT, [])
+        cookie = f"genos_local_profile={token}"
+        self.assertEqual(self.submit("support", cookie)[0], "303 See Other")
+        self.assertEqual(self.submit("support-transfer", cookie)[0], "303 See Other")
+        self.assertEqual(self.submit(ADVANCED[0], cookie)[0], "409 Conflict")
+        self.store.save_route_choice(token, ROUTE_KEY, "support-communication")
+        self.assertEqual(self.submit(ADVANCED[0], cookie)[0], "409 Conflict")
+        self.assertEqual(self.submit("support-communication", cookie)[0], "303 See Other")
+        self.store.save_route_choice(token, ROUTE_KEY, "support-diagnostics")
+        self.assertEqual(route_state(self.store, token).next_case, ADVANCED[0])
+        for idx, case in enumerate(ADVANCED):
+            with self.subTest(case=case):
+                _, _, page = self.request("/route", cookie=cookie)
+                self.assertIn(f'data-chapter-step="{case}" class="is-next"', page)
+                if idx + 1 < len(ADVANCED):
+                    self.assertEqual(self.submit(ADVANCED[idx + 1], cookie)[0], "409 Conflict")
+                self.assertEqual(self.submit(case, cookie)[0], "303 See Other")
+        _, _, done = self.request("/route", "lang=en", cookie=cookie)
+        self.assertIn('value="9" max="9"', done)
+        self.assertIn("From first question to final report", done)
+        self.assertIsNone(route_state(self.store, token).next_case)
+        self.assertEqual(self.submit(ADVANCED[-1], "")[0], "409 Conflict")
+
+    def test_missing_self_check_does_not_unlock_next_chapter_step(self):
+        from genos_workspace.route import ADVANCED, ROUTE_KEY
+
+        token = self.store.save(None, SUPPORT, [])
+        cookie = f"genos_local_profile={token}"
+        for case in ("support", "support-transfer"):
+            self.assertEqual(self.submit(case, cookie)[0], "303 See Other")
+        self.store.save_route_choice(token, ROUTE_KEY, "support-diagnostics")
+        self.submit("support-diagnostics", cookie)
+        _, _, form = self.request("/practice", f"case={ADVANCED[0]}&lang=uk", cookie=cookie)
+        self.assertIn("Визнач масштаб збою", form)
+        self.assertIn("Відокрем підтверджений масштаб", form)
+        status, _, _ = self.request("/practice", f"case={ADVANCED[0]}", values={
+            "fact": "Факти зібрані.", "question": "Який розмір файлу?", "reply": "Перевіримо разом.",
+            "check": ["fact", "question"],
+        }, cookie=cookie)
+        self.assertEqual(status, "422 Unprocessable Entity")
+        self.assertEqual(self.submit(ADVANCED[1], cookie)[0], "409 Conflict")
