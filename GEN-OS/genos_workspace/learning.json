@@ -1,0 +1,57 @@
+{
+  "resources": {
+    "blender-packed": {
+      "provider": "Blender Manual",
+      "kind": "guide",
+      "title": "Внешние ресурсы в Blender",
+      "links": {
+        "en": "https://docs.blender.org/manual/en/latest/files/blend/packed_data.html",
+        "uk": "https://docs.blender.org/manual/uk/latest/files/blend/packed_data.html"
+      }
+    },
+    "openlearn-written": {
+      "provider": "OpenLearn · The Open University",
+      "kind": "lesson",
+      "title": "Как писать понятные рабочие письма",
+      "links": {"en": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=87008&section=3"}
+    },
+    "govuk-clear": {
+      "provider": "GOV.UK",
+      "kind": "guide",
+      "title": "Понятный язык в рабочих сообщениях",
+      "links": {"en": "https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/"}
+    },
+    "mozilla-report": {
+      "provider": "Mozilla Bugzilla",
+      "kind": "guide",
+      "title": "Как описать проблему",
+      "links": {"en": "https://bugzilla.mozilla.org/page.cgi?id=bug-writing.html"}
+    }
+  },
+  "practices": {
+    "support": [
+      {"resource": "mozilla-report", "skill": "Отделять наблюдение от ожидания",
+       "apply": "Опиши, что произошло, чего ожидал пользователь и чего пока не удалось подтвердить."}
+    ],
+    "support-communication": [
+      {"resource": "govuk-clear", "skill": "Писать короткое и понятное обновление",
+       "apply": "Начни с того, что уже известно. Затем назови следующее действие, не обещая непроверенный срок."}
+    ],
+    "handoff-design3d-draft": [
+      {"resource": "blender-packed", "skill": "Передавать сцену вместе с её зависимостями",
+       "apply": "Укажи, какие ресурсы получит коллега и какие ему ещё нужно проверить. Не выдавай упаковку за проверку рендера."}
+    ],
+    "handoff-design3d-update": [
+      {"resource": "blender-packed", "skill": "Проверять зависимости новой версии сцены",
+       "apply": "Зафиксируй, что изменилось в файле и ресурсах и что коллега должен проверить заново."}
+    ],
+    "handoff-clinic-admin-draft": [
+      {"resource": "govuk-clear", "skill": "Передавать незакрытые административные задачи",
+       "apply": "Начни с главного: что ещё нужно сделать и кто берёт следующий шаг."}
+    ],
+    "handoff-clinic-admin-update": [
+      {"resource": "openlearn-written", "skill": "Обновлять записку для коллеги после изменения",
+       "apply": "Отдели подтверждённое получение коробок от незавершённой сверки и назови ответственного."}
+    ]
+  }
+}

@@ -670,6 +670,65 @@ class SharedSkillRouteTest(unittest.TestCase):
                 load_routes(config)
 
 
+class LearningResourcesTest(unittest.TestCase):
+    setUp = ProgressTest.setUp
+    request = ProgressTest.request
+
+    def test_resources_follow_the_available_practice_and_actual_language(self):
+        _, _, route = self.request("/skill-route", "track=design3d")
+        self.assertNotIn("#study-for-practice", route)
+        status, headers, _ = self.request("/skill-route", "track=design3d", values={"start": "guided"})
+        self.assertEqual(status, "303 See Other")
+        cookie = headers["Set-Cookie"].split(";")[0]
+        self.assertIn("case=handoff-design3d-draft#study-for-practice",
+                      self.request("/skill-route", "track=design3d", cookie=cookie)[2])
+        status, headers, uk = self.request("/practice", "case=handoff-design3d-draft&lang=uk", cookie=cookie)
+        self.assertEqual(status, "200 OK")
+        self.assertIn("Що переглянути перед завданням", uk)
+        self.assertIn("manual/uk/latest/files/blend/packed_data.html", uk)
+        self.assertIn('hreflang="uk" target="_blank" rel="noopener noreferrer"', uk)
+        self.assertNotIn("open.edu", uk)
+        self.assertNotIn("genos_local_profile=", headers.get("Set-Cookie", ""))
+        status, _, locked = self.request("/practice", "case=handoff-clinic-admin-update", cookie=cookie)
+        self.assertEqual(status, "409 Conflict")
+        self.assertNotIn("open.edu", locked)
+        self.assertEqual(self.store.attempts(cookie.split("=", 1)[1]), ())
+
+    def test_openlearn_is_optional_and_not_a_course_completion(self):
+        saved = {"fact": "Коробки получены, сверки не было", "question": "Коллега уточнит количество",
+                 "reply": "До сверки не закрываю задачу", "check": ["fact", "question", "reply"]}
+        status, headers, _ = self.request("/practice", "case=handoff-clinic-admin-draft", values=saved)
+        self.assertEqual(status, "303 See Other")
+        cookie = headers["Set-Cookie"].split(";")[0]
+        status, _, page = self.request("/practice", "case=handoff-clinic-admin-update&lang=uk", cookie=cookie)
+        self.assertEqual(status, "200 OK")
+        self.assertIn("OpenLearn", page)
+        self.assertIn("Розділ курсу · Англійською", page)
+        self.assertIn("id=87008&amp;section=3", page)
+        self.assertEqual(self.request("/practice", "case=handoff-clinic-admin-update",
+                                      values=saved, cookie=cookie)[0], "303 See Other")
+        attempts = self.store.attempts(cookie.split("=", 1)[1])
+        self.assertEqual([a.case for a in attempts],
+                         ["handoff-clinic-admin-draft", "handoff-clinic-admin-update"])
+
+    def test_catalogue_is_connected_to_cases_and_uses_https_links(self):
+        import json
+
+        from genos_workspace.learning import RECOMMENDATIONS, load
+        from genos_workspace.practice import CASES
+
+        self.assertTrue(RECOMMENDATIONS.keys() <= CASES.keys())
+        config = self.path.with_suffix(".json")
+        for bad in ("javascript:alert(1)", "//example.org/page",
+                    "https://official.example@other.example/page", "https://example.org/\\page"):
+            config.write_text(json.dumps({
+                "resources": {"item": {"title": "test", "provider": "test", "kind": "guide", "links": {"en": bad}}},
+                "practices": {},
+            }), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load(config)
+
+
 class ClosedAccountsTest(unittest.TestCase):
     setUp = ProgressTest.setUp
 

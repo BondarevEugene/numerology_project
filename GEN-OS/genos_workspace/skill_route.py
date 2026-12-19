@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 
 from .accounts import signed_in
 from .i18n import tr
+from .learning import RECOMMENDATIONS
 from .transfer import CASES_BY_TRACK, CASE_INDEX, PROMPTS, TRACKS
 
 URL = "/skill-route"
@@ -144,6 +145,10 @@ def render(route, store, token, case_url):
     else:
         next_title = "Выбери отправную точку"
         detail = f'<p>{tr("Оба пути ведут к одному результату: коллеге понятно, как продолжить проект.")}</p>'
+    current_work = route.revision if draft else route.draft if mode else None
+    if current_work in RECOMMENDATIONS and not revision:
+        detail += (f'<p><a href="{case_url(current_work)}#study-for-practice">'
+                   f'{tr("Материалы к заданию")}</a></p>')
     comparison = ""
     if draft and revision:
         rows = "".join(

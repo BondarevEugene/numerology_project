@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 
 from .accounts import signed_in
 from .chapters import EXERCISES
+from . import learning
 from .i18n import tr
 from .transfer import CASE_INDEX, PROMPTS, STEPS, STEP_TITLES, TRACKS, TRANSFER_URL
 
@@ -204,6 +205,7 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *
         f'{skill_lens(parts) if case.key in ROUTE_CASES or transfer else ""}'
         + (f'<details><summary>{tr("Посмотреть пример ответа")}</summary><ol>{samples}</ol></details>'
            if case.examples else '')
+        + learning.panel(case.key)
         + 
         f'<form id="practice-form" class="practice-form" method="post" action="{case_url(case.key)}">{alert}'
         f'{"".join(body)}<fieldset><legend>{tr('Самопроверка')}</legend>{checkboxes}</fieldset>'
