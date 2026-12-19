@@ -385,3 +385,40 @@ class PersonalRouteTest(unittest.TestCase):
         self.assertEqual(self.request("/practice", "case=support-transfer", cookie="")[0], "409 Conflict")
         self.assertEqual(self.request("/route", values={"direction": "unknown"}, cookie=cookie)[0],
                          "400 Bad Request")
+
+
+class PersonalMapTest(unittest.TestCase):
+    setUp = ProgressTest.setUp
+    request = ProgressTest.request
+
+    def test_nodes_follow_saved_progress_and_choice(self):
+        from genos_workspace.route import ROUTE_KEY
+
+        _, _, start = self.request("/route")
+        self.assertIn('data-node="baseline" class="graph-node is-next" href="#route-baseline"', start)
+        self.assertIn('data-node="support-transfer" class="graph-node is-locked" aria-disabled="true"', start)
+        token = self.store.save(None, SUPPORT, [])
+        cookie = f"genos_local_profile={token}"
+        _, _, first = self.request("/route", cookie=cookie)
+        self.assertIn('data-node="support" class="graph-node is-next" href="#route-next"', first)
+        self.store.save_attempt(token, "support", ["Факт", 'Первый вопрос <img src=x>', "Ответ"])
+        self.store.save_attempt(token, "support-transfer", ["Факт", "Новый вопрос", "Ответ"])
+        _, _, choice = self.request("/route", cookie=cookie)
+        self.assertIn('data-node="support-transfer" class="graph-node is-done" href="#route-compare"', choice)
+        self.assertIn('data-node="support-diagnostics" class="graph-node is-available" href="#route-choice"', choice)
+        self.assertIn("<blockquote>Первый вопрос &lt;img src=x&gt;</blockquote>", choice)
+        self.assertIn("<blockquote>Новый вопрос</blockquote>", choice)
+        self.assertNotIn('<img src=x>', choice)
+        self.store.save_route_choice(token, ROUTE_KEY, "support-communication")
+        _, _, chosen = self.request("/route", "lang=en", cookie=cookie)
+        self.assertIn('data-node="support-communication" class="graph-node is-next" href="#route-next"', chosen)
+        self.assertIn('aria-label="Communication: Current step" aria-current="step"', chosen)
+        self.assertIn('id="route-next"', chosen)
+        self.assertIn('id="route-choice"', chosen)
+        self.assertIn("Map legend", chosen)
+        self.assertIn("<summary>See the connections</summary>", chosen)
+        self.assertIn("Professional skill", chosen)
+        self.assertIn("Soft skill", chosen)
+        self.assertIn("Values", chosen)
+        self.assertIn('href="#route-compare">See how my question changed', chosen)
+        self.assertNotIn('aria-label="Communication: Locked"', chosen)
