@@ -54,6 +54,40 @@ def history_panel(profession, records):
     )
 
 
+def route_track(points):
+    baseline, current = points[0], points[-1]
+    first, last = len(baseline.skills), len(current.skills)
+    ceiling = max(first, last, 1)
+    before_y, now_y = (58 - (n * 35 // ceiling) for n in (first, last))
+    # Only actual first/current observations. A dash denotes the unmeasured interval.
+    single = len(points) == 1
+    connector = "" if single else (
+        f'<line x1="8" y1="{before_y}" x2="92" y2="{now_y}" '
+        'vector-effect="non-scaling-stroke" stroke-dasharray="5 4"/>'
+    )
+    diagram = (
+        '<div class="route-diagram" aria-hidden="true">'
+        '<svg viewBox="0 0 100 78" preserveAspectRatio="none" focusable="false">'
+        f'{connector}</svg>'
+        + ("" if single else f'<span class="route-origin" style="--y:{before_y * 100 / 78:.2f}%"></span>')
+        + f'<span class="route-current{" is-single" if single else ""}" '
+        f'style="--y:{now_y * 100 / 78:.2f}%"></span></div>'
+    )
+
+    def reading(mark, snap, count, css=""):
+        return (
+            f'<div class="route-reading {css}"><dt>{mark}</dt>'
+            f'<dd><strong>{count}</strong> отмечено'
+            f'<time datetime="{escape(snap.date)}">{escape(snap.date[:10])}</time></dd></div>'
+        )
+
+    readings = (
+        reading("ПЕРВЫЙ СРЕЗ", current, last, "is-current") if single else
+        reading("СТАРТ", baseline, first) + reading("ТЕКУЩИЙ СРЕЗ", current, last, "is-current")
+    )
+    return f'{diagram}<dl class="route-readings{" is-single" if single else ""}">{readings}</dl>'
+
+
 def history_page(catalog, records):
     groups = {}
     for record in records:
@@ -67,25 +101,17 @@ def history_page(catalog, records):
             + (" · отправная точка" if i == 0 else "") + "</li>"
             for i, p in enumerate(points)
         )
-        ornament = (
-            '<svg class="route-ornament" aria-hidden="true" focusable="false" '
-            'viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            '<path d="M6 48h84M48 6v84M18 18l60 60m0-60L18 78" opacity=".28"/>'
-            '<path d="M48 4 92 48 48 92 4 48Z M48 17 79 48 48 79 17 48Z"/>'
-            '<path d="M48 28 68 48 48 68 28 48Z" opacity=".65"/>'
-            '<path d="M48 42 54 48 48 54 42 48Z" class="route-jewel"/>'
-            '</svg>'
-        )
         accessible_name = escape(f"Открыть маршрут: {name}")
         sections.append(
             '<article class="route-card">'
             '<div class="route-head"><div><p class="eyebrow">СОХРАНЁННЫЙ МАРШРУТ</p>'
-            f'<h2>{escape(name)}</h2></div>{ornament}</div>'
+            f'<h2>{escape(name)}</h2></div><span class="route-ornament" aria-hidden="true"></span></div>'
             '<div class="route-stats">'
             f'<span>Срезов: <strong>{len(points)}</strong></span>'
             f'<span>Последний срез <time datetime="{escape(points[-1].date)}">'
             f'{escape(points[-1].date[:10])}</time></span></div>'
-            f'<ol class="route-timeline">{rows}</ol>'
+            f'{route_track(points)}<details class="route-details"><summary>Все срезы</summary>'
+            f'<ol class="route-timeline">{rows}</ol></details>'
             f'<a class="route-cta" aria-label="{accessible_name}" href="{href}">'
             'Открыть маршрут</a></article>'
         )
