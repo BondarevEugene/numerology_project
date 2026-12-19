@@ -185,3 +185,100 @@ class ProgressTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReferenceImportTest(unittest.TestCase):
+    request = WorkspaceTest.request
+    @classmethod
+    def setUpClass(cls):
+        from tempfile import TemporaryDirectory
+
+        from genos_workspace.progress import ProgressStore
+        from genos_workspace.reference import DIGCOMP_ARCHIVE, ESCO_ARCHIVE, Reference, rebuild
+
+        temp = TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        cls.path = Path(temp.name) / "reference.sqlite3"
+        cls.progress = Path(temp.name) / "progress.sqlite3"
+        rebuild(cls.path, ARCHIVE, ESCO_ARCHIVE, DIGCOMP_ARCHIVE)
+        cls.reference = Reference(cls.path)
+        cls.catalog = cls.reference.onet_catalog()
+        cls.app = staticmethod(create_app(cls.catalog, ProgressStore(cls.progress), cls.reference))
+
+    def test_actual_reference_import_and_repeat(self):
+        import sqlite3
+        from contextlib import closing
+
+        from genos_workspace.reference import DIGCOMP_ARCHIVE, ESCO_ARCHIVE, rebuild
+
+        size_and_time = (self.path.stat().st_size, self.path.stat().st_mtime_ns)
+        rebuild(self.path, ARCHIVE, ESCO_ARCHIVE, DIGCOMP_ARCHIVE)
+        self.assertEqual(size_and_time, (self.path.stat().st_size, self.path.stat().st_mtime_ns))
+        counts = self.reference.counts()
+        self.assertEqual(counts["Task Statements"], 18796)
+        self.assertEqual(counts["Tasks to DWAs"], 23850)
+        self.assertGreater(counts["Training and Experience"], 10000)
+        self.assertGreater(counts["ESCO occupation"], 2900)
+        self.assertGreater(counts["ESCO skill"], 13000)
+        self.assertGreater(counts["ESCO links"], 100000)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("PRAGMA quick_check").fetchone(), ("ok",))
+            self.assertEqual(dict(db.execute("SELECT source,version FROM edition")),
+                             {"onet": "30.3", "esco": "1.2.1", "digcomp": "3.0 / 2025-11-24"})
+            self.assertEqual(db.execute("SELECT count(*) FROM esco_relation r "
+                                        "LEFT JOIN esco_concept c ON c.uri=r.skill_uri "
+                                        "WHERE c.uri IS NULL").fetchone(), (0,))
+
+    def test_broken_rebuild_preserves_previous_catalogue_and_progress(self):
+        from zipfile import ZipFile
+
+        from genos_workspace.reference import rebuild
+
+        failed = self.path.with_suffix(".zip")
+        with ZipFile(failed, "w") as archive:
+            archive.writestr("Occupation Data.txt", "not a supported export")
+        before = self.path.stat().st_mtime_ns
+        with self.assertRaises(ValueError):
+            rebuild(self.path, failed)
+        self.assertEqual(self.path.stat().st_mtime_ns, before)
+        with self.assertRaisesRegex(ValueError, "not owned"):
+            rebuild(self.progress, ARCHIVE)
+        self.assertEqual(self.reference.counts()["Task Statements"], 18796)
+
+    def test_workplace_tasks_and_curated_practice_source(self):
+        _, profession = self.request(query=urlencode({"role": SUPPORT}))
+        self.assertIn("Рабочие задачи O*NET", profession)
+        self.assertIn("Почему это упражнение", profession)
+        self.assertIn("O*NET 1282", profession)
+        status, tasks = self.request(path="/tasks", query=urlencode({"role": SUPPORT}))
+        self.assertEqual(status, "200 OK")
+        self.assertIn("Answer user inquiries", tasks)
+        _, first = self.request(path="/tasks", query=urlencode({"role": "11-1011.00"}))
+        self.assertIn("Следующие задачи", first)
+        _, later = self.request(path="/tasks", query=urlencode({"role": "11-1011.00", "offset": 20}))
+        self.assertIn('<ol start="21">', later)
+        self.assertEqual(self.reference.tasks("27-1024.00", "305")[0]["Task ID"], "305")
+
+    def test_esco_ukrainian_search_and_role(self):
+        status, results = self.request(path="/esco", query=urlencode({"q": "лікар"}))
+        self.assertEqual(status, "200 OK")
+        self.assertIn("role=esco%3A", results)
+        key, _, _ = self.reference.esco_search("лікар")[0]
+        status, role = self.request(query=urlencode({"role": f"esco:{key}"}))
+        self.assertEqual(status, "200 OK")
+        self.assertIn("ESCO 1.2.1", role)
+        self.assertIn("· основной", role)
+        self.assertNotIn("Рабочие задачи O*NET", role)
+
+    def test_digcomp_real_outcomes_by_competence(self):
+        counts = self.reference.counts()
+        self.assertEqual(counts["DigComp Competence"], 21)
+        self.assertEqual(counts["DigComp LearningOutcome"], 523)
+        status, index = self.request(path="/digital")
+        self.assertEqual(status, "200 OK")
+        self.assertIn("Browsing, searching and filtering information", index)
+        status, details = self.request(path="/digital", query=urlencode({"competence": "Competence/1.1"}))
+        self.assertEqual(status, "200 OK")
+        self.assertIn("Базовый", details)
+        self.assertIn("different digital search tools", details)
+        self.assertEqual(self.request(path="/digital", query="competence=unknown")[0], "404 Not Found")

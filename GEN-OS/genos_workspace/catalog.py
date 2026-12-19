@@ -27,10 +27,10 @@ class Profession:
     skills: tuple[Skill, ...]
 
 
-def _rows(archive, table, columns):
+def _rows(archive, table, columns, *, max_bytes=32 * 1024 * 1024):
     matches = [e for e in archive.infolist()
                if PurePosixPath(e.filename).name == table and not e.is_dir()]
-    if len(matches) != 1 or matches[0].file_size > 32 * 1024 * 1024:
+    if len(matches) != 1 or matches[0].file_size > max_bytes:
         raise ValueError(f"Expected one supported copy of {table}")
     with archive.open(matches[0]) as raw, io.TextIOWrapper(raw, encoding="utf-8-sig") as stream:
         reader = csv.DictReader(stream, delimiter="\t")

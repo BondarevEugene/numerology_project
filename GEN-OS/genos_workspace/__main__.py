@@ -6,8 +6,11 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 from wsgiref.simple_server import make_server
 
-from .catalog import ARCHIVE, SOURCE, load_catalog
+from .catalog import ARCHIVE, SOURCE
 from .practice import CASES, case_url, exercise_page, parse_attempt
+from .reference import (
+    DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
+)
 from .progress import ProgressStore, browser_token, profile_cookie
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
@@ -138,7 +141,84 @@ def history_page(catalog, records, attempts=()):
     )
 
 
-def render(catalog, role="", selected=(), compared=False, history_enabled=False, records=()):
+PRACTICE_TASKS = {"support": "1282", "design": "305"}
+
+
+def task_page(profession, reference, offset):
+    role = profession.key
+    rows = reference.tasks(role, offset=offset, limit=21)
+    items = "".join(f'<li lang="en">{escape(row["Task"])}</li>' for row in rows[:20])
+    prior = urlencode({"role": role, "offset": max(0, offset - 20)})
+    following = urlencode({"role": role, "offset": offset + 20})
+    pagination = (
+        (f'<a href="/tasks?{escape(prior)}">Назад по списку</a> ' if offset else "")
+        + (f'<a href="/tasks?{escape(following)}">Следующие задачи</a>' if len(rows) > 20 else "")
+    )
+    return page_shell(
+        '<p class="eyebrow">МОЙ МАРШРУТ / РАБОЧИЕ ЗАДАЧИ</p>'
+        f'<h1>{escape(profession.title)}</h1><section class="panel">'
+        '<h2>Что делают на работе</h2>'
+        '<p class="muted">O*NET 30.3, США. Описание работы, не инструкция и не требование для допуска.</p>'
+        + (f'<ol start="{offset+1}">{items}</ol>' if items else '<p>Нет задач на этой странице.</p>')
+        + f'<p>{pagination}</p><a href="/?{urlencode({"role": role})}">Вернуться к навыкам</a></section>'
+    )
+
+
+def esco_page(reference, query):
+    results = "".join(
+        f'<li><a href="/?{urlencode({"role": "esco:" + key})}">{escape(label)}</a>'
+        + (f' <span class="muted" lang="en">· {escape(original)}</span>' if original != label else "")
+        + '</li>' for key, label, original in reference.esco_search(query)
+    )
+    return page_shell(
+        '<p class="eyebrow">МОЙ МАРШРУТ / КАТАЛОГ ЕС</p><h1>Профессии ESCO</h1>'
+        '<section class="panel"><form class="reference-search" action="/esco"><label for="esco-q">Название на украинском или английском</label>'
+        f'<input id="esco-q" type="search" name="q" minlength="2" maxlength="100" required value="{escape(query)}">'
+        '<button>Найти профессию</button></form>'
+        + (f'<ul class="reference-results">{results}</ul>' if results else '<p>Нет результатов. Попробуй другое название.</p>' if query else '')
+        + f'<p class="muted">До 40 совпадений. Источник: <a href="{ESCO_URL}">ESCO 1.2.1</a>.</p>'
+        '<a href="/">Мой маршрут</a></section>'
+    )
+
+
+def digital_page(reference, competence):
+    index = reference.digital_skills()
+    if competence:
+        description = next(item for item in index if item["@id"] == competence)
+        title = description["name"]
+        levels = {"Basic": "Базовый", "Intermediate": "Средний",
+                  "Advanced": "Продвинутый", "HighlyAdvanced": "Экспертный"}
+        groups = {}
+        for row in reference.digital_skills(competence):
+            level = row.get("four_levels_proficiency_name", "").split("/")[-1]
+            groups.setdefault(level, []).append(f'<li lang="en">{escape(row["description"])}</li>')
+        listings = "".join(
+            f'<details{" open" if i==0 else ""}><summary>{name} · {len(groups[level])}</summary>'
+            f'<ul class="reference-results">{"".join(groups[level])}</ul></details>'
+            for i, (level, name) in enumerate(levels.items()) if level in groups
+        )
+        listings += "".join(
+            f'<details><summary>{escape(level or "Без уровня")}</summary>'
+            f'<ul class="reference-results">{"".join(rows)}</ul></details>'
+            for level, rows in groups.items() if level not in levels
+        )
+        listings += '<p><a href="/digital">Все компетенции</a></p>'
+    else:
+        title = "Цифровые навыки по уровням"
+        listings = '<ul class="reference-results">' + "".join(
+            f'<li><a href="/digital?{urlencode({"competence": row["@id"]})}" lang="en">{escape(row["name"])}</a></li>'
+            for row in index
+        ) + '</ul>'
+    return page_shell(
+        '<p class="eyebrow">МОЙ МАРШРУТ / ЦИФРОВЫЕ НАВЫКИ</p>'
+        f'<h1>{escape(title)}</h1><section class="panel">'
+        '<p>Что человек может знать и делать на каждом уровне. Это не курсы и не оценка.</p>'
+        f'{listings}<p class="muted">Источник: <a href="{DIGCOMP_URL}">DigComp 3.0, JRC Европейской комиссии</a>. '
+        'Формулировки на английском.</p><a href="/">Мой маршрут</a></section>'
+    )
+
+
+def render(catalog, role="", selected=(), compared=False, history_enabled=False, records=(), reference=None):
     profession = catalog.get(role)
     stage = 2 if profession and compared else 1 if profession else 0
     steps = "".join(
@@ -150,6 +230,9 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
         f'{escape(p.title)}</option>'
         for p in sorted(catalog.values(), key=lambda item: (item.title.casefold(), item.key))
     )
+    esco = role.startswith("esco:")
+    if esco and profession:
+        opts = f'<option value="{escape(role)}" selected>{escape(profession.title)}</option>' + opts
     chooser_button = ('<button class="secondary">Открыть навыки</button>' if profession
                       else '<button>Открыть навыки</button>')
     workspace = ""
@@ -162,7 +245,7 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
             return (
                 '<label class="skill">'
                 f'<input type="checkbox" name="skill" value="{escape(skill.key)}"'
-                f'{" checked" if skill.key in known else ""}>{escape(skill.name)}</label>'
+                f'{" checked" if skill.key in known else ""}>{escape(skill.name)}{" · основной" if skill.kind == "essential" else " · дополнительный" if skill.kind == "optional" else ""}</label>'
             )
 
         skills_markup = "".join(check(skill) for skill in skills if skill.kind != "tool")
@@ -207,10 +290,20 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
                 '</section>'
             )
 
+        tasks = reference.tasks(role, limit=4) if reference and not esco else []
+        tasks_markup = ""
+        if tasks:
+            preview = "".join(f'<li lang="en">{escape(row["Task"])}</li>' for row in tasks[:3])
+            tasks_markup = (
+                '<details><summary>Рабочие задачи O*NET</summary>'
+                f'<ul>{preview}</ul><p><a href="/tasks?{urlencode({"role": role})}">'
+                'Открыть список рабочих задач</a></p></details>'
+            )
         inventory = (
             '<section class="panel"><span class="eyebrow">02 / Отправная точка</span>'
             f'<h2>{escape(profession.title)}</h2><details class="role-description">'
             f'<summary>О профессии</summary><p class="muted">{escape(profession.description)}</p></details>'
+            f'{tasks_markup}'
             f'<form method="post" action="/#result"><input type="hidden" name="role" value="{escape(role)}">'
             f'<fieldset><legend>Что я уже умею</legend>{skills_markup}{tools_markup}</fieldset>'
             '<div class="form-action"><button>Показать, чего не хватает</button></div></form></section>'
@@ -224,15 +317,24 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
             )
         linked = next((case for case in CASES.values() if case.role == role), None)
         if linked and history_enabled:
+            evidence = reference.tasks(role, PRACTICE_TASKS[linked.key], limit=1) if reference else []
+            basis = (
+                '<details><summary>Почему это упражнение</summary><p class="muted">'
+                f'O*NET {PRACTICE_TASKS[linked.key]} · Рабочая задача, из которой взяли идею:</p>'
+                f'<p lang="en">{escape(evidence[0]["Task"])}</p></details>' if evidence else ""
+            )
             after += (
                 '<section class="panel"><p class="eyebrow">СЛЕДУЮЩИЙ ШАГ</p>'
                 '<h2>Попробуй навык в ситуации</h2>'
-                f'<p><a href="{case_url(linked.key)}">Открыть практику: {linked.label}</a></p></section>'
+                f'<p><a href="{case_url(linked.key)}">Открыть практику: {linked.label}</a></p>{basis}</section>'
             )
         report = history_panel(profession, records)
         sections = (after + inventory if compared else inventory + after) + report
         workspace = f'<div class="stack">{sections}</div>'
 
+    source = (f'<a href="{ESCO_URL}">ESCO 1.2.1</a>. Навыки на украинском или английском. '
+              if esco else
+              f'<a href="https://www.onetcenter.org/database.html">{SOURCE}</a>. Данные источника на английском. ')
     return page_shell(
         f'<ol class="stages" aria-label="Этапы сверки">{steps}</ol>'
         '<div class="eyebrow">ПРОФЕССИОНАЛЬНЫЕ НАВЫКИ</div><h1>Мой маршрут</h1>'
@@ -240,9 +342,11 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
         '<section class="panel chooser"><form method="get">'
         '<label for="role" class="eyebrow">01 / Целевая профессия</label><div class="selector">'
         f'<select name="role" id="role" required><option value="">Выбрать…</option>{opts}</select>'
-        f'{chooser_button}</div></form></section>'
-        f'{workspace}<footer>Источник: <a href="https://www.onetcenter.org/database.html">'
-        f'{SOURCE}</a>. Данные источника на английском. '
+        f'{chooser_button}</div></form>'
+        + ('<p><a href="/esco">Поиск в европейском каталоге ESCO</a></p>' if reference and reference.has_source("esco") else '')
+        + ('<p><a href="/digital">Цифровые навыки по уровням · DigComp</a></p>'
+           if reference and reference.has_source("digcomp") else '')
+        + f'</section>{workspace}<footer>Источник: {source}'
         + ('Срезы доступны в этом браузере.' if history_enabled else 'Выбор не сохраняется.')
         + '</footer>', history_enabled=history_enabled,
     )
@@ -282,7 +386,7 @@ def serve_practice(store, token, environ, method):
         return "400 Bad Request", error_page("Некорректные параметры."), []
 
 
-def create_app(catalog, store=None):
+def create_app(catalog, store=None, reference=None):
     def app(environ, start_response):
         status = "200 OK"
         method = environ.get("REQUEST_METHOD", "GET")
@@ -290,9 +394,37 @@ def create_app(catalog, store=None):
         token = browser_token(environ) if store else None
         extra_headers = []
         if path == "/history" and store and method == "GET":
-            page = history_page(catalog, store.history(token), store.attempts(token))
+            records = store.history(token)
+            supplemental = {}
+            if reference:
+                for role in {item.role for item in records if item.role.startswith("esco:")}:
+                    if profession := reference.esco_profession(role):
+                        supplemental[role] = profession
+            page = history_page({**catalog, **supplemental}, records, store.attempts(token))
         elif path == "/practice" and store:
             status, page, extra_headers = serve_practice(store, token, environ, method)
+        elif path in {"/tasks", "/esco", "/digital"} and reference and method == "GET":
+            try:
+                fields = parse_qs(environ.get("QUERY_STRING", ""), max_num_fields=4)
+                if path == "/esco":
+                    page = esco_page(reference, fields.get("q", [""])[0][:100])
+                elif path == "/digital":
+                    competence = fields.get("competence", [""])[0]
+                    if competence and not any(row["@id"] == competence for row in reference.digital_skills()):
+                        status, page = "404 Not Found", error_page("Компетенция не найдена.")
+                    else:
+                        page = digital_page(reference, competence)
+                else:
+                    role = fields.get("role", [""])[0]
+                    offset = int(fields.get("offset", ["0"])[0])
+                    if offset < 0 or offset > 10000 or offset % 20:
+                        raise ValueError("Invalid offset")
+                    if role not in catalog:
+                        status, page = "404 Not Found", error_page("Профессия не найдена.")
+                    else:
+                        page = task_page(catalog[role], reference, offset)
+            except ValueError:
+                status, page = "400 Bad Request", error_page("Некорректные параметры.")
         elif path != "/":
             status, page = "404 Not Found", error_page("Страница не найдена.")
         elif method not in {"GET", "POST"}:
@@ -308,7 +440,12 @@ def create_app(catalog, store=None):
                     content = environ.get("QUERY_STRING", "")
                 fields = parse_qs(content, max_num_fields=512)
                 role = fields.get("role", [""])[0]
-                if role and role not in catalog:
+                view = catalog
+                if reference and role.startswith("esco:"):
+                    profession = reference.esco_profession(role)
+                    if profession:
+                        view = {**catalog, role: profession}
+                if role and role not in view:
                     status, page = "404 Not Found", error_page("Профессия не найдена.")
                 else:
                     records = store.history(token, role) if store and role else ()
@@ -317,15 +454,15 @@ def create_app(catalog, store=None):
                         else records[-1].skills if records else ()
                     )
                     if store and method == "POST" and fields.get("intent") == ["save"] and role:
-                        allowed = {skill.key for skill in catalog[role].skills}
+                        allowed = {skill.key for skill in view[role].skills}
                         saved = store.save(token, role, allowed.intersection(selected))
                         extra_headers.append(("Location", "/?" + urlencode({"role": role}) + "#history-result"))
                         if saved != token:
                             extra_headers.append(("Set-Cookie", profile_cookie(saved)))
                         status, page = "303 See Other", ""
                     else:
-                        page = render(catalog, role, selected, compared=method == "POST",
-                                      history_enabled=store is not None, records=records)
+                        page = render(view, role, selected, compared=method == "POST",
+                                      history_enabled=store is not None, records=records, reference=reference)
             except (UnicodeError, ValueError):
                 status, page = "400 Bad Request", error_page("Некорректные параметры.")
         body = page.encode("utf-8")
@@ -343,9 +480,23 @@ def main():
     parser.add_argument("--archive", default=ARCHIVE)
     parser.add_argument("--port", type=int, default=8090)
     parser.add_argument("--progress-db", type=Path, default=Path.home() / ".local/share/genos/progress.sqlite3")
+    parser.add_argument("--catalog-db", type=Path, default=DEFAULT_DB)
+    parser.add_argument("--esco-archive", type=Path)
+    parser.add_argument("--import-only", action="store_true")
     args = parser.parse_args()
-    catalog = load_catalog(args.archive)
-    with make_server("127.0.0.1", args.port, create_app(catalog, ProgressStore(args.progress_db))) as server:
+    if args.catalog_db.resolve() == args.progress_db.resolve():
+        parser.error("Catalogue and progress databases must be distinct")
+    esco = args.esco_archive or (ESCO_ARCHIVE if ESCO_ARCHIVE.is_file() else None)
+    digcomp = DIGCOMP_ARCHIVE if DIGCOMP_ARCHIVE.is_file() else None
+    rebuild(args.catalog_db, args.archive, esco, digcomp)
+    reference = Reference(args.catalog_db)
+    if args.import_only:
+        from json import dumps
+        print(dumps(reference.counts(), ensure_ascii=False, indent=2, sort_keys=True))
+        return
+    catalog = reference.onet_catalog()
+    with make_server("127.0.0.1", args.port,
+                     create_app(catalog, ProgressStore(args.progress_db), reference)) as server:
         print(f"GEN-OS: http://127.0.0.1:{server.server_port}/")
         server.serve_forever()
 
