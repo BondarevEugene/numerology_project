@@ -6,7 +6,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 from wsgiref.simple_server import make_server
 
-from . import accounts
+from . import accounts, market_view
+from .market import MarketSnapshot
 from .catalog import ARCHIVE, SOURCE
 from .i18n import current_locale, localize_request, relative_switch_links, source_text, tr, translate
 from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
@@ -235,7 +236,8 @@ def digital_page(reference, competence):
     )
 
 
-def render(catalog, role="", selected=(), compared=False, history_enabled=False, records=(), reference=None):
+def render(catalog, role="", selected=(), compared=False, history_enabled=False, records=(),
+           reference=None, market_enabled=False):
     profession = catalog.get(role)
     stage = 2 if profession and compared else 1 if profession else 0
     steps = "".join(
@@ -257,6 +259,8 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
         f'<p><a class="route-cta" href="/route">{tr("Открыть маршрут «Первый шаг в техподдержку»")}</a></p>'
         if history_enabled and (not role or role == ROLE) else ""
     )
+    if market_enabled:
+        route_link = f'<p><a href="/market">{tr("Каталог рынка труда")}</a></p>' + route_link
     if profession:
         skills = profession.skills
         known = set(selected).intersection(skill.key for skill in skills)
@@ -530,7 +534,7 @@ def serve_account(auth, store, environ, method, identity, guest):
     return "303 See Other", "", headers
 
 
-def create_app(catalog, store=None, reference=None, *, account_origin=None):
+def create_app(catalog, store=None, reference=None, *, account_origin=None, market=None):
     auth = accounts.Accounts(store, account_origin) if account_origin and store else None
     def app(environ, start_response):
         status = "200 OK"
@@ -551,6 +555,15 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None):
                 extra_headers = [("Location", "/account"), ("Set-Cookie", auth.cookie())]
             else:
                 status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
+        elif path == "/market" and market:
+            if method != "GET":
+                status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
+            else:
+                try:
+                    page = page_shell(market_view.render(market, environ.get("QUERY_STRING", "")),
+                                      history_enabled=store is not None)
+                except ValueError:
+                    status, page = "400 Bad Request", error_page(translate("Некорректные параметры."))
         elif path == "/history" and store and method == "GET":
             records = store.history(token)
             supplemental = {}
@@ -662,7 +675,7 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None):
                         status, page = "303 See Other", ""
                     else:
                         page = render(view, role, selected, compared=method == "POST",
-                                      history_enabled=store is not None, records=records, reference=reference)
+                                      history_enabled=store is not None, records=records, reference=reference, market_enabled=market is not None)
             except (UnicodeError, ValueError):
                 status, page = "400 Bad Request", error_page(f"{tr('Некорректные параметры.')}")
         body = page.encode("utf-8")
@@ -682,6 +695,7 @@ def main():
     parser.add_argument("--progress-db", type=Path, default=Path.home() / ".local/share/genos/progress.sqlite3")
     parser.add_argument("--catalog-db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--esco-archive", type=Path)
+    parser.add_argument("--market-db", type=Path, help="Optional, separately built job-market snapshot")
     parser.add_argument("--import-only", action="store_true")
     parser.add_argument("--account-origin", help="Enable closed pilot accounts for this exact browser origin")
     admin = parser.add_mutually_exclusive_group()
@@ -711,9 +725,10 @@ def main():
         print(dumps(reference.counts(), ensure_ascii=False, indent=2, sort_keys=True))
         return
     catalog = reference.onet_catalog()
+    market = MarketSnapshot(args.market_db) if args.market_db else None
     with make_server("127.0.0.1", args.port,
                      create_app(catalog, ProgressStore(args.progress_db), reference,
-                                account_origin=args.account_origin)) as server:
+                                account_origin=args.account_origin, market=market)) as server:
         print(f"GEN-OS: http://127.0.0.1:{server.server_port}/")
         server.serve_forever()
 
