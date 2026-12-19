@@ -42,7 +42,7 @@ async def run():
     token, allowed = configuration()
     router = Dispatcher()
     visits = Visits()
-    router.include_router(build_router(allowed, visits))
+    router.include_router(build_router(allowed, visits, portal_url=os.getenv('NUMEROLOGY_PORTAL_URL', '')))
     async with Bot(token) as bot:
         # Never delete an existing webhook or its updates. A reused token must
         # not take another deployment offline.

@@ -11,6 +11,7 @@ from aiogram.methods import (
 )
 from aiogram.types import Chat, Message, ReplyKeyboardMarkup, Update
 
+from numerology_bot.explorer import portal_link
 from numerology_bot.telegram import NAV_LABELS, Visits, bottom_keys, build_router
 
 
@@ -41,7 +42,7 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
         session = RecordingSession()
         bot = Bot("12345678:" + "x" * 35, session=session)
         dp = Dispatcher()
-        dp.include_router(build_router(frozenset({20}), visits))
+        dp.include_router(build_router(frozenset({20}), visits, portal_url="https://portal.example/"))
         seq = 0
 
         def actor(i):
@@ -101,7 +102,13 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             await incoming("14.09.1992")
             assert "Портрет за датою" in session.calls[-1].text
             nonce = visits.get(20).nonce
-            assert len(session.calls[-1].reply_markup.inline_keyboard) == 2
+            assert session.calls[-1].reply_markup.inline_keyboard[-1][0].url == "https://portal.example/"
+            await incoming(callback=f"num:{nonce}:topics")
+            assert "Дослідити портрет" in session.calls[-1].text
+            for i in range(5):
+                await incoming(callback=f"num:{nonce}:topic{i}")
+                assert f"{i + 1}/5" in session.calls[-1].text
+                assert "Що спробувати" in session.calls[-1].text
             await incoming(callback=f"num:{nonce}:details")
             assert "Самоспостереження" in str(session.calls[-1].reply_markup)
             await incoming(callback=f"num:{nonce}:observe")
@@ -113,10 +120,35 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             result = session.calls[-1]
             assert isinstance(result, SendDocument)
             assert result.document.data.startswith(b"%PDF-")
+            assert result.reply_markup.inline_keyboard[0][0].url == "https://portal.example/"
             now[0] += 900
             await incoming(callback=f"num:{nonce}:download")
             assert isinstance(session.calls[-1], AnswerCallbackQuery) and session.calls[-1].show_alert
             assert visits.get(20) is None
+
+            await incoming("◇ Сумісність дат")
+            assert "1/3" in session.calls[-1].text
+            await incoming("31.02.1991")
+            assert "Перевір дату" in session.calls[-1].text
+            assert not visits.get(20).pair_dates
+            await incoming("14.09.1992")
+            assert "2/3" in session.calls[-1].text
+            await incoming("11.04.1987")
+            assert "3/3" in session.calls[-1].text
+            pair_nonce = visits.get(20).nonce
+            for i, theme in enumerate(("Спілкування", "Близькість і межі", "Спільні плани")):
+                await incoming(callback=f"pair:{pair_nonce}:{i}")
+                result = session.calls[-1]
+                assert theme in result.text
+                assert "14.09.1992" in result.text and "11.04.1987" in result.text
+                assert "Без відсотків сумісності" in result.text
+                assert result.reply_markup.inline_keyboard[-1][0].url == "https://portal.example/"
+                await incoming(callback=f"pair:{pair_nonce}:choose")
+                assert "3/3" in session.calls[-1].text
+            await incoming("/forget")
+            assert visits.get(20) is None
+            await incoming(callback=f"pair:{pair_nonce}:0")
+            assert isinstance(session.calls[-1], AnswerCallbackQuery) and session.calls[-1].show_alert
         finally:
             await bot.session.close()
 
@@ -129,3 +161,11 @@ def test_bottom_keyboards_cover_every_language():
         markup = bottom_keys(lang)
         assert markup.resize_keyboard and markup.is_persistent
         assert tuple(button.text for row in markup.keyboard for button in row) == labels
+
+
+
+def test_portal_link_requires_bounded_https_without_credentials():
+    assert portal_link("https://portal.example/numerology") == "https://portal.example/numerology"
+    for raw in ("", "http://portal.example", "https://user@portal.example", "https://x.test:banana",
+                "https://one.test with-spaces", "tg://resolve?domain=fake", "https://portal.example/" + "x" * 512):
+        assert portal_link(raw) is None
