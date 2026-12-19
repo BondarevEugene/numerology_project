@@ -7,6 +7,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import urlencode
 
+from .accounts import signed_in
 from .i18n import tr
 from .transfer import CASES_BY_TRACK, CASE_INDEX, PROMPTS, TRACKS
 
@@ -168,5 +169,5 @@ def render(route, store, token, case_url):
         f'<section class="panel skill-route-action"><p class="eyebrow">{tr("СЕЙЧАС")}</p><h2>{tr(next_title)}</h2>{detail}'
         + (f'<h3>{tr("Отправная точка")}</h3>{baseline}' if not draft else
            f'<p class="muted">{tr("Отправная точка")} · {tr(route.start[mode][0] if mode else "Первая версия")}</p>')
-        + f'</section>{comparison}<p class="muted">{tr("Прогресс доступен только в этом браузере.")}</p>'
+        + f'</section>{comparison}<p class="muted">{tr("Прогресс сохранён в аккаунте." if signed_in() else "Прогресс доступен только в этом браузере.")}</p>'
     )

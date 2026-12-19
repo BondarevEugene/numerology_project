@@ -16,6 +16,13 @@ TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 
 
 @dataclass(frozen=True)
+class AccountProfile:
+    """Internal identity obtained from a verified account session, never from a form."""
+
+    key: str
+
+
+@dataclass(frozen=True)
 class Snapshot:
     role: str
     date: str
@@ -30,12 +37,16 @@ class Attempt:
     answers: tuple[str, ...]
 
 
-def browser_token(environ):
+def cookie_token(environ, name):
     try:
-        entry = SimpleCookie(environ.get("HTTP_COOKIE", "")).get(COOKIE)
+        entry = SimpleCookie(environ.get("HTTP_COOKIE", "")).get(name)
     except CookieError:
         return None
     return entry.value if entry and TOKEN.fullmatch(entry.value) else None
+
+
+def browser_token(environ):
+    return cookie_token(environ, COOKIE)
 
 
 def profile_cookie(token):
@@ -43,7 +54,7 @@ def profile_cookie(token):
 
 
 def _key(token):
-    return sha256(token.encode("ascii")).hexdigest()
+    return token.key if isinstance(token, AccountProfile) else sha256(token.encode("ascii")).hexdigest()
 
 
 class ProgressStore:
@@ -130,6 +141,8 @@ class ProgressStore:
 
     @staticmethod
     def _profile_for_write(db, token):
+        if isinstance(token, AccountProfile):
+            return token, token.key
         profile = _key(token) if token else None
         exists = profile and db.execute(
             "SELECT 1 FROM snapshot WHERE profile = ? "

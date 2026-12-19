@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from html import escape
 from urllib.parse import urlencode
 
+from .accounts import signed_in
 from .chapters import EXERCISES
 from .i18n import tr
 from .transfer import CASE_INDEX, PROMPTS, STEPS, STEP_TITLES, TRACKS, TRANSFER_URL
@@ -206,6 +207,6 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *
         + 
         f'<form id="practice-form" class="practice-form" method="post" action="{case_url(case.key)}">{alert}'
         f'{"".join(body)}<fieldset><legend>{tr('Самопроверка')}</legend>{checkboxes}</fieldset>'
-        f'<p class="muted">{tr('Сохраняется в локальном журнале. Автоматической оценки ответа нет.')}</p>'
+        f'<p class="muted">{tr('Сохраняется в аккаунте. Автоматической оценки ответа нет.' if signed_in() else 'Сохраняется в локальном журнале. Автоматической оценки ответа нет.')}</p>'
         f'<button>{tr('Сохранить попытку')}</button></form>'
     )
