@@ -330,3 +330,58 @@ class LanguageTest(unittest.TestCase):
         }, lambda status, headers: response.extend(headers))
         self.assertIn(("Content-Language", "uk"), response)
         self.assertFalse(any(k == "Set-Cookie" for k, _ in response))
+
+
+class PersonalRouteTest(unittest.TestCase):
+    setUp = ProgressTest.setUp
+    request = ProgressTest.request
+
+    def submit(self, case, cookie):
+        return self.request("/practice", urlencode({"case": case}), values={
+            "fact": "Ошибка видна при выполнении задачи.",
+            "question": "Когда именно ошибка появилась впервые?",
+            "reply": "Уточню факты и сообщу, что проверить дальше.",
+            "check": ["fact", "question", "reply"],
+        }, cookie=cookie)
+
+    def test_full_route_with_evidence_and_saved_branch(self):
+        status, _, page = self.request("/route")
+        self.assertEqual(status, "200 OK")
+        self.assertIn("Отметить навыки на старте", page)
+        self.assertNotIn("Твой уточняющий вопрос:", page)
+        self.assertEqual(self.submit("support-transfer", "")[0], "409 Conflict")
+        self.assertEqual(self.request("/route", values={"direction": "support-diagnostics"})[0], "409 Conflict")
+        _, headers, _ = self.request(values={"role": SUPPORT, "intent": "save"})
+        cookie = headers["Set-Cookie"].split(";")[0]
+        self.assertEqual(self.submit("support", cookie)[0], "303 See Other")
+        _, _, at_transfer = self.request("/route", cookie=cookie)
+        self.assertIn("Ответить на новый запрос", at_transfer)
+        self.assertIn("Когда именно ошибка появилась впервые?", at_transfer)
+        _, _, transfer = self.request("/practice", "case=support-transfer", cookie=cookie)
+        self.assertNotIn("Посмотреть пример ответа", transfer)
+        self.assertEqual(self.submit("support-transfer", cookie)[0], "303 See Other")
+        _, _, at_choice = self.request("/route", cookie=cookie)
+        self.assertIn("Сравни два ответа", at_choice)
+        self.assertIn('value="support-diagnostics"', at_choice)
+        self.assertEqual(self.submit("support-diagnostics", cookie)[0], "409 Conflict")
+        self.assertEqual(self.request("/route", values={"direction": "support-diagnostics"}, cookie=cookie)[0],
+                         "303 See Other")
+        self.assertEqual(self.submit("support-diagnostics", cookie)[0], "303 See Other")
+        self.assertEqual(self.request("/route", values={"direction": "support-communication"}, cookie=cookie)[0],
+                         "303 See Other")
+        _, _, switched = self.request("/route", "lang=uk", cookie=cookie)
+        self.assertIn("Тут видно твої дії", switched)
+        self.assertIn('value="support-communication" disabled', switched)
+        self.assertIn("Спробу збережено", switched)
+        self.assertEqual(self.request("/practice", "case=support-diagnostics", cookie=cookie)[0], "200 OK")
+
+    def test_other_browser_does_not_see_evidence(self):
+        _, headers, _ = self.request(values={"role": SUPPORT, "intent": "save"})
+        cookie = headers["Set-Cookie"].split(";")[0]
+        self.submit("support", cookie)
+        _, _, page = self.request("/route", "lang=en")
+        self.assertIn("Mark my starting skills", page)
+        self.assertNotIn("Когда именно ошибка появилась впервые?", page)
+        self.assertEqual(self.request("/practice", "case=support-transfer", cookie="")[0], "409 Conflict")
+        self.assertEqual(self.request("/route", values={"direction": "unknown"}, cookie=cookie)[0],
+                         "400 Bad Request")

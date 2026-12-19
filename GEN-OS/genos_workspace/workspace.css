@@ -216,3 +216,33 @@ meter::-moz-meter-bar { background:var(--green); }
   .brand .portal-links { grid-column:1 / -1; margin-left:0; gap:1rem; }
   .brand .portal-links a { display:inline-flex; align-items:center; min-height:44px; }
 }
+
+/* Personal route: the green dot identifies the single next action. */
+.personal-hero { position:relative; max-width:49rem; padding:1.1rem 3.8rem .2rem 0; }
+.personal-hero h1 { font-size:clamp(2.05rem,8.3vw,4rem); }
+.personal-ornament { position:absolute; width:2rem; right:1rem; top:2.2rem; }
+.personal-flow { list-style:none; padding:0 0 0 1.45rem; margin:1rem 0 0; max-width:49rem;
+  border-top:1px solid var(--line); }
+.personal-node { position:relative; padding:.85rem 0 .7rem; }
+.personal-node::before { content:""; position:absolute; left:-1.02rem; width:1px;
+  top:0; bottom:0; background:#6e4358; }
+.personal-node:first-child::before { top:1.3rem; }
+.personal-node:last-child::before { bottom:auto; height:1.3rem; }
+.personal-node::after { content:""; width:.55rem; height:.55rem; border:1px solid #bb91a7;
+  position:absolute; left:-1.265rem; top:1.13rem; transform:rotate(45deg); background:var(--page); }
+.personal-node.is-next::after { border-radius:50%; transform:none; background:var(--green); }
+.personal-node .eyebrow { display:block; margin-bottom:.34rem; }
+.personal-node.is-next .eyebrow { color:var(--green); }
+.personal-node p { margin:.2rem 0 .45rem; overflow-wrap:anywhere; }
+.personal-node h2 { font-size:clamp(1.5rem,6vw,2.35rem); }
+.personal-next { border:1px solid #704154; background:#160f15; padding:.9rem; border-radius:.5rem; }
+.personal-cta { display:flex; margin-top:.7rem; }
+.personal-cta svg { flex:none; }
+.personal-fork { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+.personal-option { border:1px solid #493142; background:#140f14; border-radius:.38rem;
+  padding:.6rem; font-size:.82rem; }
+.personal-option p { margin-top:.35rem; color:var(--muted); }
+.personal-option button { width:100%; padding:.4rem; }
+.personal-option button:disabled { opacity:.72; cursor:default; }
+.personal-option small { color:var(--green); }
+#baseline { scroll-margin-top:1rem; }

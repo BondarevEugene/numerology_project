@@ -37,6 +37,28 @@ CASES = {
         ),
     ),
 }
+ROUTE_CASES = {
+    "support-transfer": Case(
+        "support-transfer", "15-1232.00", "Новый запрос",
+        "«Принтер перестал печатать».",
+        "Документ нужен до обеда. Пока неизвестно, печатаются ли другие документы.",
+        (),
+    ),
+    "support-diagnostics": Case(
+        "support-diagnostics", "15-1232.00", "Диагностика",
+        "«Общая папка больше не открывается».",
+        "Проблему описал один человек. Пока неизвестно, видят ли папку коллеги.",
+        (),
+    ),
+    "support-communication": Case(
+        "support-communication", "15-1232.00", "Общение",
+        "«Когда вы наконец почините отчёт?»",
+        "Запрос принят, но причина пока неизвестна и срок не подтверждён.",
+        (),
+    ),
+}
+CASES.update(ROUTE_CASES)
+
 TITLE = "Преврати расплывчатый запрос в ясную задачу"
 PARTS = (
     ("fact", "Профессиональный навык", "Кратко опиши задачу", "Я отделил известные факты от предположений."),
@@ -62,7 +84,7 @@ def exercise_page(case, answers=(), error="", latest=None):
     nav = "".join(
         f'<li{" aria-current=page" if key == case.key else ""}>'
         f'<a href="{case_url(key)}">{tr(item.label)}</a></li>'
-        for key, item in CASES.items()
+        for key, item in CASES.items() if key not in ROUTE_CASES or key == case.key
     )
     result = ""
     if latest:
@@ -75,7 +97,9 @@ def exercise_page(case, answers=(), error="", latest=None):
             f'<p class="eyebrow">{tr('РЕЗУЛЬТАТ ПРАКТИКИ')}</p><h2 id="practice-saved">{tr('Попытка сохранена')}</h2>'
             f'<dl class="practice-record">{saved}</dl>'
             f'<p class="muted">{tr('Это запись практики и твоя самопроверка, не оценка уровня навыка.')}</p>'
-            f'<a href="/history">{tr('Открыть журнал')}</a></section>'
+            f'<a href="/history">{tr('Открыть журнал')}</a>'
+            + (f' <a class="route-cta" href="/route">{tr("Вернуться к личному маршруту")}</a>'
+               if case.role == "15-1232.00" else "") + '</section>'
         )
     body = []
     for i, (key, line, prompt, criterion) in enumerate(PARTS):
@@ -98,7 +122,9 @@ def exercise_page(case, answers=(), error="", latest=None):
         f'{result}<section class="practice-brief"><p class="eyebrow">{tr(case.label).upper()}</p>'
         f'<h2>{escape(tr(case.request))}</h2><p>{escape(tr(case.facts))}</p></section>'
         f'<p>{tr('Используй вымышленный пример, не добавляй имена, номера и данные клиентов.')}</p>'
-        f'<details><summary>{tr('Посмотреть пример ответа')}</summary><ol>{samples}</ol></details>'
+        + (f'<details><summary>{tr("Посмотреть пример ответа")}</summary><ol>{samples}</ol></details>'
+           if case.examples else '')
+        + 
         f'<form class="practice-form" method="post" action="{case_url(case.key)}">{alert}'
         f'{"".join(body)}<fieldset><legend>{tr('Самопроверка')}</legend>{checkboxes}</fieldset>'
         f'<p class="muted">{tr('Сохраняется в локальном журнале. Автоматической оценки ответа нет.')}</p>'
