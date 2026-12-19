@@ -134,12 +134,14 @@ def overview(state, case_url):
                 f'<dl class="practice-record">{"".join(f"<dt>{tr(prompt)}</dt><dd>{escape(value)}</dd>" for prompt, value in zip(PROMPTS, result.answers, strict=True))}</dl></details>'
             )
         skill_href = ESCO_SKILL_PAGE + "?" + urlencode({"uri": ESCO_SKILL_URI + track.esco_id})
+        personal = (f'<p><a class="route-cta" href="/design-route">{tr("Построить маршрут по своему опыту")}</a></p>'
+                    if slug == "design3d" else "")
         cards.append(
             f'<article class="transfer-track" data-transfer-track="{slug}"><h2>{tr(track.title)}</h2>'
             f'<p><span class="eyebrow">{tr("РЕЗУЛЬТАТ")}</span> <strong>{tr(track.artifact)}</strong></p>'
             f'<p class="transfer-source"><a href="{escape(skill_href)}">{tr(track.skill)}</a>'
             ' <small>ESCO</small></p>'
-            f'<ol class="transfer-steps">{"".join(steps)}</ol>{artifact}</article>'
+            f'<ol class="transfer-steps">{"".join(steps)}</ol>{artifact}{personal}</article>'
         )
     return (
         '<section class="personal-hero transfer-hero">'

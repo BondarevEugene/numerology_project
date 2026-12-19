@@ -1250,5 +1250,129 @@
   "Маршрут завершён. Итог доступен на общей карте.": {
     "uk": "Маршрут завершено. Підсумок доступний на спільній карті.",
     "en": "Route complete. See your outcome on the shared map."
+  },
+  "Хочу опору": {
+    "uk": "Хочу опору",
+    "en": "I want guidance"
+  },
+  "Ты пока не уверен, как фиксировать версии и ресурсы. Начни с короткой схемы передачи.": {
+    "uk": "Ти ще не впевнений, як фіксувати версії та ресурси. Почни з короткої схеми передачі.",
+    "en": "You're not yet sure how to record versions and assets. Start with a short handoff checklist."
+  },
+  "Запиши по порядку: рабочий файл и версия → недостающий ресурс → кто проверит результат.": {
+    "uk": "Запиши по черзі: робочий файл і версія → відсутній ресурс → хто перевірить результат.",
+    "en": "Write down the working file and version, then the missing asset and who will check the result."
+  },
+  "Уже передаю проекты": {
+    "uk": "Вже передаю проєкти",
+    "en": "I already hand off projects"
+  },
+  "Ты уже фиксируешь версии и ресурсы. Попробуй разобраться с противоречивыми указаниями без подсказки.": {
+    "uk": "Ти вже фіксуєш версії та ресурси. Спробуй розібратися із суперечливими вказівками без підказки.",
+    "en": "You already track versions and assets. Try resolving conflicting instructions without a checklist."
+  },
+  "Дополнительное условие: в старом письме коллега назвал scene_v02.blend финалом. Объясни, на что можно опираться сейчас и что нужно подтвердить перед передачей.": {
+    "uk": "Додаткова умова: у старому листі колега назвав scene_v02.blend фіналом. Поясни, на що можна спиратися зараз і що треба підтвердити перед передачею.",
+    "en": "Extra constraint: in an older email, a colleague called scene_v02.blend final. Explain what you can rely on now and what needs confirmation before handoff."
+  },
+  "Проверить качество передачи": {
+    "uk": "Перевірити якість передачі",
+    "en": "Check handoff quality"
+  },
+  "Дополни итог критерием готовности: что именно коллега должен проверить в рендере и как сообщит результат?": {
+    "uk": "Додай критерій готовності: що саме колега має перевірити в рендері й як повідомить результат?",
+    "en": "Add an acceptance criterion: what should your colleague check in the render, and how should they report the result?"
+  },
+  "Улучшить сообщение команде": {
+    "uk": "Покращити повідомлення команді",
+    "en": "Improve the team message"
+  },
+  "Перепиши итог в три строки для коллеги: что изменилось, что сделать дальше и у кого уточнять.": {
+    "uk": "Перепиши підсумок у три рядки для колеги: що змінилося, що зробити далі й у кого уточнювати.",
+    "en": "Rewrite the result in three lines: what changed, what to do next and whom to ask."
+  },
+  "Сверься с первой версией и обнови только то, что изменилось. Новая версия сохранится отдельно.": {
+    "uk": "Звірся з першою версією й онови лише те, що змінилося. Нова версія збережеться окремо.",
+    "en": "Check your first version and update only what changed. The new version is saved separately."
+  },
+  "Первая версия": {
+    "uk": "Перша версія",
+    "en": "First version"
+  },
+  "Последняя версия": {
+    "uk": "Остання версія",
+    "en": "Latest version"
+  },
+  "Первая версия уже сохранена.": {
+    "uk": "Першу версію вже збережено.",
+    "en": "Your first version is already saved."
+  },
+  "Выбери, что улучшить дальше": {
+    "uk": "Вибери, що покращити далі",
+    "en": "Choose what to improve next"
+  },
+  "Доработать итог": {
+    "uk": "Доопрацювати підсумок",
+    "en": "Refine the result"
+  },
+  "Обнови работу после изменения": {
+    "uk": "Онови роботу після зміни",
+    "en": "Revise the work after a change"
+  },
+  "Первая версия сохранена. Теперь условия изменились: проверь, что коллеге нужно узнать заново.": {
+    "uk": "Першу версію збережено. Умови змінилися: перевір, що колезі потрібно дізнатися тепер.",
+    "en": "Your first version is saved. The situation has changed: check what your colleague needs to know now."
+  },
+  "Открыть обновление": {
+    "uk": "Відкрити оновлення",
+    "en": "Open the revision exercise"
+  },
+  "Подготовь первую версию": {
+    "uk": "Підготуй першу версію",
+    "en": "Prepare your first version"
+  },
+  "Начать задание": {
+    "uk": "Почати завдання",
+    "en": "Start the exercise"
+  },
+  "Выбери отправную точку": {
+    "uk": "Вибери відправну точку",
+    "en": "Choose your starting point"
+  },
+  "Оба пути ведут к одному результату: коллеге понятно, как продолжить проект.": {
+    "uk": "Обидва шляхи ведуть до одного результату: колезі зрозуміло, як продовжити проєкт.",
+    "en": "Both paths have the same outcome: your colleague knows how to continue the project."
+  },
+  "Что изменилось в работе": {
+    "uk": "Що змінилося в роботі",
+    "en": "What changed in your work"
+  },
+  "Сравни свои записи. Система не выставляет оценку навыка.": {
+    "uk": "Порівняй свої записи. Система не оцінює рівень навички.",
+    "en": "Compare your own records. The system does not grade your skill."
+  },
+  "Дальнейший шаг": {
+    "uk": "Подальший крок",
+    "en": "Next step"
+  },
+  "Цель: передать сцену так, чтобы коллега мог продолжить работу.": {
+    "uk": "Мета: передати сцену так, щоб колега міг продовжити роботу.",
+    "en": "Goal: hand off the scene so a colleague can continue the work."
+  },
+  "СЕЙЧАС": {
+    "uk": "ЗАРАЗ",
+    "en": "NOW"
+  },
+  "Прогресс доступен только в этом браузере.": {
+    "uk": "Прогрес доступний лише в цьому браузері.",
+    "en": "Progress is only available in this browser."
+  },
+  "Построить маршрут по своему опыту": {
+    "uk": "Побудувати маршрут за своїм досвідом",
+    "en": "Build a route based on your experience"
+  },
+  "Вернуться к маршруту 3D": {
+    "uk": "Повернутися до маршруту 3D",
+    "en": "Return to the 3D route"
   }
 }
