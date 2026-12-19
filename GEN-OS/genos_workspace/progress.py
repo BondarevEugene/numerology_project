@@ -117,21 +117,25 @@ class ProgressStore:
         return row[0] if row else None
 
     def save_route_choice(self, token, route, direction):
-        # The route handler has verified prerequisites for this existing profile.
+        # The route handler has verified its own access rules.
         with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            token, profile = self._profile_for_write(db, token)
             db.execute(
                 "INSERT INTO route_choice VALUES(?,?,?) ON CONFLICT(profile,route_key) "
                 "DO UPDATE SET direction=excluded.direction",
-                (_key(token), route, direction),
+                (profile, route, direction),
             )
+        return token
 
     @staticmethod
     def _profile_for_write(db, token):
         profile = _key(token) if token else None
         exists = profile and db.execute(
             "SELECT 1 FROM snapshot WHERE profile = ? "
-            "UNION ALL SELECT 1 FROM practice_attempt WHERE profile = ? LIMIT 1",
-            (profile, profile),
+            "UNION ALL SELECT 1 FROM practice_attempt WHERE profile = ? "
+            "UNION ALL SELECT 1 FROM route_choice WHERE profile = ? LIMIT 1",
+            (profile, profile, profile),
         ).fetchone()
         if not exists:
             token = token_urlsafe(32)

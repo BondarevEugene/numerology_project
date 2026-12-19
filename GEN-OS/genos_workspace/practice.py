@@ -143,7 +143,7 @@ def parse_attempt(fields):
     return answers, ""
 
 
-def exercise_page(case, answers=(), error="", latest=None, route_outcome=None):
+def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *, context_html="", return_link=""):
     parts = case_parts(case)
     transfer = case.key in CASE_INDEX
     track = TRACKS[CASE_INDEX[case.key][0]] if transfer else None
@@ -172,7 +172,7 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None):
             + (f' <a class="route-cta" href="/route">{tr("Вернуться к личному маршруту")}</a>'
                if case.role == "15-1232.00" else
                f' <a class="route-cta" href="{TRANSFER_URL}">{tr("Вернуться к двум маршрутам")}</a>'
-               if track else "") + '</section>'
+               if track else "") + return_link + '</section>'
         )
     body = []
     for i, (key, line, prompt, criterion) in enumerate(parts):
@@ -198,13 +198,13 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None):
         f'<p class="eyebrow">{tr('МОЙ МАРШРУТ / ПРАКТИКА')}</p>'
         f'<h1>{tr(title)}</h1><nav aria-label="{tr('Контексты упражнения')}"><ul class="practice-contexts">{nav}</ul></nav>'
         f'{result}<section class="practice-brief"><p class="eyebrow">{tr(case.label).upper()}</p>'
-        f'<h2>{tr(case.request)}</h2><p>{tr(case.facts)}</p>{context}</section>'
+        f'<h2>{tr(case.request)}</h2><p>{tr(case.facts)}</p>{context}</section>{context_html}'
         f'<p>{tr('Используй вымышленный пример, не добавляй имена, номера и данные клиентов.')}</p>'
         f'{skill_lens(parts) if case.key in ROUTE_CASES or transfer else ""}'
         + (f'<details><summary>{tr("Посмотреть пример ответа")}</summary><ol>{samples}</ol></details>'
            if case.examples else '')
         + 
-        f'<form class="practice-form" method="post" action="{case_url(case.key)}">{alert}'
+        f'<form id="practice-form" class="practice-form" method="post" action="{case_url(case.key)}">{alert}'
         f'{"".join(body)}<fieldset><legend>{tr('Самопроверка')}</legend>{checkboxes}</fieldset>'
         f'<p class="muted">{tr('Сохраняется в локальном журнале. Автоматической оценки ответа нет.')}</p>'
         f'<button>{tr('Сохранить попытку')}</button></form>'

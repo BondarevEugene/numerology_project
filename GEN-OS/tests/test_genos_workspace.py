@@ -535,3 +535,69 @@ class CrossProfessionTest(unittest.TestCase):
         _, _, page = self.request("/transfer", cookie=cookie)
         self.assertNotIn("<img src=x>", page)
         self.assertIn("&lt;img src=x&gt;", page)
+
+
+class DesignPersonalizationTest(unittest.TestCase):
+    setUp = ProgressTest.setUp
+    request = ProgressTest.request
+    submit = PersonalRouteTest.submit
+
+    def choose(self, level):
+        status, headers, _ = self.request("/design-route", values={"start": level})
+        self.assertEqual(status, "303 See Other")
+        return headers["Set-Cookie"].split(";")[0]
+
+    def test_two_profiles_get_different_exercises_without_unlocking_revision(self):
+        from genos_workspace.personal3d import DRAFT, REVISION
+
+        guided = self.choose("guided")
+        experienced = self.choose("challenge")
+        self.assertNotEqual(guided, experienced)
+        self.assertEqual(self.request("/design-route", values={"next": "team"}, cookie=guided)[0],
+                         "409 Conflict")
+        self.assertEqual(self.request("/design-route", values={"start": "invented"})[0], "400 Bad Request")
+        self.assertEqual(self.request("/design-route", values={"start": "challenge", "next": "team"})[0],
+                         "400 Bad Request")
+        for profile in (guided, experienced):
+            self.assertEqual(self.submit(REVISION, profile)[0], "409 Conflict")
+        beginner = self.request("/practice", f"case={DRAFT}&lang=en", cookie=guided)[2]
+        expert = self.request("/practice", f"case={DRAFT}&lang=uk", cookie=experienced)[2]
+        self.assertIn("Write down the working file and version", beginner)
+        self.assertNotIn("scene_v02", beginner)
+        self.assertIn("Додаткова умова", expert)
+        self.assertIn("scene_v02", expert)
+        # A person can change their recommendation before saving any work.
+        status, headers, _ = self.request("/design-route", values={"start": "guided"}, cookie=experienced)
+        self.assertEqual(status, "303 See Other")
+        self.assertNotIn("Set-Cookie", headers)
+        after = self.request("/practice", f"case={DRAFT}", cookie=experienced)[2]
+        self.assertNotIn("scene_v02", after)
+
+    def test_comparison_and_followup_are_private_and_prior_work_is_preserved(self):
+        from genos_workspace.personal3d import DRAFT, REVISION
+
+        cookie = self.choose("challenge")
+        answers = {"fact": 'Рабочая v03 <img src=x>', "question": "Коллега проверит текстуры.",
+                   "reply": "Текстуры ещё не подтверждены.", "check": ["fact", "question", "reply"]}
+        self.assertEqual(self.request("/practice", f"case={DRAFT}", values=answers, cookie=cookie)[0],
+                         "303 See Other")
+        self.assertEqual(self.request("/design-route", values={"start": "guided"}, cookie=cookie)[0],
+                         "409 Conflict")
+        revision = self.request("/practice", f"case={REVISION}", cookie=cookie)[2]
+        self.assertIn("Рабочая v03 &lt;img src=x&gt;", revision)
+        answers["fact"] = "Рабочая v04, текстуры по новой ссылке."
+        self.assertEqual(self.request("/practice", f"case={REVISION}", values=answers, cookie=cookie)[0],
+                         "303 See Other")
+        self.assertEqual(self.request("/design-route", values={"next": "quality"}, cookie=cookie)[0],
+                         "303 See Other")
+        self.assertEqual(self.request("/design-route", values={"next": "team"}, cookie=cookie)[0],
+                         "303 See Other")
+        body = self.request("/design-route", cookie=cookie)[2]
+        for fragment in ("Рабочая v03 &lt;img src=x&gt;", "Рабочая v04", 'value="team" aria-pressed="true"',
+                         "Перепиши итог в три строки"):
+            self.assertIn(fragment, body)
+        self.assertNotIn("<img src=x>", body)
+        self.assertNotIn("Рабочая v04", self.request("/design-route")[2])
+        existing = self.store.save_attempt(None, DRAFT, ["Старая версия", "Следующий шаг", "Открытый вопрос"])
+        self.assertIn("Открыть обновление",
+                      self.request("/design-route", cookie=f"genos_local_profile={existing}")[2])
