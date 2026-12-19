@@ -202,6 +202,26 @@ meter::-moz-meter-bar { background:var(--green); }
 .learning-source .learning-meta { color:var(--muted); font-size:.8rem; }
 .learning-source a { display:inline-flex; align-items:center; gap:.55rem; min-height:44px; }
 
+/* One focus, with a geometric index and a small accent for the active skill. */
+.growth-focus { border:1px solid #3d393e; border-inline-start:3px solid #79e59a; border-radius:.7rem;
+  padding:clamp(1rem,4vw,1.45rem); background:#111113; overflow-wrap:anywhere; }
+.growth-focus .eyebrow { color:#9fe5ae; }
+.growth-summary { color:var(--muted); }
+.growth-method { counter-reset:method; padding:0; list-style:none; }
+.growth-method li { position:relative; padding:.55rem 0 .55rem 2.5rem; counter-increment:method; }
+.growth-method li::before { content:"0" counter(method); position:absolute; top:.75rem; inset-inline-start:0;
+  border:1px solid #596259; padding:0 .28rem; color:#a3d9aa; font-size:.72rem; }
+.growth-method strong,.growth-method small { display:block; }
+.growth-method small { color:var(--muted); }
+.growth-picker,.growth-work { display:grid; gap:.45rem; margin-top:1rem; }
+.growth-list { padding-inline-start:1.5rem; }
+.growth-list li { padding:.35rem 0; }
+.growth-list small { display:block; color:var(--muted); }
+.growth-log { margin-block:1rem; overflow-wrap:anywhere; }
+.growth-log p { white-space:pre-wrap; }
+.growth-work textarea { width:100%; min-width:0; font:inherit; color:inherit; background:#09090b;
+  border:1px solid #514b51; border-radius:.45rem; padding:.55rem; }
+
 /* Market filters and evidence panels. */
 .market-filters { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:12px; align-items:end; }
 .market-filters label { display:grid; gap:.3rem; min-width:0; font-size:.87rem; }
