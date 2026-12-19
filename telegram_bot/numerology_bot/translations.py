@@ -1,0 +1,106 @@
+"""Editorial translations of the original nine themes and interpretation lines."""
+
+ARCHETYPES = {
+    "uk": {
+        1: ("Лідер", "Ініціатива та вміння задавати напрям", "Поспіх без зворотного зв’язку",
+            "Перед наступним рішенням спитай когось, чого ти можеш не помічати."),
+        2: ("Партнер", "Дипломатія й увага до людей", "Відкладання власного рішення",
+            "Один раз сьогодні вислови своє побажання раніше, ніж почуєш чужі."),
+        3: ("Носій знань", "Допитливість і передача знань", "Роздуми можуть відкладати дію",
+            "Перевір одну ідею з того, що вивчаєш, на маленькому завданні."),
+        4: ("Новатор", "Оригінальність і пошук нових рішень", "Забагато справ одночасно",
+            "Вибери одну ідею й придумай експеримент, який можна завершити за годину."),
+        5: ("Практик", "Ясність і винахідливість у спілкуванні", "Занадто жорстка опора на один план",
+            "Придумай другий спосіб перевірити одну робочу гіпотезу."),
+        6: ("Творець гармонії", "Увага до стосунків, атмосфери та форми", "Прагнення все довести до ідеалу",
+            "Наперед визнач, що означатиме «достатньо добре» для однієї справи."),
+        7: ("Стратег", "Бачення напряму й планування", "План може ускладнитися ще до першого кроку",
+            "Розділи важливе завдання на три частини й почни з найменшої."),
+        8: ("Організатор ресурсів", "Практичність і орієнтація на результат", "Бажання залишати всі рішення за собою",
+            "Вибери завдання, яким можна поділитися, і назви очікуваний результат."),
+        9: ("Діяч", "Готовність діяти й підтримати інших", "Забагато зобов’язань",
+            "Перевір одну обіцянку: що ти справді готовий зробити, а де потрібна межа?"),
+    },
+    "en": {
+        1: ("Leader", "Initiative and a feel for direction", "Deciding before hearing feedback",
+            "Before a decision, ask someone what you might be missing."),
+        2: ("Partner", "Diplomacy and attention to other people", "Putting your own decisions on hold",
+            "State one preference before you hear everyone else’s."),
+        3: ("Knowledge seeker", "Curiosity and the ability to share what you learn", "Thinking in place of acting",
+            "Test one idea you are learning on a small real task."),
+        4: ("Innovator", "Original ideas and new solutions", "Starting too many things",
+            "Pick one idea and design an experiment you can finish in an hour."),
+        5: ("Pragmatist", "Clarity and resourceful communication", "Relying too heavily on one plan",
+            "Find a second way to test one working assumption."),
+        6: ("Harmonizer", "Attention to atmosphere, people and presentation", "Chasing a perfect result",
+            "Define what 'good enough' would look like for one task before you begin."),
+        7: ("Strategist", "Direction and deliberate planning", "Letting a plan become elaborate before acting",
+            "Split one important task into three parts and start with the smallest."),
+        8: ("Resource steward", "Practicality and a focus on results", "Keeping too many decisions to yourself",
+            "Share one task and tell the other person what a good outcome looks like."),
+        9: ("Advocate", "A willingness to act and support people", "Taking on too many commitments",
+            "Look at one promise: what can you do, and where do you need a boundary?"),
+    },
+}
+LINES = {
+    "uk": {
+        "temperament": {
+            "inward": ("Відновлення в тиші", "Порівняй, як тобі працюється після тихої паузи і після розмови."),
+            "outward": ("Енергія назовні", "Перевір, що допомагає зібратися: спільна робота, розмова чи рух."),
+            "balanced": ("Чергуються спілкування й тиша", "Помічай, коли корисніше побути наодинці, а коли в компанії."),
+        },
+        "vector": {
+            "ambition": "Лінія цілей вища. Який ресурс потрібен для найближчого кроку?",
+            "stability": "Лінія стійкості вища. Який маленький експеримент не зламає звичного порядку?",
+            "balance": "Лінії цілей і стійкості близькі. Який план ти готовий довести до результату?",
+        },
+        "relationships": {
+            "together": "Тема близькості. Де турбота допомагає, а де краще дати більше свободи?",
+            "autonomy": "Тема особистого простору. Як сказати про нього, не обриваючи зв’язок?",
+            "both": "Тема балансу. Чого зараз хочеться більше: спільного часу чи часу на себе?",
+        },
+        "expression": {
+            "visible": "Тема ініціативи. Коли варто спершу почути інших?",
+            "quiet": "Тема відкритості. Яку думку ти зазвичай залишаєш при собі?",
+            "steady": "Тема балансу. Коли тобі найпростіше висловити свою позицію?",
+        },
+        "priorities": {
+            "ideas": "Тема сенсу. Як перевірити ідею на конкретному прикладі?",
+            "practical": "Тема результату. Заради чого він тобі важливий?",
+            "both": "Сенс і результат близькі. Де вони підсилюють одне одного?",
+        },
+        "growth": {4: "Що допомагає відновлюватися?", 5: "Де варто перевірити інтуїцію фактом?",
+                   6: "Яку справу можна закрити одним кроком?", 8: "Про яке очікування краще домовитись заздалегідь?"},
+        "no_gaps": "Ці клітинки заповнені; це не оцінка здібностей або здоров’я.",
+    },
+    "en": {
+        "temperament": {
+            "inward": ("Restoring in quiet", "Compare how you feel after a quiet pause and after a conversation."),
+            "outward": ("Energy outward", "Notice whether collaboration, conversation or movement helps you focus."),
+            "balanced": ("Switching between quiet and company", "Notice when you benefit from time alone or with others."),
+        },
+        "vector": {
+            "ambition": "The goal line is higher. What resource would make your next step possible?",
+            "stability": "The stability line is higher. What small experiment would preserve what currently works?",
+            "balance": "The goal and stability lines are close. Which plan are you ready to finish?",
+        },
+        "relationships": {
+            "together": "A theme of closeness. When does care help, and when would space help more?",
+            "autonomy": "A theme of personal space. How could you ask for it without losing contact?",
+            "both": "A theme of balance. Would you rather have shared time or time to yourself today?",
+        },
+        "expression": {
+            "visible": "A theme of initiative. When would it help to listen before acting?",
+            "quiet": "A theme of being heard. Which thought do you usually keep to yourself?",
+            "steady": "A theme of balance. In what situation is it easiest to state your own view?",
+        },
+        "priorities": {
+            "ideas": "A theme of meaning. How could you test an idea on one concrete example?",
+            "practical": "A theme of results. Why does that result matter to you?",
+            "both": "Meaning and results are close. Where do they reinforce each other?",
+        },
+        "growth": {4: "What helps you recharge regularly?", 5: "Where could you check an intuition against a fact?",
+                   6: "Which delayed task can you finish in one step?", 8: "Which expectation should you discuss early?"},
+        "no_gaps": "These cells are occupied; that is not a measure of ability or health.",
+    },
+}

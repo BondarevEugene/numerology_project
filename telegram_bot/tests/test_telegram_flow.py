@@ -1,0 +1,100 @@
+import asyncio
+from datetime import UTC, datetime
+
+from aiogram import Bot, Dispatcher
+from aiogram.client.session.base import BaseSession
+from aiogram.methods import (
+    AnswerCallbackQuery,
+    EditMessageText,
+    SendDocument,
+    SendMessage,
+)
+from aiogram.types import Chat, Message, Update
+
+from numerology_bot.telegram import Visits, build_router
+
+
+class RecordingSession(BaseSession):
+    def __init__(self):
+        super().__init__()
+        self.calls = []
+
+    async def close(self):
+        pass
+
+    async def stream_content(self, *args, **kwargs):
+        yield b""
+
+    async def make_request(self, bot, method, timeout=None):
+        self.calls.append(method)
+        if isinstance(method, AnswerCallbackQuery):
+            return True
+        data = Message(message_id=99, date=datetime.now(UTC),
+                       chat=Chat(id=20, type="private"), text=getattr(method, "text", ""))
+        return data.as_(bot)
+
+
+def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
+    async def scenario():
+        now = [100.0]
+        visits = Visits(clock=lambda: now[0])
+        session = RecordingSession()
+        bot = Bot("12345678:" + "x" * 35, session=session)
+        dp = Dispatcher()
+        dp.include_router(build_router(frozenset({20}), visits))
+        seq = 0
+
+        def actor(i):
+            return {"id": i, "is_bot": False, "first_name": "Tester"}
+
+        async def incoming(text=None, *, callback=None, sender=20, group=False):
+            nonlocal seq
+            seq += 1
+            surface = {"message_id": 4, "date": 1700000000,
+                       "chat": {"type": "group" if group else "private", "id": -100 if group else sender},
+                       "from": actor(sender), "text": text or "menu"}
+            if callback:
+                payload = {"callback_query": {"id": str(seq), "from": actor(sender),
+                            "chat_instance": "fake", "data": callback, "message": surface}}
+            else:
+                payload = {"message": surface}
+            await dp.feed_update(bot, Update.model_validate({"update_id": seq, **payload}, context={"bot": bot}))
+        try:
+            await incoming("/start", group=True)
+            assert not session.calls
+            await incoming("/start", sender=21)
+            assert "Private pilot" in session.calls[-1].text
+            await incoming("/start")
+            assert isinstance(session.calls[-1], SendMessage)
+            assert [row[0].callback_data for row in session.calls[-1].reply_markup.inline_keyboard] == [
+                "language:uk", "language:ru", "language:en",
+            ]
+            await incoming(callback="language:uk")
+            assert isinstance(session.calls[-1], EditMessageText)
+            assert "Створити портрет" in str(session.calls[-1].reply_markup)
+            await incoming(callback="menu:create")
+            await incoming("31.04.2000")
+            assert "Перевір дату" in session.calls[-1].text
+            await incoming("14.09.1992")
+            assert "Портрет за датою" in session.calls[-1].text
+            nonce = visits.get(20).nonce
+            assert len(session.calls[-1].reply_markup.inline_keyboard) == 2
+            await incoming(callback=f"num:{nonce}:details")
+            assert "Самоспостереження" in str(session.calls[-1].reply_markup)
+            await incoming(callback=f"num:{nonce}:observe")
+            assert "1/3" in session.calls[-1].text
+            for i in range(3):
+                await incoming(callback=f"num:{nonce}:answer:{i}:4")
+            assert "Це твої відповіді" in session.calls[-1].text
+            await incoming(callback=f"num:{nonce}:download")
+            result = session.calls[-1]
+            assert isinstance(result, SendDocument)
+            assert result.document.data.startswith(b"%PDF-")
+            now[0] += 900
+            await incoming(callback=f"num:{nonce}:download")
+            assert isinstance(session.calls[-1], AnswerCallbackQuery) and session.calls[-1].show_alert
+            assert visits.get(20) is None
+        finally:
+            await bot.session.close()
+
+    asyncio.run(scenario())
