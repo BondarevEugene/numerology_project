@@ -13,6 +13,7 @@ from .reference import (
     DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
 )
 from .progress import ProgressStore, browser_token, profile_cookie
+from .transfer import CASE_INDEX, TRANSFER_URL, TrackState, overview
 from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
@@ -20,7 +21,8 @@ def page_shell(content, *, history_enabled=False):
     history_link = (
         f'<nav class="portal-links" aria-label="{tr('Разделы кабинета')}"><a href="/practice">{tr('Практика')}</a>'
         f'<a href="/history">{tr('История')}</a>'
-        f'<a href="/route">{tr("Личный маршрут")}</a></nav>' if history_enabled else ""
+        f'<a href="/route">{tr("Личный маршрут")}</a>'
+        f'<a href="{TRANSFER_URL}">{tr("Навыки в разных профессиях")}</a></nav>' if history_enabled else ""
     )
     return (
         f'<!doctype html><html lang="{current_locale()}"><head><meta charset="utf-8">'
@@ -378,10 +380,12 @@ def serve_practice(store, token, environ, method):
         if not case:
             return "404 Not Found", error_page(f"{tr('Ситуация не найдена.')}"), []
         state = route_state(store, token) if case.key in ROUTE_CASES else None
-        if state and not state.can_open(case.key):
+        transfer = TrackState.from_attempts(store.attempts(token)) if case.key in CASE_INDEX else None
+        if (state and not state.can_open(case.key)) or (transfer and not transfer.can_open(case.key)):
             return "409 Conflict", page_shell(
                 f'<h1>{tr("Этот шаг пока закрыт.")}</h1>'
-                f'<p><a href="/route">{tr("Вернуться к личному маршруту")}</a></p>',
+                + (f'<p><a href="{TRANSFER_URL}">{tr("Вернуться к двум маршрутам")}</a></p>' if transfer else
+                   f'<p><a href="/route">{tr("Вернуться к личному маршруту")}</a></p>'),
                 history_enabled=True,
             ), []
         recent = store.attempts(token, case.key)
@@ -402,6 +406,12 @@ def serve_practice(store, token, environ, method):
                     outcome = "Открыта глава «От решения к результату»."
                 elif case.key in ADVANCED[:-1] and state.next_case == ADVANCED[ADVANCED.index(case.key) + 1]:
                     outcome = "Следующее задание открыто."
+            if transfer and latest and transfer.evidence.get(case.key) == latest:
+                slug, index = CASE_INDEX[case.key]
+                if not index and transfer.next_case(slug):
+                    outcome = "Следующее задание открыто."
+                elif index:
+                    outcome = "Маршрут завершён. Итог доступен на общей карте."
             return "200 OK", page_shell(
                 exercise_page(case, latest=latest, route_outcome=outcome), history_enabled=True
             ), []
@@ -462,6 +472,12 @@ def create_app(catalog, store=None, reference=None):
                         status, page = "303 See Other", ""
                 except (ValueError, UnicodeError):
                     status, page = "400 Bad Request", error_page(translate("Некорректные параметры."))
+            else:
+                status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
+        elif path == TRANSFER_URL and store:
+            if method == "GET":
+                page = page_shell(overview(TrackState.from_attempts(store.attempts(token)), case_url),
+                                  history_enabled=True)
             else:
                 status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
         elif path == "/practice" and store:
