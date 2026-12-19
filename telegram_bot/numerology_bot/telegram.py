@@ -24,7 +24,14 @@ from aiogram.types import (
 )
 
 from numerology_bot.engine import Profile, calculate, parse_birth_date
-from numerology_bot.explorer import COPY, PAIR_ICONS, TOPIC_ICONS, pair_card, portal_link, topic_card
+from numerology_bot.explorer import (
+    COPY,
+    PAIR_ICONS,
+    TOPIC_ICONS,
+    pair_card,
+    portal_link,
+    topic_card,
+)
 from numerology_bot.i18n import LANGUAGES, ui
 from numerology_bot.observations import LABELS
 from numerology_bot.pdf_report import render_pdf
