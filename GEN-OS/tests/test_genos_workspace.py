@@ -344,6 +344,18 @@ class PersonalRouteTest(unittest.TestCase):
             "check": ["fact", "question", "reply"],
         }, cookie=cookie)
 
+    def test_progress_counts_one_of_two_support_branches(self):
+        from genos_workspace.overview import SUPPORT_STEPS, tracks
+        from genos_workspace.route import BRANCHES, FIRST, ROLE, TRANSFER
+
+        token = self.store.save(None, ROLE, [])
+        # Seed otherwise valid stored work from both branches, as a learner may revisit a branch.
+        for case in (FIRST, TRANSFER, *BRANCHES):
+            self.store.save_attempt(token, case, ["Запись", "Вопрос", "Следующий шаг"])
+        support = next(tracks(self.store, token))
+        self.assertEqual((support.done, support.total), (3, SUPPORT_STEPS))
+        self.assertTrue(support.started)
+
     def test_full_route_with_evidence_and_saved_branch(self):
         status, _, page = self.request("/route")
         self.assertEqual(status, "200 OK")
@@ -729,6 +741,47 @@ class ClosedAccountsTest(unittest.TestCase):
         self.request("/logout", values={}, cookie=first)
         self.assertIn("Войти в GEN-OS", self.request("/account", cookie=first)[2])
         self.assertIn("Мой аккаунт", self.request("/account", cookie=second)[2])
+
+    def test_progress_counts_saved_stages_not_attempts_and_is_private(self):
+        auth = self.auth()
+        key = auth.issue("learner")
+        first = self.sign_in("learner", key)
+        second = self.sign_in("learner", key)
+        stranger = self.sign_in("other", auth.issue("other"))
+        before = self.request("/progress", cookie=first)[2]
+        self.assertIn('value="0" max="2"', before)
+        self.assertEqual(before.count("Не начат</p>"), 3)
+        self.assertEqual(self.request("/skill-route", "track=design3d",
+                                      values={"start": "guided"}, cookie=first)[0], "303 See Other")
+        chosen = self.request("/progress", cookie=second)[2]
+        self.assertIn("Подготовь первую версию", chosen)
+        self.assertNotIn('value="1" max="2"', chosen)
+        form = {"fact": "Личная работа", "question": "Проверить файлы", "reply": "Нужна проверка",
+                "check": ["fact", "question", "reply"]}
+        for fact in ("Личная работа", "Личная работа: исправление"):
+            self.assertEqual(self.request("/practice", "case=handoff-design3d-draft",
+                                          values={**form, "fact": fact}, cookie=first)[0], "303 See Other")
+        partial = self.request("/progress", cookie=second)[2]
+        self.assertEqual(partial.count('value="1" max="2"'), 1)
+        self.assertIn("Обнови работу после изменения", partial)
+        self.assertNotIn("Личная работа", partial)
+        self.assertEqual(self.request("/practice", "case=handoff-design3d-update",
+                                      values=form, cookie=second)[0], "303 See Other")
+        completed = self.request("/progress", cookie=first)[2]
+        self.assertEqual(completed.count('value="2" max="2"'), 1)
+        self.assertIn("Выбери, что улучшить дальше", completed)
+        for cookie in ("", stranger):
+            self.assertEqual(self.request("/progress", cookie=cookie)[2].count("Не начат</p>"), 3)
+
+    def test_progress_locale_and_navigation(self):
+        for language, heading in (("en", "My progress"), ("uk", "Мій прогрес")):
+            status, headers, page = self.request("/progress", query="lang="+language)
+            self.assertEqual(status, "200 OK")
+            self.assertIn(("Content-Language", language), headers)
+            self.assertIn(f"<h1>{heading}</h1>", page)
+            self.assertIn('/progress?lang=', page)
+            self.assertIn('href="/history"', page)
+        self.assertEqual(self.request("/progress", values={})[0], "405 Method Not Allowed")
 
     def test_origin_session_revocation_and_non_overwriting_move(self):
         auth = self.auth()

@@ -119,11 +119,15 @@ def practice_context(route, case_key, store, token, earlier):
     return f'<aside class="panel skill-route-coach"><p>{tr(explanation)}</p>{previous}</aside>'
 
 
-def render(route, store, token, case_url):
-    records = store.attempts(token)
+def versions(route, records):
     draft = next((record for record in records if record.case == route.draft), None)
     revision = next((record for record in reversed(records)
                      if record.case == route.revision and draft and record.id > draft.id), None)
+    return draft, revision
+
+
+def render(route, store, token, case_url):
+    draft, revision = versions(route, store.attempts(token))
     mode = selected(store, token, route.start_key, route.start)
     followup = selected(store, token, route.next_key, route.next)
     baseline = _controls(route.url, "start", route.start, mode) if not draft else ""
