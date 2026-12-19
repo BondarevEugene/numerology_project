@@ -36,7 +36,7 @@ def url(scope, since, until, role=""):
     return escape("/market?" + urlencode({"market":scope,"since":since,"until":until,**({"role":role} if role else {})}))
 
 
-def render(snapshot, query):
+def render(snapshot, query, *, growth_enabled=False):
     scope, since, until, role = fields(query)
     overview = snapshot.overview(scope, since, until)
     options = "".join(
@@ -96,13 +96,18 @@ def render(snapshot, query):
         f'<span>{escape(row["source"])} · {escape(row["observed"])} · {tr(DECISIONS[row["decision"]])}</span></li>'
         for row in data["examples"]
     )
-    self_check = ("/?" + urlencode({"role": (role if role.startswith("esco:") else role.removeprefix("onet:"))}))
+    self_check = "/?" + urlencode({"role": role.removeprefix("onet:")})
+    label_for_action = "Сверить свои навыки"
+    if growth_enabled:
+        from .growth import link
+        self_check = link(role, (scope, since, until))
+        label_for_action = "Открыть план развития"
     return (
         header + f'<p><a href="{url(scope,since,until)}">{tr("К списку профессий")}</a></p>'
         f'<section class="panel"><h2>{label(data)}</h2><p>{label(data,"about")}</p>'
         f'<p>{tr("Вакансий в выборке:")} <strong>{data["vacancies"]}</strong> · '
         f'{tr("Проверено вручную")}: {data["reviewed"]} · {tr("Совпало по названию")}: {data["suggested"]}</p>'
-        f'<p><a class="route-cta" href="{escape(self_check)}">{tr("Сверить свои навыки")}</a></p></section>'
+        f'<p><a class="route-cta" href="{escape(self_check)}">{tr(label_for_action)}</a></p></section>'
         f'<div class="market-grid"><section class="panel"><h2>{tr("Что упоминают работодатели")}</h2>'
         f'<p class="muted">{tr("Совпадения терминов, а не обязательные требования.")}</p>'
         + (f'<ul class="market-list">{observed}</ul>' if observed else f'<p>{tr("Совпадений пока нет.")}</p>')

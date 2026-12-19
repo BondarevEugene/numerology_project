@@ -1,0 +1,41 @@
+{
+  "methods": {
+    "read-a-file": {
+      "provider": "Python Documentation",
+      "url": "https://docs.python.org/3/tutorial/inputoutput.html",
+      "title": "Чтение файлов в Python",
+      "practice": "Создай учебный файл со списком товаров, по одному на строку. Прочитай его в Python и посчитай непустые строки.",
+      "check": "Проверь результат вручную на пяти строках, включая одну пустую."
+    },
+    "filter-with-sql": {
+      "provider": "SQLite Documentation",
+      "url": "https://www.sqlite.org/lang_select.html",
+      "title": "Фильтрация и сортировка в SQL",
+      "practice": "В учебной базе выбери доставленные заказы и отсортируй их по сумме. Используй SELECT, WHERE и ORDER BY.",
+      "check": "Сверь запрос вручную: недоставленные заказы не попали в выдачу, суммы идут в нужном порядке."
+    },
+    "filter-a-sheet": {
+      "provider": "Microsoft Support",
+      "url": "https://support.microsoft.com/en-us/excel/quick-start-filter-data-by-using-an-autofilter",
+      "title": "Фильтры в Excel",
+      "practice": "Возьми вымышленную таблицу поставок. Оставь видимыми только просроченные позиции и сохрани копию.",
+      "check": "Сверь количество видимых строк вручную. Исходные данные должны остаться на месте."
+    },
+    "listen-and-confirm": {
+      "provider": "OpenLearn · The Open University",
+      "url": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=98509&section=_unit3.2",
+      "title": "Активное слушание",
+      "practice": "Попроси знакомого рассказать о простой бытовой задаче. Перескажи её своими словами и задай один уточняющий вопрос.",
+      "check": "Попроси собеседника поправить твой пересказ. Запиши одно различие между тем, что услышал сначала, и тем, что подтвердилось."
+    }
+  },
+  "skills": {
+    "onet:tool:python": "read-a-file",
+    "esco:skill:ccd0a1d9-afda-43d9-b901-96344886e14d": "read-a-file",
+    "onet:tool:structured query language sql": "filter-with-sql",
+    "onet:tool:structure query language sql": "filter-with-sql",
+    "esco:skill:598de5b0-5b58-4ea7-8058-a4bc4d18c742": "filter-with-sql",
+    "onet:tool:microsoft excel": "filter-a-sheet",
+    "onet:skill:2.A.1.b": "listen-and-confirm"
+  }
+}

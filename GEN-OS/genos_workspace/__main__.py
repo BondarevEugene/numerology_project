@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 from wsgiref.simple_server import make_server
 
-from . import accounts, market_view
+from . import accounts, growth, market_view
 from .market import MarketSnapshot
 from .catalog import ARCHIVE, SOURCE
 from .i18n import current_locale, localize_request, relative_switch_links, source_text, tr, translate
@@ -23,7 +23,7 @@ STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
 def page_shell(content, *, history_enabled=False):
     history_link = (
         f'<nav class="portal-links" aria-label="{tr('Разделы кабинета')}"><a href="/practice">{tr('Практика')}</a>'
-        f'<a href="/history">{tr('История')}</a>'
+        f'<a href="/history">{tr('История')}</a><a href="/growth">{tr("Мой план развития")}</a>'
         f'<a href="/route">{tr("Личный маршрут")}</a>'
         f'<a href="{TRANSFER_URL}">{tr("Навыки в разных профессиях")}</a></nav>' if history_enabled else ""
     )
@@ -131,7 +131,7 @@ def history_page(catalog, records, attempts=()):
             f'<a class="route-cta" aria-label="{accessible_name}" href="{href}">'
             f'{tr('Открыть маршрут')}</a></article>'
         )
-    if attempts:
+    if any(item.case in CASES for item in attempts):
         rows = "".join(
             f'<li><time datetime="{escape(item.date)}">{escape(item.date[:10])}</time> · '
             f'<a href="{escape(case_url(item.case))}&amp;attempt={item.id}#practice-result">{tr(CASES[item.case].label)}</a></li>'
@@ -237,7 +237,7 @@ def digital_page(reference, competence):
 
 
 def render(catalog, role="", selected=(), compared=False, history_enabled=False, records=(),
-           reference=None, market_enabled=False):
+           reference=None, market_enabled=False, growth_sample=None, from_growth=False):
     profession = catalog.get(role)
     stage = 2 if profession and compared else 1 if profession else 0
     steps = "".join(
@@ -335,12 +335,25 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
         )
         if history_enabled:
             label = f"{tr('Сохранить новый срез')}" if records else f"{tr('Сохранить отправную точку')}"
-            inventory = inventory.replace(
-                "</button></div></form>",
-                f'</button><button class="secondary" name="intent" value="save">{label}</button></div></form>',
-                1,
-            )
-        linked = next((case for case in CASES.values() if case.role == role), None)
+            if from_growth:
+                hidden = "".join(
+                    f'<input type="hidden" name="{key}" value="{escape(value)}">'
+                    for key, value in zip(("market", "since", "until"), growth_sample, strict=True)
+                ) if growth_sample else ""
+                inventory = inventory.replace(
+                    f'<button>{tr("Показать, чего не хватает")}</button>',
+                    f'{hidden}<button name="intent" value="save-growth">{tr("Сохранить и вернуться к плану")}</button>',
+                    1,
+                )
+            else:
+                inventory = inventory.replace(
+                    "</button></div></form>",
+                    f'</button><button class="secondary" name="intent" value="save">{label}</button></div></form>',
+                    1,
+                )
+            after += (f'<p><a class="route-cta" href="{escape(growth.link(role, growth_sample))}">'
+                      f'{tr("Открыть план развития")}</a></p>')
+        linked = next((case for case in CASES.values() if case.role == role and case.key in PRACTICE_TASKS), None)
         if linked and history_enabled:
             evidence = reference.tasks(role, PRACTICE_TASKS[linked.key], limit=1) if reference else []
             basis = (
@@ -534,6 +547,61 @@ def serve_account(auth, store, environ, method, identity, guest):
     return "303 See Other", "", headers
 
 
+
+def serve_growth(catalog, reference, snapshot, store, token, environ, method):
+    if method not in {"GET", "POST"}:
+        return "405 Method Not Allowed", error_page(translate("Метод не поддерживается.")), []
+    try:
+        query = environ.get("QUERY_STRING", "")
+        role = growth.parse_role(query)
+        if not role and method == "GET":
+            recent = store.route_choice(token, growth.LAST)
+            if recent and recent.startswith("/growth?role="):
+                return "303 See Other", "", [("Location", recent)]
+            return "200 OK", page_shell(
+                f'<section class="panel"><h1>{tr("Мой план развития")}</h1>'
+                f'<p>{tr("Выбери профессию, для которой хочешь построить план.")}</p>'
+                + (f'<p><a href="/market">{tr("Каталог рынка труда")}</a></p>' if snapshot else "")
+                + f'<p><a href="/">{tr("Выбрать профессию")}</a></p></section>',
+                history_enabled=True,
+            ), []
+        profession = catalog.get(role)
+        if reference and role.startswith("esco:"):
+            profession = reference.esco_profession(role, current_locale())
+        if profession is None:
+            return "404 Not Found", error_page(translate("Профессия не найдена.")), []
+        history = store.history(token, role)
+        market, sample = growth.describe_sample(snapshot, role, query)
+        plan = growth.build_plan(profession, history, store.route_choice(token, growth.focus_key(role)), market, sample)
+        action = growth.link(role, sample)
+        if method == "GET":
+            records = store.attempts(token) if plan.assessed else ()
+            return "200 OK", page_shell(growth.render(plan, escape(action), records), history_enabled=True), []
+        length = int(environ.get("CONTENT_LENGTH") or 0)
+        if not 0 < length <= 10_000:
+            raise ValueError("Invalid growth form")
+        form = parse_qs(environ["wsgi.input"].read(length).decode(), max_num_fields=2)
+        if set(form) == {"result", "skill"}:
+            if not plan.focus or form["skill"][0] != plan.focus:
+                return "409 Conflict", error_page(translate("Этот навык сейчас нельзя выбрать.")), []
+            result = form["result"][0].strip()
+            if not 8 <= len(result) <= 600:
+                return "422 Unprocessable Entity", error_page(translate("Опиши результат: от 8 до 600 символов.")), []
+            profile = store.save_attempt(token, growth.evidence_key(plan.focus), [result])
+        elif set(form) == {"focus"}:
+            focus = form["focus"][0]
+            if focus not in {skill.key for skill in plan.missing}:
+                return "409 Conflict", error_page(translate("Этот навык сейчас нельзя выбрать.")), []
+            profile = store.save_route_choices(token, {growth.focus_key(role): focus, growth.LAST: action})
+        else:
+            raise ValueError("Invalid growth action")
+        headers = [("Location", action + "#growth-focus")]
+        if profile != token:
+            headers.append(("Set-Cookie", profile_cookie(profile)))
+        return "303 See Other", "", headers
+    except (ValueError, UnicodeError):
+        return "400 Bad Request", error_page(translate("Некорректные параметры.")), []
+
 def create_app(catalog, store=None, reference=None, *, account_origin=None, market=None):
     auth = accounts.Accounts(store, account_origin) if account_origin and store else None
     def app(environ, start_response):
@@ -555,12 +623,14 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                 extra_headers = [("Location", "/account"), ("Set-Cookie", auth.cookie())]
             else:
                 status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
+        elif path == growth.PATH and store:
+            status, page, extra_headers = serve_growth(catalog, reference, market, store, token, environ, method)
         elif path == "/market" and market:
             if method != "GET":
                 status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
             else:
                 try:
-                    page = page_shell(market_view.render(market, environ.get("QUERY_STRING", "")),
+                    page = page_shell(market_view.render(market, environ.get("QUERY_STRING", ""), growth_enabled=store is not None),
                                       history_enabled=store is not None)
                 except ValueError:
                     status, page = "400 Bad Request", error_page(translate("Некорректные параметры."))
@@ -666,16 +736,25 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                         fields.get("skill", ()) if method == "POST"
                         else records[-1].skills if records else ()
                     )
-                    if store and method == "POST" and fields.get("intent") == ["save"] and role:
+                    intent = fields.get("intent", [""])[0]
+                    from_growth = fields.get("from_growth") == ["1"] or intent == "save-growth"
+                    growth_sample = None
+                    if market and from_growth and "market" in fields:
+                        sample_fields = {k: fields[k][0] for k in ("market", "since", "until") if k in fields}
+                        growth_sample = market_view.fields(urlencode(sample_fields))[:3]
+                    if store and method == "POST" and intent in {"save", "save-growth"} and role:
                         allowed = {skill.key for skill in view[role].skills}
                         saved = store.save(token, role, allowed.intersection(selected))
-                        extra_headers.append(("Location", "/?" + urlencode({"role": role}) + "#history-result"))
+                        target = (growth.link(role, growth_sample) if intent == "save-growth" else
+                                  "/?" + urlencode({"role": role}) + "#history-result")
+                        extra_headers.append(("Location", target))
                         if saved != token:
                             extra_headers.append(("Set-Cookie", profile_cookie(saved)))
                         status, page = "303 See Other", ""
                     else:
                         page = render(view, role, selected, compared=method == "POST",
-                                      history_enabled=store is not None, records=records, reference=reference, market_enabled=market is not None)
+                                      history_enabled=store is not None, records=records, reference=reference,
+                                      market_enabled=market is not None, growth_sample=growth_sample, from_growth=from_growth)
             except (UnicodeError, ValueError):
                 status, page = "400 Bad Request", error_page(f"{tr('Некорректные параметры.')}")
         body = page.encode("utf-8")

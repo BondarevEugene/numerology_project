@@ -128,14 +128,17 @@ class ProgressStore:
         return row[0] if row else None
 
     def save_route_choice(self, token, route, direction):
+        return self.save_route_choices(token, {route: direction})
+
+    def save_route_choices(self, token, choices):
         # The route handler has verified its own access rules.
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             token, profile = self._profile_for_write(db, token)
-            db.execute(
+            db.executemany(
                 "INSERT INTO route_choice VALUES(?,?,?) ON CONFLICT(profile,route_key) "
                 "DO UPDATE SET direction=excluded.direction",
-                (profile, route, direction),
+                ((profile, route, direction) for route, direction in choices.items()),
             )
         return token
 
