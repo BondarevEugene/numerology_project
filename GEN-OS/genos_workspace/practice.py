@@ -197,7 +197,7 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *
     return (
         f'<p class="eyebrow">{tr('МОЙ МАРШРУТ / ПРАКТИКА')}</p>'
         f'<h1>{tr(title)}</h1><nav aria-label="{tr('Контексты упражнения')}"><ul class="practice-contexts">{nav}</ul></nav>'
-        f'{result}<section class="practice-brief"><p class="eyebrow">{tr(case.label).upper()}</p>'
+        f'{result}<section id="practice-brief" class="practice-brief"><p class="eyebrow">{tr(case.label).upper()}</p>'
         f'<h2>{tr(case.request)}</h2><p>{tr(case.facts)}</p>{context}</section>{context_html}'
         f'<p>{tr('Используй вымышленный пример, не добавляй имена, номера и данные клиентов.')}</p>'
         f'{skill_lens(parts) if case.key in ROUTE_CASES or transfer else ""}'

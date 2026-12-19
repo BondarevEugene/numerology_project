@@ -83,15 +83,15 @@ def render(store, token, case_url):
         detail = _controls("next", NEXT, followup)
         if followup:
             detail += (f'<p>{tr(NEXT[followup][1])}</p>'
-                       f'<a href="{case_url(REVISION)}#practice-form">{tr("Доработать итог")}</a>')
+                       f'<a href="{case_url(REVISION)}#practice-brief">{tr("Доработать итог")}</a>')
     elif draft:
         next_title = "Обнови работу после изменения"
         detail = (f'<p>{tr("Первая версия сохранена. Теперь условия изменились: проверь, что коллеге нужно узнать заново.")}</p>'
-                  f'<a class="route-cta" href="{case_url(REVISION)}#practice-form">{tr("Открыть обновление")}</a>')
+                  f'<a class="route-cta" href="{case_url(REVISION)}#practice-brief">{tr("Открыть обновление")}</a>')
     elif mode:
         next_title = "Подготовь первую версию"
         detail = (f'<p>{tr(START[mode][1])}</p>'
-                  f'<a class="route-cta" href="{case_url(DRAFT)}#practice-form">{tr("Начать задание")}</a>')
+                  f'<a class="route-cta" href="{case_url(DRAFT)}#practice-brief">{tr("Начать задание")}</a>')
     else:
         next_title = "Выбери отправную точку"
         detail = f'<p>{tr("Оба пути ведут к одному результату: коллеге понятно, как продолжить проект.")}</p>'
@@ -108,7 +108,7 @@ def render(store, token, case_url):
     step_labels = ("Отправная точка", "Первая версия", "Последняя версия", "Дальнейший шаг")
     current = 3 if revision else 2 if draft else 1 if mode else 0
     steps = "".join(
-        f'<li class="is-{"done" if i < current or (i == 3 and followup) else "next" if i == current else "locked"}"'
+        f'<li class="is-{"done" if i < current else "next" if i == current else "locked"}"'
         + (' aria-current="step"' if i == current else "")
         + f'><span>{i + 1:02}</span>{tr(label)}</li>' for i, label in enumerate(step_labels)
     )

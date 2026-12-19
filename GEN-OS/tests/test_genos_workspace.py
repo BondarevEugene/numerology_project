@@ -597,6 +597,9 @@ class DesignPersonalizationTest(unittest.TestCase):
                          "Перепиши итог в три строки"):
             self.assertIn(fragment, body)
         self.assertNotIn("<img src=x>", body)
+        update = self.request("/practice", f"case={REVISION}", cookie=cookie)[2]
+        self.assertIn('required>Рабочая v04', update)
+        self.assertIn('id="practice-brief"', update)
         self.assertNotIn("Рабочая v04", self.request("/design-route")[2])
         existing = self.store.save_attempt(None, DRAFT, ["Старая версия", "Следующий шаг", "Открытый вопрос"])
         self.assertIn("Открыть обновление",

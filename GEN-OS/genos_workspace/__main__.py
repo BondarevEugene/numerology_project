@@ -421,8 +421,13 @@ def serve_practice(store, token, environ, method):
                     outcome = "Следующее задание открыто."
                 elif index:
                     outcome = "Маршрут завершён. Итог доступен на общей карте."
+            previous_answers = (
+                latest.answers if latest and "attempt" not in query and case.key == personal3d.REVISION
+                and personal3d.selected(store, token, personal3d.NEXT_KEY, personal3d.NEXT) else ()
+            )
             return "200 OK", page_shell(
-                exercise_page(case, latest=latest, route_outcome=outcome, **ctx), history_enabled=True
+                exercise_page(case, answers=previous_answers, latest=latest, route_outcome=outcome, **ctx),
+                history_enabled=True,
             ), []
         length = int(environ.get("CONTENT_LENGTH") or 0)
         if not 0 < length <= 16000:
