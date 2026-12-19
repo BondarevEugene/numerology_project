@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 from wsgiref.simple_server import make_server
 
+from . import accounts
 from .catalog import ARCHIVE, SOURCE
 from .i18n import current_locale, localize_request, relative_switch_links, source_text, tr, translate
 from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
@@ -30,7 +31,7 @@ def page_shell(content, *, history_enabled=False):
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f'<title>GEN-OS · {tr('Кабинет развития')}</title><style>{STYLE}</style></head><body>'
         '<main><header class="brand"><a class="brand-title" href="/">GEN–OS</a>'
-        f'<small>{tr('ЛИЧНЫЙ КАБИНЕТ')}<br>{tr('ЛОКАЛЬНЫЙ ПРОТОТИП')}</small>{history_link}</header>'
+        f'<small>{tr('ЛИЧНЫЙ КАБИНЕТ')}<br>{tr('ЛОКАЛЬНЫЙ ПРОТОТИП')}</small>{history_link}{accounts.navigation()}</header>'
         f'<nav class="language-nav" aria-label="{tr("Язык")}">{relative_switch_links()}</nav>'
         f'{content}</main></body></html>'
     )
@@ -367,7 +368,7 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
         + (f'<p><a href="/digital">{tr('Цифровые навыки по уровням · DigComp')}</a></p>'
            if reference and reference.has_source("digcomp") else '')
         + f'{route_link}</section>{workspace}<footer>{tr('Источник:')} {source}'
-        + (f'{tr('Срезы доступны в этом браузере.')}' if history_enabled else f'{tr('Выбор не сохраняется.')}')
+        + (f'{tr('Срезы доступны в аккаунте.' if accounts.signed_in() else 'Срезы доступны в этом браузере.')}' if history_enabled else f'{tr('Выбор не сохраняется.')}')
         + '</footer>', history_enabled=history_enabled,
     )
 
@@ -481,14 +482,76 @@ def serve_skill_route(store, token, environ, method):
         return "400 Bad Request", error_page(translate("Некорректные параметры.")), []
 
 
-def create_app(catalog, store=None, reference=None):
+def serve_account(auth, store, environ, method, identity, guest):
+    has_guest = bool(guest and (store.history(guest) or store.attempts(guest)
+                    or any(store.route_choice(guest, r.start_key) for r in skill_route.ROUTES.values())))
+    if method == "GET":
+        if not identity:
+            return "200 OK", page_shell(accounts.sign_in_form(has_guest)), []
+        profile = identity.profile
+        last = store.route_choice(profile, "account-last-route")
+        if not last:
+            latest = next((skill_route.route_for_case(a.case) for a in reversed(store.attempts(profile))
+                           if skill_route.route_for_case(a.case)), None)
+            last = latest.slug if latest else next(
+                (route.slug for route in skill_route.ROUTES.values()
+                 if store.route_choice(profile, route.start_key)), None
+            )
+        current = skill_route.ROUTES.get(last)
+        target = current.url if current else "/route" if last == "support" else TRANSFER_URL
+        page = (
+            '<section class="panel account-panel"><p class="eyebrow">GEN–OS</p>'
+            f'<h1>{tr("Мой аккаунт")}</h1><p>{escape(identity.login)}</p>'
+            f'<p>{tr("Войди на другом устройстве с тем же ключом, чтобы продолжить.")}</p>'
+            f'<p><a class="route-cta" href="{escape(target)}">{tr("Продолжить маршрут")}</a></p>'
+            f'<p><a href="/history">{tr("История")}</a></p>'
+            f'<form method="post" action="/logout"><button>{tr("Выйти на этом устройстве")}</button></form></section>'
+        )
+        return "200 OK", page_shell(page, history_enabled=True), []
+    if method != "POST":
+        return "405 Method Not Allowed", error_page(translate("Метод не поддерживается.")), []
+    if identity:
+        return "303 See Other", "", [("Location", "/account")]
+    try:
+        form = accounts.read_form(environ)
+        migrate = guest if form.get("move") == ["1"] else None
+        session, conflict = auth.sign_in(form.get("login", [""])[0], form.get("key", [""])[0].strip(),
+                                         migrate=migrate)
+    except (ValueError, UnicodeError):
+        return "400 Bad Request", error_page(translate("Некорректные параметры.")), []
+    if not session:
+        error = ("В аккаунте уже есть прогресс. Войди без переноса: данные браузера останутся на месте."
+                 if conflict else "Логин или ключ доступа не подошли.")
+        return ("409 Conflict" if conflict else "401 Unauthorized",
+                page_shell(accounts.sign_in_form(has_guest, error)), [])
+    headers = [("Location", "/account"), ("Set-Cookie", auth.cookie(session, accounts.SESSION_AGE))]
+    if migrate:
+        headers.append(("Set-Cookie", auth.cookie(name=accounts.COOKIE)))
+    return "303 See Other", "", headers
+
+
+def create_app(catalog, store=None, reference=None, *, account_origin=None):
+    auth = accounts.Accounts(store, account_origin) if account_origin and store else None
     def app(environ, start_response):
         status = "200 OK"
         method = environ.get("REQUEST_METHOD", "GET")
         path = environ.get("PATH_INFO")
-        token = browser_token(environ) if store else None
+        guest = browser_token(environ) if store else None
+        identity = environ.get("genos.account_identity") if auth else None
+        token = identity.profile if identity else guest
         extra_headers = []
-        if path == "/history" and store and method == "GET":
+        if auth and method == "POST" and environ.get("HTTP_ORIGIN") != auth.origin:
+            status, page = "403 Forbidden", error_page(translate("Открой форму на этом сайте и попробуй ещё раз."))
+        elif path == "/account" and auth:
+            status, page, extra_headers = serve_account(auth, store, environ, method, identity, guest)
+        elif path == "/logout" and auth:
+            if method == "POST":
+                auth.sign_out(environ)
+                status, page = "303 See Other", ""
+                extra_headers = [("Location", "/account"), ("Set-Cookie", auth.cookie())]
+            else:
+                status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
+        elif path == "/history" and store and method == "GET":
             records = store.history(token)
             supplemental = {}
             if reference:
@@ -499,6 +562,8 @@ def create_app(catalog, store=None, reference=None):
         elif path == "/route" and store:
             state = route_state(store, token)
             if method == "GET":
+                if identity:
+                    store.save_route_choice(token, "account-last-route", "support")
                 page = page_shell(route_page(state), history_enabled=True)
             elif method == "POST":
                 try:
@@ -525,6 +590,10 @@ def create_app(catalog, store=None, reference=None):
                 status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
         elif path in {skill_route.URL, skill_route.LEGACY_URL} and store:
             status, page, extra_headers = serve_skill_route(store, token, environ, method)
+            if identity and status == "200 OK" and method == "GET":
+                track = (skill_route.LEGACY_TRACK if path == skill_route.LEGACY_URL
+                         else parse_qs(environ.get("QUERY_STRING", ""), max_num_fields=4)["track"][0])
+                store.save_route_choice(token, "account-last-route", track)
         elif path == TRANSFER_URL and store:
             if method == "GET":
                 page = page_shell(overview(TrackState.from_attempts(store.attempts(token)), case_url,
@@ -603,7 +672,7 @@ def create_app(catalog, store=None, reference=None):
             headers.append(("Allow", "GET, POST"))
         start_response(status, headers + extra_headers)
         return [body]
-    return localize_request(app)
+    return localize_request(auth.wrap(app) if auth else app)
 
 
 def main():
@@ -614,9 +683,25 @@ def main():
     parser.add_argument("--catalog-db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--esco-archive", type=Path)
     parser.add_argument("--import-only", action="store_true")
+    parser.add_argument("--account-origin", help="Enable closed pilot accounts for this exact browser origin")
+    admin = parser.add_mutually_exclusive_group()
+    admin.add_argument("--issue-access", metavar="LOGIN")
+    admin.add_argument("--rotate-access", metavar="LOGIN")
+    admin.add_argument("--revoke-access", metavar="LOGIN")
     args = parser.parse_args()
     if args.catalog_db.resolve() == args.progress_db.resolve():
         parser.error("Catalogue and progress databases must be distinct")
+    if args.issue_access or args.rotate_access or args.revoke_access:
+        try:
+            auth = accounts.Accounts(ProgressStore(args.progress_db), args.account_origin or "http://127.0.0.1:8090")
+            if args.revoke_access:
+                auth.revoke(args.revoke_access)
+                print("Access revoked.")
+            else:
+                print(auth.issue(args.issue_access or args.rotate_access, replace=bool(args.rotate_access)))
+        except ValueError as exc:
+            parser.error(str(exc))
+        return
     esco = args.esco_archive or (ESCO_ARCHIVE if ESCO_ARCHIVE.is_file() else None)
     digcomp = DIGCOMP_ARCHIVE if DIGCOMP_ARCHIVE.is_file() else None
     rebuild(args.catalog_db, args.archive, esco, digcomp)
@@ -627,7 +712,8 @@ def main():
         return
     catalog = reference.onet_catalog()
     with make_server("127.0.0.1", args.port,
-                     create_app(catalog, ProgressStore(args.progress_db), reference)) as server:
+                     create_app(catalog, ProgressStore(args.progress_db), reference,
+                                account_origin=args.account_origin)) as server:
         print(f"GEN-OS: http://127.0.0.1:{server.server_port}/")
         server.serve_forever()
 

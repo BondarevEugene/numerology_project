@@ -668,3 +668,106 @@ class SharedSkillRouteTest(unittest.TestCase):
             config.write_text(json.dumps(invalid), encoding="utf-8")
             with self.assertRaises(ValueError):
                 load_routes(config)
+
+
+class ClosedAccountsTest(unittest.TestCase):
+    setUp = ProgressTest.setUp
+
+    def request(self, path, query="", values=None, cookie="", *, origin="http://127.0.0.1:8090"):
+        from genos_workspace.__main__ import create_app
+
+        app = create_app(self.catalog, self.store, account_origin="http://127.0.0.1:8090")
+        env = {}
+        setup_testing_defaults(env)
+        payload = urlencode(values or {}, doseq=True).encode()
+        env.update(PATH_INFO=path, QUERY_STRING=query, HTTP_COOKIE=cookie, HTTP_ORIGIN=origin,
+                   REQUEST_METHOD="POST" if values is not None else "GET",
+                   CONTENT_TYPE="application/x-www-form-urlencoded", CONTENT_LENGTH=str(len(payload)))
+        env["wsgi.input"] = io.BytesIO(payload)
+        response = []
+        body = b"".join(app(env, lambda status, headers: response.append((status, headers)))).decode()
+        status, headers = response[0]
+        return status, headers, body
+
+    def auth(self):
+        from genos_workspace.accounts import Accounts
+
+        return Accounts(self.store, "http://127.0.0.1:8090")
+
+    def sign_in(self, login, key, **kwargs):
+        status, headers, _ = self.request("/account", values={"login": login, "key": key}, **kwargs)
+        self.assertEqual(status, "303 See Other")
+        return next(value.split(";")[0] for name, value in headers
+                    if name == "Set-Cookie" and value.startswith("genos_session="))
+
+    def test_two_devices_share_work_only_after_login_and_logout_is_local(self):
+        auth = self.auth()
+        key = auth.issue("learner")
+        first = self.sign_in("learner", key)
+        second = self.sign_in("learner", key)
+        stranger = self.sign_in("other", auth.issue("other"))
+        self.assertNotEqual(first, second)
+        self.request("/skill-route", "track=design3d", values={"start": "guided"}, cookie=first)
+        self.request("/skill-route", "track=design3d", cookie=first)
+        form = {"fact": "Только моя первая сцена", "question": "Коллега проверит текстуры",
+                "reply": "Рендер не был проверен", "check": ["fact", "question", "reply"]}
+        self.assertEqual(self.request("/practice", "case=handoff-design3d-draft", values=form, cookie=first)[0],
+                         "303 See Other")
+        self.assertIn("/skill-route?track=design3d", self.request("/account", cookie=second)[2])
+        for cookie in (first, second):
+            result = self.request("/practice", "case=handoff-design3d-draft", cookie=cookie)[2]
+            self.assertIn("Только моя первая сцена", result)
+            route = self.request("/skill-route", "track=design3d", cookie=cookie)[2]
+            self.assertIn("Открыть обновление", route)
+            self.assertIn("Прогресс сохранён в аккаунте", route)
+        for cookie in ("", stranger):
+            self.assertNotIn("Только моя первая сцена",
+                             self.request("/practice", "case=handoff-design3d-draft", cookie=cookie)[2])
+            self.assertEqual(self.request("/practice", "case=handoff-design3d-update", cookie=cookie)[0],
+                             "409 Conflict")
+        self.assertEqual(self.request("/logout", cookie=first)[0], "405 Method Not Allowed")
+        self.request("/logout", values={}, cookie=first)
+        self.assertIn("Войти в GEN-OS", self.request("/account", cookie=first)[2])
+        self.assertIn("Мой аккаунт", self.request("/account", cookie=second)[2])
+
+    def test_origin_session_revocation_and_non_overwriting_move(self):
+        auth = self.auth()
+        key = auth.issue("learner")
+        with self.assertRaises(ValueError):
+            auth.issue("learner")
+        fields = {"login": "learner", "key": key, "move": "1"}
+        for origin in ("", "null", "https://other.test"):
+            self.assertEqual(self.request("/account", values=fields, origin=origin)[0], "403 Forbidden")
+        token = self.store.save_attempt(None, "design", ["Мои местные данные", "Уточнение", "Следующий шаг"])
+        guest = f"genos_local_profile={token}"
+        status, headers, _ = self.request("/account", values=fields, cookie=guest)
+        self.assertEqual(status, "303 See Other")
+        self.assertTrue(any(name == "Set-Cookie" and value.startswith("genos_local_profile=;")
+                            for name, value in headers))
+        self.assertEqual(self.store.attempts(token), ())
+        second_guest = self.store.save_attempt(None, "design", ["Не перезаписывать", "Уточнение", "Следующий шаг"])
+        self.assertEqual(self.request("/account", values=fields, cookie="genos_local_profile="+second_guest)[0],
+                         "409 Conflict")
+        self.assertTrue(self.store.attempts(second_guest))
+        current = self.sign_in("learner", key)
+        key_replaced = auth.issue("learner", replace=True)
+        self.assertIn("Войти в GEN-OS", self.request("/account", cookie=current)[2])
+        self.assertEqual(self.request("/account", values=fields)[0], "401 Unauthorized")
+        recovered = self.sign_in("learner", key_replaced)
+        self.assertIn("Мои местные данные", self.request("/practice", "case=design", cookie=recovered)[2])
+        auth.revoke("learner")
+        self.assertIn("Войти в GEN-OS", self.request("/account", cookie=recovered)[2])
+        self.assertEqual(self.request("/account", values={"login": "learner", "key": key_replaced})[0],
+                         "401 Unauthorized")
+
+    def test_disabled_by_default_and_https_cookie_namespace(self):
+        from genos_workspace.accounts import Accounts
+
+        self.assertEqual(ProgressTest.request(self, "/account")[0], "404 Not Found")
+        with self.assertRaises(ValueError):
+            Accounts(self.store, "http://genos.example")
+        auth = Accounts(self.store, "https://genos.example")
+        cookie = auth.cookie("test")
+        self.assertTrue(cookie.startswith("__Host-genos_session="))
+        for flag in ("HttpOnly", "Secure", "SameSite=Strict", "Path=/"):
+            self.assertIn(flag, cookie)

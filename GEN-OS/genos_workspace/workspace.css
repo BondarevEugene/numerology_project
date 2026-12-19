@@ -405,3 +405,10 @@ meter::-moz-meter-bar { background:var(--green); }
   .skill-route-options button{width:100%;text-align:left}
   .skill-route-compare-row{grid-template-columns:1fr}
 }
+
+.account-panel{max-width:580px;margin-inline:auto}
+.account-form{display:grid;gap:12px}
+.account-form label{display:grid;gap:4px}
+.account-form input:not([type=checkbox]){width:100%;min-width:0;font:inherit;padding:10px 12px;color:#f3eee5;background:#171417;border:1px solid #605058;border-radius:6px}
+.account-form label.account-move{display:flex;align-items:start;gap:8px}
+.account-nav{white-space:nowrap}
