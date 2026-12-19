@@ -183,8 +183,8 @@ ESCO использует официальные украинские или а�
 
 Источники: [LifeComp S2, Joint Research Centre, European Commission (2020)](https://publications.jrc.ec.europa.eu/repository/handle/JRC120911),
 [политика повторного использования](https://joint-research-centre.ec.europa.eu/scientific-activities/key-competences-lifelong-learning/lifecomp/lifecomp-policy-reproduction-and-reuse_en);
-[ESCO: document project progress](https://data.europa.eu/esco/skill/4d38b095-6730-4157-9807-8049dd7b43b8)
-и [administrative tasks in a medical environment](https://data.europa.eu/esco/skill/49ef9f4c-3577-4780-ba2f-d068d1cde7bb),
+[ESCO: document project progress](https://esco.ec.europa.eu/en/classification/skill?uri=http%3A%2F%2Fdata.europa.eu%2Fesco%2Fskill%2F4d38b095-6730-4157-9807-8049dd7b43b8)
+и [administrative tasks in a medical environment](https://esco.ec.europa.eu/en/classification/skill?uri=http%3A%2F%2Fdata.europa.eu%2Fesco%2Fskill%2F49ef9f4c-3577-4780-ba2f-d068d1cde7bb),
 сверенные в ESCO 1.2.1. Связи с заданиями, сценарии и перевод на русский подготовлены GEN-OS;
 не являются официальным соответствием источников, квалификационным стандартом или
 одобрением Еврокомиссии. Пунктир на общей карте показывает смысловую связь, а

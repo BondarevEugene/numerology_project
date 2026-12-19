@@ -11,7 +11,8 @@ LIFECOMP_URL = (
     "https://joint-research-centre.ec.europa.eu/scientific-activities/key-competences-lifelong-learning/"
     "lifecomp/lifecomp-conceptual-reference-model_en"
 )
-ESCO_SKILL_URL = "https://data.europa.eu/esco/skill/"
+ESCO_SKILL_URI = "http://data.europa.eu/esco/skill/"
+ESCO_SKILL_PAGE = "https://esco.ec.europa.eu/en/classification/skill"
 STEPS = ("draft", "update")
 
 
@@ -132,10 +133,11 @@ def overview(state, case_url):
                 f'<summary>{tr("Посмотреть итог")}</summary>'
                 f'<dl class="practice-record">{"".join(f"<dt>{tr(prompt)}</dt><dd>{escape(value)}</dd>" for prompt, value in zip(PROMPTS, result.answers, strict=True))}</dl></details>'
             )
+        skill_href = ESCO_SKILL_PAGE + "?" + urlencode({"uri": ESCO_SKILL_URI + track.esco_id})
         cards.append(
             f'<article class="transfer-track" data-transfer-track="{slug}"><h2>{tr(track.title)}</h2>'
             f'<p><span class="eyebrow">{tr("РЕЗУЛЬТАТ")}</span> <strong>{tr(track.artifact)}</strong></p>'
-            f'<p class="transfer-source"><a href="{ESCO_SKILL_URL}{track.esco_id}">{tr(track.skill)}</a>'
+            f'<p class="transfer-source"><a href="{escape(skill_href)}">{tr(track.skill)}</a>'
             ' <small>ESCO</small></p>'
             f'<ol class="transfer-steps">{"".join(steps)}</ol>{artifact}</article>'
         )
