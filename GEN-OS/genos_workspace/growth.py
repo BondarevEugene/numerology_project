@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 
+from . import vectors
 from .catalog import Profession
 from .i18n import tr
 from .learning import _url
@@ -163,7 +164,7 @@ def _saved_work(plan, records):
     return (f'<details class="growth-log"><summary>{tr("Результаты по другим навыкам")}</summary>'
             f'<ul>{"".join(rows)}</ul></details>')
 
-def render(plan, action, records=()):
+def render(plan, action, records=(), *, vector_mode="balance"):
     role = plan.profession.key
     assess = assessment_link(role, plan.sample)
     hero = (
@@ -191,6 +192,10 @@ def render(plan, action, records=()):
             f'<p>{tr("Это твоя самооценка, не подтверждение квалификации.")}</p>{saved_work}</section>'
         )
 
+    vector = vectors.build(plan.missing, plan.known, plan.mentions, plan.advertisements, plan.focus, METHODS, vector_mode)
+    graph = vectors.render(plan, vector, METHODS, action)
+    action = escape(action + ("&" if "?" in action else "?") + urlencode({"vector": vector.mode}))
+
     def options(selected):
         return "".join(
             f'<option value="{escape(skill.key)}"{" selected" if selected == skill.key else ""}>'
@@ -198,7 +203,11 @@ def render(plan, action, records=()):
         )
 
     selected = next((skill for skill in plan.missing if skill.key == plan.focus), None)
-    candidate = selected or plan.suggested or plan.missing[0]
+    first = tuple(skill for _, skill in vector.cycles[0].nodes()) if vector.cycles else ()
+    first_ids = {skill.key for skill in first}
+    ready = next((skill for skill in plan.missing if skill.key in first_ids and skill.key in METHODS), None)
+    plain = next((skill for skill in plan.missing if skill.key in first_ids), None)
+    candidate = selected or ready or plain or plan.suggested or plan.missing[0]
     evidence = (
         f'<p class="muted">{tr("Упоминаний в выборке:")} <strong>{plan.mentions.get(candidate.key, 0)} / '
         f'{plan.advertisements}</strong> · {escape(plan.sample[0])} ({escape(plan.sample[1])} → '
@@ -208,7 +217,7 @@ def render(plan, action, records=()):
     )
     why = (
         f'<p class="muted">{tr("Первый приоритетный навык, для которого уже есть готовая практика.")}</p>'
-        if not selected and candidate != plan.missing[0] else ""
+        if not selected and ready and candidate != plan.missing[0] else ""
     )
     focus = (
         f'<section class="panel growth-focus" id="growth-focus"><p class="eyebrow">'
@@ -227,7 +236,7 @@ def render(plan, action, records=()):
         + '</li>' for skill in plan.missing[:8]
     )
     return (
-        hero + summary + focus + f'<section class="panel"><h2>{tr("Что ещё развивать")}</h2>'
+        hero + summary + graph + focus + f'<section class="panel"><h2>{tr("Что ещё развивать")}</h2>'
         f'<p class="muted">{tr("Навыки упорядочены по упоминаниям в выбранной выборке, затем по справочнику.")}</p>'
         f'<ol class="growth-list">{rows}</ol><details><summary>{tr("Выбрать другой навык")}</summary>'
         f'<form class="growth-picker" method="post" action="{action}">'

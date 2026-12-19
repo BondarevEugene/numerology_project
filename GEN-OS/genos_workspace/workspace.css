@@ -202,6 +202,47 @@ meter::-moz-meter-bar { background:var(--green); }
 .learning-source .learning-meta { color:var(--muted); font-size:.8rem; }
 .learning-source a { display:inline-flex; align-items:center; gap:.55rem; min-height:44px; }
 
+/* Two independent branches connected by proposed cycles and shared work. */
+.vector-panel { margin-block:1.5rem; }
+.vector-choices { display:flex; flex-wrap:wrap; gap:.38rem; margin:.8rem 0; }
+.vector-choices a { display:flex; align-items:center; min-height:44px; padding:.3rem .64rem; border:1px solid #51454f;
+  color:var(--ink); border-radius:.35rem; text-decoration:none; font-size:.83rem; }
+.vector-choices a[aria-current] { border-color:#7fc58e; background:#16241a; color:#c3f1cd; }
+.vector-map { border:1px solid #3a343b; border-radius:.8rem; padding:clamp(.55rem,3vw,1.35rem);
+  background-color:#0b0b0d; background-image:radial-gradient(#71626944 1px,transparent 1px); background-size:17px 17px; }
+.vector-anchor,.vector-joint { text-align:center; margin-inline:auto; padding:.45rem .6rem; max-width:32rem; margin-block:0;
+  background:#141217; border:1px solid #50434e; border-radius:.45rem; overflow-wrap:anywhere; }
+.vector-anchor { display:grid; gap:.22rem; max-width:25rem; }
+.vector-anchor i { display:block; width:.55rem; height:.55rem; border:1px solid #8dcc9b; transform:rotate(45deg); margin:auto; }
+.vector-anchor small,.vector-joint p { color:var(--muted); font-size:.82rem; }
+.vector-goal { border-color:#886150; padding:.75rem; color:#ffe7c2; }
+.vector-goal small,.vector-goal strong { display:block; }
+.vector-goal strong { font-size:clamp(1.1rem,4vw,1.55rem); }
+.vector-wire { display:block; width:100%; height:34px; overflow:visible; fill:none; }
+.vector-wire path { stroke-width:1.65; }
+.vector-wire .wire-hard { stroke:#75d6a0; }
+.vector-wire .wire-soft { stroke:#e6b570; }
+.vector-split { position:relative; }
+.vector-cycle { position:absolute; inset-inline:30%; bottom:1px; text-align:center; color:var(--muted); font-size:.68rem;
+  margin:0; background:#0b0b0d; border-radius:.32rem; }
+.vector-lanes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(.45rem,2vw,.9rem); }
+.vector-node { min-width:0; margin:0; overflow-wrap:anywhere; background:#11151a; border:1px solid #477863; border-radius:.55rem; }
+.vector-node.soft { border-color:#8a6d4c; background:#191512; }
+.vector-node summary,.vector-joint summary { cursor:pointer; display:grid; gap:.28rem; padding:.65rem; min-height:48px; }
+.vector-node summary::after,.vector-joint summary::after { content:"+"; color:var(--muted); justify-self:end; }
+.vector-node[open] summary::after,.vector-joint[open] summary::after { content:"−"; }
+.vector-lane { color:#a6e5bd; font-size:.68rem; font-weight:750; letter-spacing:.055em; }
+.vector-node.soft .vector-lane { color:#f0c788; }
+.vector-node.hard summary strong { color:#c0f0d2; }
+.vector-node.soft summary strong { color:#f4dcb1; }
+.vector-node ul { margin:.25rem .55rem .45rem; padding-inline-start:1rem; font-size:.83rem; }
+.vector-node form,.vector-node .vector-pinned { margin:.45rem; font-size:.83rem; }
+.vector-node button { width:100%; padding:.35rem; overflow-wrap:anywhere; }
+.vector-joint { max-width:31rem; border-color:#604858; background:#1a131a; }
+.vector-joint .vector-lane { color:#edbed6; }
+.vector-spine { height:24px; border-inline-start:1px solid #8b776f; width:0; margin:auto; }
+@media(max-width:430px) { .vector-node summary strong { font-size:.94rem; } .vector-wire { height:29px; } }
+
 /* One focus, with a geometric index and a small accent for the active skill. */
 .growth-focus { border:1px solid #3d393e; border-inline-start:3px solid #79e59a; border-radius:.7rem;
   padding:clamp(1rem,4vw,1.45rem); background:#111113; overflow-wrap:anywhere; }

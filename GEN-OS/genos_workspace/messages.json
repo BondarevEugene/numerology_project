@@ -1,4 +1,128 @@
 {
+  "Баланс навыков": {
+    "uk": "Баланс навичок",
+    "en": "Balanced skills"
+  },
+  "Спрос в вакансиях": {
+    "uk": "Попит у вакансіях",
+    "en": "Vacancy demand"
+  },
+  "Больше практики": {
+    "uk": "Більше практики",
+    "en": "More practice"
+  },
+  "В каждом цикле берём по одному навыку каждого типа, когда оба есть. Учитываем спрос и доступность практики.": {
+    "uk": "У кожному циклі беремо по одній навичці кожного типу, якщо є обидва. Враховуємо попит і доступність практики.",
+    "en": "Each cycle uses one skill from each available branch. Demand and practice availability both matter."
+  },
+  "Среди вариантов в каждой ветке больший вес получают упоминания в этой выборке вакансий.": {
+    "uk": "У кожній гілці більшу вагу мають згадки в цій вибірці вакансій.",
+    "en": "Within each branch, mentions in this vacancy sample get more weight."
+  },
+  "Приоритет у навыков с готовыми упражнениями и у пар, которые можно тренировать вместе.": {
+    "uk": "Пріоритет мають навички з готовими вправами й пари, які можна тренувати разом.",
+    "en": "Skills with ready exercises and pairs that can be practised together get priority."
+  },
+  "Как выбрать вектор": {
+    "uk": "Як обрати вектор",
+    "en": "How to choose the development path"
+  },
+  "Вектор развития": {
+    "uk": "Вектор розвитку",
+    "en": "Development path"
+  },
+  "МАРШРУТ": {
+    "uk": "МАРШРУТ",
+    "en": "PATH"
+  },
+  "Для неотмеченных навыков пока нет надёжного разделения на hard и soft.": {
+    "uk": "Для непозначених навичок поки немає надійного поділу на hard і soft.",
+    "en": "The remaining skills do not yet have reliable hard or soft classifications."
+  },
+  "Связи показывают предложенный порядок и совместную практику, а не обязательные пререквизиты.": {
+    "uk": "Зв’язки показують запропонований порядок і спільну практику, а не обов’язкові передумови.",
+    "en": "Links show a proposed order and joint practice, not mandatory prerequisites."
+  },
+  "Без надёжной классификации:": {
+    "uk": "Без надійної класифікації:",
+    "en": "Without reliable classification:"
+  },
+  "Эти навыки остаются в общем списке под графом.": {
+    "uk": "Ці навички залишаються в загальному списку під графом.",
+    "en": "These skills remain in the full picker below the graph."
+  },
+  "Уже отмечено:": {
+    "uk": "Уже позначено:",
+    "en": "Already marked:"
+  },
+  "Первый цикл": {
+    "uk": "Перший цикл",
+    "en": "First cycle"
+  },
+  "Следующий цикл": {
+    "uk": "Наступний цикл",
+    "en": "Next cycle"
+  },
+  "Основной навык ESCO": {
+    "uk": "Основна навичка ESCO",
+    "en": "Essential skill in ESCO"
+  },
+  "Есть практика": {
+    "uk": "Є практика",
+    "en": "Practice available"
+  },
+  "Связан с целевой профессией в справочнике": {
+    "uk": "Пов’язано з цільовою професією в довіднику",
+    "en": "Linked to the target occupation in the reference catalogue"
+  },
+  "Выбрать фокус": {
+    "uk": "Обрати фокус",
+    "en": "Choose focus"
+  },
+  "Текущий фокус": {
+    "uk": "Поточний фокус",
+    "en": "Current focus"
+  },
+  "Совместная практика": {
+    "uk": "Спільна практика",
+    "en": "Joint practice"
+  },
+  "Сверь результат цикла": {
+    "uk": "Звір результат циклу",
+    "en": "Review the cycle"
+  },
+  "Навыки можно отрабатывать отдельно.": {
+    "uk": "Навички можна відпрацьовувати окремо.",
+    "en": "The skills can be practised separately."
+  },
+  "ЦЕЛЬ": {
+    "uk": "МЕТА",
+    "en": "GOAL"
+  },
+  "Уточни правило и проверь его кодом": {
+    "uk": "Уточни правило й перевір його кодом",
+    "en": "Clarify the rule and test it with code"
+  },
+  "В учебной ситуации коллега просит посчитать строки в файле. Перескажи запрос, уточни, считать ли пустые строки, затем напиши код и покажи две проверки.": {
+    "uk": "У навчальній ситуації колега просить порахувати рядки у файлі. Перекажи запит, уточни, чи рахувати порожні рядки, потім напиши код і покажи дві перевірки.",
+    "en": "In a practice scenario, a colleague asks you to count lines in a file. Paraphrase the request, clarify whether blanks count, then write the code and show two checks."
+  },
+  "Выясни условия и отрази их в SQL": {
+    "uk": "З’ясуй умови та відобрази їх у SQL",
+    "en": "Clarify the rules and express them in SQL"
+  },
+  "Разбери вымышленный запрос на отчёт: перескажи условия, уточни неоднозначный статус заказа и проверь фильтр SQL на маленькой учебной таблице.": {
+    "uk": "Розбери вигаданий запит на звіт: перекажи умови, уточни неоднозначний статус замовлення й перевір фільтр SQL на малій навчальній таблиці.",
+    "en": "Work through a fictional report request: restate the rules, clarify an ambiguous order status and test the SQL filter on a small practice table."
+  },
+  "Согласуй фильтр и собери таблицу": {
+    "uk": "Узгодь фільтр і збери таблицю",
+    "en": "Agree on the filter and prepare the spreadsheet"
+  },
+  "В вымышленной поставке уточни, что коллега называет просрочкой. Примени согласованный фильтр к учебной таблице и сверь итог вручную.": {
+    "uk": "У вигаданій поставці уточни, що колега вважає прострочкою. Застосуй узгоджений фільтр до навчальної таблиці та звір підсумок вручну.",
+    "en": "In a fictional deliveries scenario, clarify what your colleague considers overdue. Apply the agreed filter to a practice sheet and check the result by hand."
+  },
   "Мой план развития": {
     "uk": "Мій план розвитку",
     "en": "My development plan"
