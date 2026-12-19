@@ -344,3 +344,7 @@ meter::-moz-meter-bar { background:var(--green); }
 .chapter-milestone span { margin-inline-end: .45rem; }
 .chapter-results article { min-width: 0; overflow-wrap: anywhere; }
 .chapter-current { margin-top: 1.1rem; }
+.chapter-steps li:last-child::before { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: -1px; width: 1px; height: 1rem; background: #6a4b57; }
+@media (max-width: 600px) {
+  .chapter-results .personal-comparison { grid-template-columns: minmax(0,1fr); }
+}

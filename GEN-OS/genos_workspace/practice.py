@@ -90,6 +90,35 @@ def case_parts(case):
     )
 
 
+def skill_lens(parts=PARTS, extra=""):
+    """Show how one exercise joins three dimensions, without scoring the person."""
+    orbit = (
+        '<svg class="lens-orbit" viewBox="0 0 220 170" aria-hidden="true" focusable="false">'
+        '<circle class="lens-grid" cx="110" cy="88" r="69"/>'
+        '<circle class="lens-grid" cx="110" cy="88" r="43"/>'
+        '<path class="lens-grid" d="M110 13V160M32 88H188"/>'
+        '<path class="lens-triangle" d="M110 19 46 126h128Z"/>'
+        '<path class="lens-rays" d="M110 19v69L46 126m64-38 64 38"/>'
+        '<path class="lens-core" d="m110 78 10 10-10 10-10-10Z"/>'
+        '<circle class="lens-point" cx="110" cy="19" r="12"/>'
+        '<circle class="lens-point" cx="46" cy="126" r="12"/>'
+        '<circle class="lens-point" cx="174" cy="126" r="12"/>'
+        '<text x="110" y="19">1</text><text x="46" y="126">2</text>'
+        '<text x="174" y="126">3</text></svg>'
+    )
+    panels = "".join(
+        f'<li><span aria-hidden="true">{index:02d}</span><div><h3>{tr(label)}</h3>'
+        f'<p>{tr(prompt)}</p><small>{tr(criterion)}</small></div></li>'
+        for index, (_, label, prompt, criterion) in enumerate(parts, 1)
+    )
+    return (
+        '<details class="practice-lens">'
+        f'<summary>{tr("Увидеть связи")}</summary>'
+        f'<p class="muted">{tr("Одна ситуация тренирует три вещи сразу. Вот как их заметить в своём ответе.")}</p>'
+        f'<div class="lens-layout">{orbit}<ol>{panels}</ol></div>{extra}</details>'
+    )
+
+
 def case_url(key):
     return "/practice?" + urlencode({"case": key})
 
@@ -149,6 +178,7 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None):
         f'{result}<section class="practice-brief"><p class="eyebrow">{tr(case.label).upper()}</p>'
         f'<h2>{escape(tr(case.request))}</h2><p>{escape(tr(case.facts))}</p></section>'
         f'<p>{tr('Используй вымышленный пример, не добавляй имена, номера и данные клиентов.')}</p>'
+        f'{skill_lens(parts) if case.key in ROUTE_CASES else ""}'
         + (f'<details><summary>{tr("Посмотреть пример ответа")}</summary><ol>{samples}</ol></details>'
            if case.examples else '')
         + 

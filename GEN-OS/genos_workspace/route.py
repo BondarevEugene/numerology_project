@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 from .chapters import CHAPTERS, EXERCISES
 from .i18n import tr
-from .practice import CASES, PARTS, case_url
+from .practice import CASES, case_url, skill_lens
 from .progress import Attempt, Snapshot
 
 ROLE = "15-1232.00"
@@ -166,36 +166,11 @@ def route_diagram(state):
 
 
 def practice_lens(state):
-    """Show how one exercise joins three dimensions, without scoring the person."""
-    orbit = (
-        '<svg class="lens-orbit" viewBox="0 0 220 170" aria-hidden="true" focusable="false">'
-        '<circle class="lens-grid" cx="110" cy="88" r="69"/>'
-        '<circle class="lens-grid" cx="110" cy="88" r="43"/>'
-        '<path class="lens-grid" d="M110 13V160M32 88H188"/>'
-        '<path class="lens-triangle" d="M110 19 46 126h128Z"/>'
-        '<path class="lens-rays" d="M110 19v69L46 126m64-38 64 38"/>'
-        '<path class="lens-core" d="m110 78 10 10-10 10-10-10Z"/>'
-        '<circle class="lens-point" cx="110" cy="19" r="12"/>'
-        '<circle class="lens-point" cx="46" cy="126" r="12"/>'
-        '<circle class="lens-point" cx="174" cy="126" r="12"/>'
-        '<text x="110" y="19">1</text><text x="46" y="126">2</text>'
-        '<text x="174" y="126">3</text></svg>'
-    )
-    panels = "".join(
-        f'<li><span aria-hidden="true">{index:02d}</span><div><h3>{tr(label)}</h3>'
-        f'<p>{tr(prompt)}.</p><small>{tr(criterion)}</small></div></li>'
-        for index, (_, label, prompt, criterion) in enumerate(PARTS, 1)
-    )
     evidence = (
         f'<p class="muted"><a href="#route-compare">{tr("Посмотреть, как изменился мой вопрос")}</a></p>'
         if TRANSFER in state.evidence else ""
     )
-    return (
-        '<details class="practice-lens">'
-        f'<summary>{tr("Увидеть связи")}</summary>'
-        f'<p class="muted">{tr("Одна ситуация тренирует три вещи сразу. Вот как их заметить в своём ответе.")}</p>'
-        f'<div class="lens-layout">{orbit}<ol>{panels}</ol></div>{evidence}</details>'
-    )
+    return skill_lens(extra=evidence)
 
 
 def comparison(first, transfer):
@@ -228,7 +203,7 @@ def chapter_timeline(state):
     if active is None and not direction_done:
         active = "direction"
 
-    def stage(number, title, milestone, nodes, complete=None):
+    def stage(number, title, milestone, nodes):
         listed = []
         for i, (key, name, done, target) in enumerate(nodes, 1):
             status = "done" if done else "next" if key == active else "locked"
@@ -246,14 +221,15 @@ def chapter_timeline(state):
             else:
                 label = f'<span class="chapter-node-label">{label}</span>'
             listed.append(f'<li data-chapter-step="{key}" class="is-{status}">{label}</li>')
-        count = sum(node[2] for node in nodes)
-        reached = (count == len(nodes)) if complete is None else complete
+        tasks = [node for node in nodes if node[0] != "baseline"]
+        count = sum(node[2] for node in tasks)
+        reached = count == len(tasks)
         running = any(node[0] == active for node in nodes)
         status = "done" if reached else "next" if running else "locked"
         return (
             f'<details class="chapter is-{status}" {"open" if running else ""}>'
             f'<summary><span class="chapter-number">{number}</span><span>'
-            f'<strong>{tr(title)}</strong><small>{count}/{len(nodes)} · {tr(NODE_STATUS[status])}</small></span></summary>'
+            f'<strong>{tr(title)}</strong><small>{count}/{len(tasks)} · {tr(NODE_STATUS[status])}</small></span></summary>'
             f'<ol class="chapter-steps">{"".join(listed)}</ol>'
             f'<p class="chapter-milestone"><span aria-hidden="true">◇</span>'
             f'<strong>{tr("Веха:")}</strong> {tr(milestone)}</p></details>'
@@ -286,9 +262,9 @@ def chapter_results(state):
         '<section class="panel chapter-results" aria-labelledby="chapter-result-title">'
         f'<p class="eyebrow">{tr("ИТОГ МАРШРУТА")}</p>'
         f'<h2 id="chapter-result-title">{tr("От первого вопроса до итогового отчёта")}</h2>'
-        f'<div class="personal-comparison"><article><h3>{tr("Первый ответ")}</h3>'
+        f'<div class="personal-comparison"><article class="personal-compare-card"><h3>{tr("Первый ответ")}</h3>'
         f'<blockquote>{escape(first.answers[1])}</blockquote></article>'
-        f'<article><h3>{tr("Финальный результат")}</h3><blockquote>{escape(final.answers[0])}</blockquote>'
+        f'<article class="personal-compare-card"><h3>{tr("Финальный результат")}</h3><blockquote>{escape(final.answers[0])}</blockquote>'
         f'<a href="{_attempt_link(final)}">{tr("Открыть полный ответ")}</a></article></div></section>'
     )
 
