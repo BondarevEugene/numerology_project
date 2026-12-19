@@ -124,3 +124,33 @@ meter::-moz-meter-bar { background:var(--green); }
 #history-result { scroll-margin:1rem; }
 #history-result:focus-visible { outline:2px solid var(--yellow); outline-offset:2px; }
 .form-action { gap:.4rem; }
+
+/* Saved routes: a title, evidence, and one unambiguous action. */
+.route-card {
+  margin:1.2rem 0; padding:clamp(1rem,4vw,1.55rem);
+  border:1px solid #513440; border-top-color:#8b5267;
+  border-radius:.65rem; background:#121014; min-width:0;
+}
+.route-head {
+  display:grid; grid-template-columns:minmax(0,1fr) clamp(3rem,16vw,5.6rem);
+  align-items:center; column-gap:.75rem;
+}
+.route-head h2 { margin:.35rem 0 .7rem; font-size:clamp(1.5rem,5.8vw,2.3rem); }
+.route-head .eyebrow { margin:0; }
+.route-ornament { width:100%; stroke:#c2849c; stroke-width:1.1; }
+.route-jewel { fill:#e3c477; stroke:none; }
+.route-stats {
+  display:flex; flex-wrap:wrap; justify-content:space-between; gap:.35rem 1.3rem;
+  border-block:1px solid var(--line); padding:.65rem 0; font-size:.86rem; color:var(--muted);
+}
+.route-stats strong { color:var(--yellow); font-size:1.08rem; }
+.route-stats time { display:block; color:var(--ink); font-weight:650; }
+.route-timeline { margin:1rem 0; padding-inline-start:1.25rem; color:var(--muted); }
+.route-timeline li + li { margin-top:.25rem; }
+.route-cta {
+  min-height:44px; display:inline-flex; align-items:center; justify-content:space-between;
+  gap:1rem; padding:.6rem .9rem; background:#f0d496; color:#21190d; font-weight:750;
+  border-radius:.35rem; text-decoration:none;
+}
+.route-cta:hover { background:#ffe7b1; text-decoration:underline; }
+@media(max-width:28rem){.route-cta{display:flex;}}

@@ -67,8 +67,28 @@ def history_page(catalog, records):
             + (" · отправная точка" if i == 0 else "") + "</li>"
             for i, p in enumerate(points)
         )
-        sections.append(f'<section class="panel"><h2><a href="{href}">{escape(name)}</a></h2>'
-                        f'<ol>{rows}</ol></section>')
+        ornament = (
+            '<svg class="route-ornament" aria-hidden="true" focusable="false" '
+            'viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            '<path d="M6 48h84M48 6v84M18 18l60 60m0-60L18 78" opacity=".28"/>'
+            '<path d="M48 4 92 48 48 92 4 48Z M48 17 79 48 48 79 17 48Z"/>'
+            '<path d="M48 28 68 48 48 68 28 48Z" opacity=".65"/>'
+            '<path d="M48 42 54 48 48 54 42 48Z" class="route-jewel"/>'
+            '</svg>'
+        )
+        accessible_name = escape(f"Открыть маршрут: {name}")
+        sections.append(
+            '<article class="route-card">'
+            '<div class="route-head"><div><p class="eyebrow">СОХРАНЁННЫЙ МАРШРУТ</p>'
+            f'<h2>{escape(name)}</h2></div>{ornament}</div>'
+            '<div class="route-stats">'
+            f'<span>Срезов: <strong>{len(points)}</strong></span>'
+            f'<span>Последний срез <time datetime="{escape(points[-1].date)}">'
+            f'{escape(points[-1].date[:10])}</time></span></div>'
+            f'<ol class="route-timeline">{rows}</ol>'
+            f'<a class="route-cta" aria-label="{accessible_name}" href="{href}">'
+            'Открыть маршрут</a></article>'
+        )
     empty = '<p class="muted">Пока нет срезов. Выбери профессию и сохрани отправную точку.</p>'
     return page_shell(
         '<span class="eyebrow">МОЙ МАРШРУТ</span><h1>История</h1>'
