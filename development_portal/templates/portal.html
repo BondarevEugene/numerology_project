@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if view == "graph" %}Мой маршрут{% elif view == "register" %}Регистрация{% elif view == "login" %}Вход{% else %}Личный граф развития{% endif %} · Numerology</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
+</head>
+<body>
+  <header class="shell bar">
+    <a class="brand" href="{{ url_for('home') }}"><span class="sigil" aria-hidden="true">◇</span> NUMEROLOGY</a>
+    {% if g.user %}
+      <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet">Выйти</button></form>
+    {% else %}
+      <a class="quiet" href="{{ url_for('login') }}">Войти</a>
+    {% endif %}
+  </header>
+  <main class="shell">
+  {% if view == "home" %}
+    <section class="hero">
+      <div>
+        <p class="eyebrow">◇ &nbsp; ЛИЧНЫЙ ГРАФ РАЗВИТИЯ</p>
+        <h1>Выбери, <em>куда расти.</em></h1>
+        <p class="lead">Портрет по дате даёт повод задуматься. Здесь ты выбираешь важное для себя и превращаешь его в первый шаг на неделю.</p>
+        <a class="primary" href="{{ url_for('graph' if g.user else 'register') }}">Построить мой маршрут <span aria-hidden="true">↗</span></a>
+        <p class="fine">Закрытый пилот · Не нужен номер телефона или дата рождения</p>
+      </div>
+      <div class="orbit" aria-hidden="true"><span>ТЫ</span><i>◉</i><i>◇</i><i>✦</i><i>↗</i></div>
+    </section>
+    <section aria-label="Как это работает" class="road">
+      <article><span>01</span><h2>Выбери цель</h2><p>От общения и профессии до здоровья, хобби и денег.</p></article>
+      <article><span>02</span><h2>Сделай шаг</h2><p>Один посильный шаг вместо большого плана без начала.</p></article>
+      <article><span>03</span><h2>Отметь результат</h2><p>Граф покажет, что уже сделано и что дальше.</p></article>
+    </section>
+  {% elif view in ("register", "login") %}
+    <section class="auth">
+      <a class="quiet" href="{{ url_for('home') }}">← На главную</a>
+      <p class="eyebrow">◇ &nbsp; ЛИЧНОЕ ПРОСТРАНСТВО</p>
+      <h1>{{ 'Начни свой маршрут' if view == 'register' else 'Вернись к маршруту' }}</h1>
+      {% if view == "register" %}<p>Для пилота нужны только логин, пароль и выданный код. Дату рождения и данные Telegram не просим.</p>{% endif %}
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <form class="fields" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Логин<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" required></label>
+        <label>Пароль<input type="password" name="password" autocomplete="{{ 'new-password' if view == 'register' else 'current-password' }}" minlength="12" maxlength="128" required></label>
+        {% if view == "register" %}<label>Код пилота<input type="password" name="invite" autocomplete="off" minlength="16" maxlength="128" required></label>{% endif %}
+        <button class="primary">{{ 'Создать мой маршрут' if view == 'register' else 'Войти' }} <span aria-hidden="true">↗</span></button>
+      </form>
+    </section>
+  {% else %}
+    <section class="graph-title">
+      <p class="eyebrow">◇ &nbsp; ТВОЯ КАРТА</p>
+      <h1>Мой маршрут</h1>
+      <p class="lead">{{ 'Продолжай в своём темпе или начни другое направление.' if routes else 'Выбери, что важно сейчас. В каждом направлении один маршрут на первую неделю.' }}</p>
+    </section>
+    <section class="graph" aria-label="Семь направлений развития">
+      <div class="hub"><span aria-hidden="true">◇</span><strong>Моя точка старта</strong></div>
+      <div class="branches">
+      {% for slug, track in tracks.items() %}
+        {% set route = routes.get(slug) %}
+        <article class="branch{% if route %} active{% endif %}" id="{{ slug }}">
+          <div class="branch-title"><span aria-hidden="true" class="icon">{{ track.icon }}</span><h2>{{ track.title }}</h2></div>
+          <p>{{ track.intro }}</p>
+          {% if not route %}
+            <form action="{{ url_for('start_track', slug=slug) }}" method="post">
+              <input type="hidden" name="csrf" value="{{ csrf }}"><button class="action">Выбрать направление ↗</button>
+            </form>
+          {% else %}
+            <p class="progress">Первая неделя · {{ route.completed }} / {{ track.steps|length }} шагов</p>
+            <ol class="steps">
+            {% for label, detail in track.steps %}
+              <li class="{% if loop.index <= route.completed %}done{% elif loop.index == route.completed + 1 %}current{% else %}later{% endif %}">
+                <span class="dot" aria-hidden="true">{{ '✓' if loop.index <= route.completed else loop.index }}</span>
+                <div>
+                  <strong>{{ label }}</strong>
+                  {% if loop.index <= route.completed %}<small>Готово</small>{% elif loop.index == route.completed + 1 %}
+                    <p>{{ detail }}</p>
+                    <form action="{{ url_for('finish_step', slug=slug, step=loop.index) }}" method="post">
+                      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="action">Отметить выполненным ✓</button>
+                    </form>
+                  {% else %}<small>После предыдущего шага</small>{% endif %}
+                </div>
+              </li>
+            {% endfor %}
+            </ol>
+          {% endif %}
+        </article>
+      {% endfor %}
+      </div>
+    </section>
+    <p class="fine limits">Это образовательные шаги, не медицинские или финансовые рекомендации. Ответы и дневник о здоровье не собираются.</p>
+  {% endif %}
+  </main>
+  <footer class="shell foot"><span>◇ &nbsp; NUMEROLOGY</span><span>Личный граф · Закрытый пилот</span></footer>
+</body>
+</html>
