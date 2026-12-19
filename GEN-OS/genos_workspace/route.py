@@ -60,13 +60,13 @@ class RouteState:
         return bool(self.baseline and TRANSFER in self.evidence)
 
 
-def route_state(store, token):
+def route_state(store, token, *, attempts=None):
     snapshots = store.history(token, ROLE)
     baseline = snapshots[0] if snapshots else None
     if not baseline:
         return RouteState(None, {}, None)
     evidence = {}
-    for item in store.attempts(token):
+    for item in store.attempts(token) if attempts is None else attempts:
         if item.case not in PREREQUISITES or item.date < baseline.date:
             continue
         if meets_requirements(item.case, evidence):

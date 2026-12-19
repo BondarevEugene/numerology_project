@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 from wsgiref.simple_server import make_server
 
-from . import accounts
+from . import accounts, overview as progress_overview
 from .catalog import ARCHIVE, SOURCE
 from .i18n import current_locale, localize_request, relative_switch_links, source_text, tr, translate
 from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
@@ -22,7 +22,7 @@ STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
 def page_shell(content, *, history_enabled=False):
     history_link = (
         f'<nav class="portal-links" aria-label="{tr('Разделы кабинета')}"><a href="/practice">{tr('Практика')}</a>'
-        f'<a href="/history">{tr('История')}</a>'
+        f'<a href="/progress">{tr("Мой прогресс")}</a><a href="/history">{tr('История')}</a>'
         f'<a href="/route">{tr("Личный маршрут")}</a>'
         f'<a href="{TRANSFER_URL}">{tr("Навыки в разных профессиях")}</a></nav>' if history_enabled else ""
     )
@@ -559,6 +559,11 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None):
                     if profession := reference.esco_profession(role, current_locale()):
                         supplemental[role] = profession
             page = history_page({**catalog, **supplemental}, records, store.attempts(token))
+        elif path == "/progress" and store:
+            if method == "GET":
+                page = page_shell(progress_overview.render(store, token), history_enabled=True)
+            else:
+                status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
         elif path == "/route" and store:
             state = route_state(store, token)
             if method == "GET":
