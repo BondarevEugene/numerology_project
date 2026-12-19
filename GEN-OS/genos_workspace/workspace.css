@@ -191,6 +191,17 @@ meter::-moz-meter-bar { background:var(--green); }
 .practice-contexts [aria-current] a { border-bottom:2px solid var(--burgundy); color:var(--ink); }
 .practice-brief { border:1px solid #593647; padding:1rem; margin:1.1rem 0; background:#141015; }
 .practice-form { display:grid; gap:1rem; margin-top:1.2rem; }
+/* Editorial learning cards: geometry and colour separate external reading from practice. */
+.learning-panel { margin:1.4rem 0 1.8rem; padding:clamp(1rem,4vw,1.5rem); background:#131114;
+  border:1px solid #45353f; border-inline-start:3px solid #79e59a; border-radius:0 .75rem .75rem 0; }
+.learning-panel .eyebrow { color:#9be1ac; }
+.learning-panel h2 { font-size:clamp(1.35rem,4.8vw,2rem); }
+.learning-source { margin-top:1rem; padding-top:.8rem; border-top:1px solid #493645; overflow-wrap:anywhere; }
+.learning-source h3 { margin:.3rem 0; font-size:1.08rem; }
+.learning-source p { margin:.35rem 0; }
+.learning-source .learning-meta { color:var(--muted); font-size:.8rem; }
+.learning-source a { display:inline-flex; align-items:center; gap:.55rem; min-height:44px; }
+
 .practice-step { border-top:1px solid var(--line); padding-top:.7rem; }
 .practice-step textarea { display:block; width:100%; margin-top:.45rem; padding:.6rem; resize:vertical;
   color:var(--ink); background:#101013; border:1px solid #65505c; border-radius:.35rem; font:inherit; }
