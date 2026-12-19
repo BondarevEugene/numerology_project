@@ -55,6 +55,16 @@ class WorkspaceTest(unittest.TestCase):
         self.assertIn(f'value="{active.key}" checked', page)
         self.assertIn(f"Не отмечено: {len(self.catalog[SUPPORT].skills) - 1}", page)
 
+    def test_stage_changes_only_after_submit(self):
+        _, role = self.request(query=urlencode({"role": SUPPORT}))
+        self.assertIn('aria-current=step>02 Навыки', role)
+        self.assertNotIn('id="result"', role)
+        _, comparison = self.request(method="POST", body=urlencode({"role": SUPPORT}))
+        self.assertIn('aria-current=step>03 Сверка', comparison)
+        self.assertIn('id="result"', comparison)
+        self.assertIn('@media (prefers-reduced-motion:no-preference)', comparison)
+        self.assertNotIn('.gif', comparison)
+
     def test_role_lookup_has_a_not_found_result(self):
         self.assertEqual(self.request(query="role=unknown")[0], "404 Not Found")
 

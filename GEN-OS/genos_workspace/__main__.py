@@ -2,70 +2,106 @@
 
 from argparse import ArgumentParser
 from html import escape
+from pathlib import Path
 from urllib.parse import parse_qs
 from wsgiref.simple_server import make_server
 
 from .catalog import ARCHIVE, SOURCE, load_catalog
 
-STYLE = """
-:root{color-scheme:dark;font:16px/1.55 system-ui;background:#0c1422;color:#edf4fa}
-*{box-sizing:border-box}main{max-width:760px;margin:auto;padding:2rem 1rem}
-small{color:#9bcabd}h1,h2{line-height:1.15}section{background:#152336;padding:1rem;
-border:1px solid #344962;border-radius:16px;margin:1rem 0}label{display:block}
-input,select,button{font:inherit}select{width:100%;padding:.6rem;margin:.35rem 0}
-button{display:block;padding:.65rem 1rem;margin-top:.75rem;border:0;border-radius:8px;
-background:#a9ead8;color:#102528;font-weight:bold;cursor:pointer}
-fieldset{border:0;padding:0}.skill{display:flex;gap:.6rem;align-items:center;min-height:44px;
-border-bottom:1px solid #344962}ul{padding-inline-start:1.35rem}a{color:#a9ead8}
-"""
+STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
+MARK = (
+    '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">'
+    '<path d="M3 17 9 10l4 3 8-8" stroke="currentColor" stroke-width="2" '
+    'stroke-linecap="round" stroke-linejoin="round"/></svg>'
+)
 
 
-def render(catalog, role="", selected=()):
+def render(catalog, role="", selected=(), compared=False):
     profession = catalog.get(role)
+    stage = 2 if profession and compared else 1 if profession else 0
+    steps = "".join(
+        f'<li{" aria-current=step" if index == stage else ""}>{index + 1:02d} {name}</li>'
+        for index, name in enumerate(("Цель", "Навыки", "Сверка"))
+    )
     opts = "".join(
         f'<option value="{escape(p.key)}"{" selected" if p.key == role else ""}>'
         f'{escape(p.title)}</option>'
         for p in sorted(catalog.values(), key=lambda item: (item.title.casefold(), item.key))
     )
-    result = ""
+    chooser_button = ('<button class="secondary">Открыть навыки</button>' if profession
+                      else '<button>Открыть навыки</button>')
+    workspace = ""
     if profession:
         skills = profession.skills
         known = set(selected).intersection(skill.key for skill in skills)
         unknown = [skill for skill in skills if skill.key not in known]
-        checks = "".join(
-            '<label class="skill">'
-            f'<input type="checkbox" name="skill" value="{escape(skill.key)}"'
-            f'{" checked" if skill.key in known else ""}>{escape(skill.name)}'
-            f'{" · инструмент" if skill.kind == "tool" else ""}</label>'
-            for skill in skills
-        )
-        gap = "".join(f"<li>{escape(skill.name)}</li>" for skill in unknown[:10])
-        if unknown:
-            summary = f"<p>Не отмечено: {len(unknown)}. Первые 10 по типу и названию.</p><ul>{gap}</ul>"
-        elif skills:
-            summary = "<p>Все показанные навыки и инструменты отмечены.</p>"
+
+        def check(skill):
+            return (
+                '<label class="skill">'
+                f'<input type="checkbox" name="skill" value="{escape(skill.key)}"'
+                f'{" checked" if skill.key in known else ""}>{escape(skill.name)}</label>'
+            )
+
+        skills_markup = "".join(check(skill) for skill in skills if skill.kind != "tool")
+        tools_markup = "".join(check(skill) for skill in skills if skill.kind == "tool")
+        if tools_markup:
+            tools_markup = (
+                f'<details{" open" if any(s.key in known and s.kind == "tool" for s in skills) else ""}>'
+                f'<summary>Инструменты</summary>{tools_markup}</details>'
+            )
+        after = ""
+        if compared:
+            names = "".join(f"<li>{escape(skill.name)}</li>" for skill in unknown[:10])
+            if unknown:
+                content = (
+                    f'<p class="metric">{len(known)} <span>уже отмечено</span></p>'
+                    f'<p class="muted">Не отмечено: {len(unknown)} навыков и инструментов.</p>'
+                    f'<p class="muted">Список в порядке каталога (до 10).</p><ul>{names}</ul>'
+                )
+            elif skills:
+                content = "<p>Все показанные навыки и инструменты отмечены.</p>"
+            else:
+                content = "<p>Для этой профессии в выбранных таблицах нет связей.</p>"
+            after = (
+                '<section id="result" class="panel result is-current" tabindex="-1">'
+                '<span class="eyebrow">03 / Сверка с каталогом</span><h2>Чего не хватает</h2>'
+                f'{content}<p class="muted">Это самооценка, не оценка пригодности. '
+                'Курсы и сохранение прогресса пока не подключены.</p></section>'
+            )
         else:
-            summary = "<p>Для этой профессии в выбранных таблицах нет связей.</p>"
-        result = (
-            f'<section><h2>{escape(profession.title)}</h2><p>{escape(profession.description)}</p>'
-            f'<form method="post"><input type="hidden" name="role" value="{escape(role)}">'
-            f'<fieldset><legend>Что я уже умею</legend>{checks}</fieldset>'
-            '<button>Показать, чего не хватает</button></form></section>'
-            f'<section><h2>Следующие навыки</h2>{summary}'
-            '<p>Это сравнение с каталогом, а не оценка пригодности. Курсы ещё не подключены.</p>'
-            '</section>'
+            after = (
+                '<section class="panel result"><span class="eyebrow">03 / Следующий шаг</span>'
+                '<h2>Сверь навыки с целью</h2><p class="muted">Отметь, что уже умеешь. '
+                'После сверки здесь появятся навыки и инструменты, которых ещё нет в твоём списке.</p>'
+                '</section>'
+            )
+
+        inventory = (
+            '<section class="panel"><span class="eyebrow">02 / Отправная точка</span>'
+            f'<h2>{escape(profession.title)}</h2><details class="role-description">'
+            f'<summary>О профессии</summary><p class="muted">{escape(profession.description)}</p></details>'
+            f'<form method="post" action="/#result"><input type="hidden" name="role" value="{escape(role)}">'
+            f'<fieldset><legend>Что я уже умею</legend>{skills_markup}{tools_markup}</fieldset>'
+            '<div class="form-action"><button>Показать, чего не хватает</button></div></form></section>'
         )
+        workspace = f'<div class="stack">{inventory}{after}</div>'
+
     return (
-        '<!doctype html><html lang="ru"><meta charset="utf-8">'
+        '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f'<title>GEN-OS · Кабинет развития</title><style>{STYLE}</style>'
-        '<main><small>GEN-OS · Операционная система развития</small><h1>Мой маршрут</h1>'
-        '<p>Выбери профессию и сравни её навыки со своими.</p><section>'
-        '<form method="get"><label for="role">Целевая профессия</label>'
+        f'<title>GEN-OS · Кабинет развития</title><style>{STYLE}</style></head><body>'
+        f'<main><header class="brand"><span>{MARK}</span><div><strong>GEN-OS</strong>'
+        '<small>ЛИЧНЫЙ ГРАФ РАЗВИТИЯ</small></div><span class="badge">Локальный прототип</span></header>'
+        f'<ol class="stages" aria-label="Этапы сверки">{steps}</ol>'
+        '<div class="eyebrow">ПРОФЕССИОНАЛЬНЫЕ НАВЫКИ</div><h1>Мой маршрут</h1>'
+        '<p class="muted">Выбери профессию и сравни её навыки со своими.</p>'
+        '<section class="panel chooser"><form method="get">'
+        '<label for="role" class="eyebrow">01 / Целевая профессия</label><div class="selector">'
         f'<select name="role" id="role" required><option value="">Выбрать…</option>{opts}</select>'
-        '<button>Открыть навыки</button></form></section>'
-        f'{result}<footer>Источник: <a href="https://www.onetcenter.org/database.html">'
-        f'{SOURCE}</a>. Данные источника на английском. Выбор не сохраняется.</footer></main></html>'
+        f'{chooser_button}</div></form></section>'
+        f'{workspace}<footer>Источник: <a href="https://www.onetcenter.org/database.html">'
+        f'{SOURCE}</a>. Данные источника на английском. Выбор не сохраняется.</footer></main></body></html>'
     )
 
 
@@ -92,7 +128,7 @@ def create_app(catalog):
                     status, page = "404 Not Found", "Профессия не найдена."
                 else:
                     selected = fields.get("skill", ()) if method == "POST" else ()
-                    page = render(catalog, role, selected)
+                    page = render(catalog, role, selected, compared=method == "POST")
             except (UnicodeError, ValueError):
                 status, page = "400 Bad Request", "Некорректные параметры."
         body = page.encode("utf-8")

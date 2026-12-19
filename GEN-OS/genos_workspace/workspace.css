@@ -1,0 +1,74 @@
+:root {
+  color-scheme: dark;
+  --ink:#f8f5f2; --muted:#c0bbbf; --page:#060607; --panel:#111113;
+  --line:#373237; --burgundy:#401d2c; --yellow:#ffdc39; --orange:#ff8935;
+  --green:#5be587; --red:#ff656a;
+  font: 16px/1.55 system-ui, sans-serif;
+  color:var(--ink); background:var(--page);
+}
+* { box-sizing:border-box; }
+body { margin:0; }
+main { max-width:61rem; margin:auto; padding:clamp(1rem, 4vw, 2.5rem); }
+.brand { display:flex; align-items:center; gap:.8rem; padding-bottom:1.1rem;
+  border-bottom:1px solid #53303e; margin-bottom:1.25rem; }
+.brand svg { flex:none; width:2.5rem; height:2.5rem; background:var(--burgundy);
+  border-radius:.65rem; color:var(--ink); padding:.46rem; }
+.brand strong,.brand small { display:block; }
+.brand small { color:var(--muted); font-size:.7rem; letter-spacing:.08em; }
+.badge { margin-inline-start:auto; border:1px solid var(--line); border-radius:3rem;
+  padding:.25rem .55rem; color:var(--muted); font-size:.7rem; white-space:nowrap; }
+.stages { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:.35rem;
+  list-style:none; padding:0; margin:0 0 1.6rem; }
+.stages li { border:1px solid var(--line); border-radius:.5rem; padding:.42rem .5rem;
+  color:var(--muted); font-size:clamp(.7rem, 2.7vw, .86rem); overflow-wrap:anywhere; }
+.stages [aria-current="step"] { background:var(--burgundy); color:var(--ink); font-weight:700; }
+.eyebrow { color:var(--yellow); font-size:.72rem; letter-spacing:.09em; font-weight:750; }
+h1,h2 { margin:.2rem 0 .6rem; line-height:1.11; letter-spacing:-.032em; overflow-wrap:anywhere; }
+h1 { font-size:clamp(2rem, 7.8vw, 4.1rem); }
+h2 { font-size:clamp(1.45rem, 4vw, 2.2rem); }
+p { margin:.55rem 0; }
+.muted,footer { color:var(--muted); }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:1rem;
+  padding:clamp(.9rem, 4vw, 1.4rem); margin:1rem 0; min-width:0; }
+.chooser { background:#181116; border-color:#573443; }
+.selector { display:grid; gap:.6rem; }
+select,button { font:inherit; min-height:46px; }
+select { width:100%; max-width:100%; min-width:0; color:var(--ink); border:1px solid #65505c;
+  background:#100e11; border-radius:.6rem; padding:.45rem .65rem; }
+button { min-width:0; border:0; border-radius:.7rem; background:var(--orange);
+  color:#190d07; font-weight:750; padding:.65rem 1rem; cursor:pointer; }
+button:hover { background:#ff9e59; }
+button.secondary { background:transparent; border:1px solid #765269; color:var(--ink); }
+button.secondary:hover { background:var(--burgundy); }
+:focus-visible { outline:3px solid var(--yellow); outline-offset:3px; }
+.stack { display:grid; align-items:start; gap:0 1rem; }
+fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
+legend { font-weight:720; margin:0 0 .4rem; }
+.skill { display:flex; align-items:center; gap:.7rem; min-height:46px; padding:.45rem .35rem;
+  border-bottom:1px solid var(--line); overflow-wrap:anywhere; cursor:pointer; }
+.skill input { inline-size:1.15rem; block-size:1.15rem; flex:none; accent-color:var(--orange); }
+.skill:has(input:checked) { background:#251710; }
+details { margin:.85rem 0; }
+summary { cursor:pointer; padding:.4rem 0; color:var(--yellow); }
+.role-description summary { color:var(--muted); font-size:.9rem; }
+.form-action { position:sticky; bottom:0; display:grid; padding:.65rem 0 .1rem;
+  background:var(--panel); border-top:1px solid var(--line); }
+.result { scroll-margin-top:1rem; }
+.result:focus-visible { outline:2px solid var(--yellow); outline-offset:2px; }
+.result.is-current { border-color:#376047; background:#101712; }
+.metric { color:var(--green); font-weight:800; font-size:clamp(2rem, 6vw, 3.15rem); line-height:1.15; }
+.metric span { color:var(--muted); font-size:.92rem; font-weight:650; }
+ul { margin:.75rem 0; padding-inline-start:1.25rem; overflow-wrap:anywhere; }
+footer { font-size:.83rem; margin:1.4rem 0 .35rem; }
+a { color:var(--yellow); text-underline-offset:.2em; }
+.error { color:var(--red); }
+@media (min-width:46rem) {
+  .selector { grid-template-columns:minmax(0,1fr) auto; }
+  .stack { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  button,.skill { transition:background-color 140ms ease-out; }
+  .result.is-current { animation:show-result 180ms ease-out both; }
+  @keyframes show-result { from { opacity:.72; transform:translateY(4px); }
+    to { opacity:1; transform:translateY(0); } }
+}
