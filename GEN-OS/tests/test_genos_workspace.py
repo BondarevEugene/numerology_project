@@ -1,4 +1,5 @@
 import io
+from pathlib import Path
 import unittest
 from urllib.parse import urlencode
 from wsgiref.util import setup_testing_defaults
@@ -72,6 +73,82 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(status, "404 Not Found")
         self.assertIn("Вернуться к маршруту", page)
         self.assertIn("GEN–OS", page)
+
+class ProgressTest(unittest.TestCase):
+    def setUp(self):
+        from tempfile import TemporaryDirectory
+
+        from genos_workspace.progress import ProgressStore
+
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "progress.db"
+        self.store = ProgressStore(self.path)
+        self.catalog = load_catalog()
+        self.app = create_app(self.catalog, self.store)
+
+    def request(self, path="/", query="", values=None, cookie=""):
+        env = {}
+        setup_testing_defaults(env)
+        raw = urlencode(values or {}, doseq=True).encode()
+        env.update(PATH_INFO=path, QUERY_STRING=query, HTTP_COOKIE=cookie,
+                   REQUEST_METHOD="POST" if values is not None else "GET",
+                   CONTENT_LENGTH=str(len(raw)))
+        env["wsgi.input"] = io.BytesIO(raw)
+        response = []
+        output = self.app(env, lambda status, headers: response.append((status, dict(headers))))
+        status, headers = response[0]
+        return status, headers, b"".join(output).decode()
+
+    def save(self, picks, cookie="", role=SUPPORT):
+        return self.request(values={"intent": "save", "role": role, "skill": picks}, cookie=cookie)
+
+    def test_preserves_baseline_and_survives_reopening(self):
+        from genos_workspace.progress import ProgressStore
+
+        status, headers, _ = self.save([])
+        self.assertEqual(status, "303 See Other")
+        self.assertIn("#history-result", headers["Location"])
+        self.assertIn("HttpOnly", headers["Set-Cookie"])
+        cookie = headers["Set-Cookie"].split(";")[0]
+        first = next(s for s in self.catalog[SUPPORT].skills if s.name == "Active Listening")
+        self.save([first.key, "not-in-catalog"], cookie)
+        self.save([first.key], cookie)
+        self.app = create_app(self.catalog, ProgressStore(self.path))
+        _, _, page = self.request(query=urlencode({"role": SUPPORT}), cookie=cookie)
+        self.assertIn("Было → стало", page)
+        self.assertIn("<strong>0</strong> на старте → <strong>1</strong> сейчас", page)
+        self.assertIn("Срезов: 2", page)
+        _, _, journal = self.request("/history", cookie=cookie)
+        self.assertIn('class="route-origin"', journal)
+        self.assertIn('class="route-current"', journal)
+        self.assertIn('y1="58" x2="92" y2="23"', journal)
+        self.assertIn("ТЕКУЩИЙ СРЕЗ", journal)
+        self.assertIn("Добавил отметки", page)
+        self.assertNotIn("not-in-catalog", page)
+        self.save([], cookie)
+        _, _, page = self.request(query=urlencode({"role": SUPPORT}), cookie=cookie)
+        self.assertIn("<strong>0</strong> на старте → <strong>0</strong> сейчас", page)
+        self.assertIn("Срезов: 3", page)
+        _, _, journal = self.request("/history", cookie=cookie)
+        self.assertIn('y1="58" x2="92" y2="58"', journal)
+
+    def test_history_belongs_to_browser_and_role(self):
+        _, headers, _ = self.save([])
+        cookie = headers["Set-Cookie"].split(";")[0]
+        _, _, stranger = self.request("/history")
+        self.assertIn("Пока нет срезов", stranger)
+        self.save([], cookie, PROGRAMMERS)
+        _, _, history = self.request("/history", cookie=cookie)
+        self.assertIn("<h2>Computer User Support Specialists</h2>", history)
+        self.assertIn('aria-label="Открыть маршрут: Computer User Support Specialists"', history)
+        self.assertIn('class="route-current is-single"', history)
+        self.assertNotIn('stroke-dasharray', history)
+        self.assertIn('/?role=15-1232.00', history)
+        self.assertIn("Computer Programmers", history)
+        self.assertEqual(history.count("отправная точка"), 2)
+        _, _, page = self.request(query=urlencode({"role": SUPPORT}), cookie=cookie)
+        self.assertIn("Срезов: 1", page)
 
 
 if __name__ == "__main__":
