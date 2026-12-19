@@ -1,0 +1,63 @@
+import io
+import unittest
+from urllib.parse import urlencode
+from wsgiref.util import setup_testing_defaults
+
+from genos_workspace.__main__ import create_app
+from genos_workspace.catalog import ARCHIVE, load_catalog
+
+SUPPORT = "15-1232.00"
+PROGRAMMERS = "15-1251.00"
+
+
+class WorkspaceTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = load_catalog(ARCHIVE)
+        cls.app = staticmethod(create_app(cls.catalog))
+
+    def request(self, *, query="", method="GET", body="", path="/"):
+        env = {}
+        setup_testing_defaults(env)
+        raw = body.encode()
+        env.update(PATH_INFO=path, QUERY_STRING=query, REQUEST_METHOD=method,
+                   CONTENT_LENGTH=str(len(raw)))
+        env["wsgi.input"] = io.BytesIO(raw)
+        reply = []
+        output = self.app(env, lambda status, headers: reply.append(status))
+        return reply[0], b"".join(output).decode()
+
+    def test_real_occupations_and_links(self):
+        support = self.catalog[SUPPORT]
+        programmer = self.catalog[PROGRAMMERS]
+        self.assertEqual(support.title, "Computer User Support Specialists")
+        self.assertIn("Active Listening", {s.name for s in support.skills})
+        self.assertIn("Programming", {s.name for s in programmer.skills})
+        self.assertTrue(any(s.kind == "tool" for s in programmer.skills))
+
+    def test_same_archive_has_same_snapshot_without_duplicate_links(self):
+        self.assertEqual(self.catalog, load_catalog(ARCHIVE))
+        for occupation in self.catalog.values():
+            keys = [s.key for s in occupation.skills]
+            self.assertEqual(len(keys), len(set(keys)))
+
+    def test_user_can_open_a_role_and_mark_a_skill(self):
+        status, home = self.request()
+        self.assertEqual(status, "200 OK")
+        self.assertIn("Открыть навыки", home)
+        status, role = self.request(query=urlencode({"role": SUPPORT}))
+        self.assertEqual(status, "200 OK")
+        self.assertIn("Active Listening", role)
+        active = next(s for s in self.catalog[SUPPORT].skills if s.name == "Active Listening")
+        status, page = self.request(method="POST", body=urlencode({"role": SUPPORT,
+                                                                  "skill": active.key}))
+        self.assertEqual(status, "200 OK")
+        self.assertIn(f'value="{active.key}" checked', page)
+        self.assertIn(f"Не отмечено: {len(self.catalog[SUPPORT].skills) - 1}", page)
+
+    def test_role_lookup_has_a_not_found_result(self):
+        self.assertEqual(self.request(query="role=unknown")[0], "404 Not Found")
+
+
+if __name__ == "__main__":
+    unittest.main()
