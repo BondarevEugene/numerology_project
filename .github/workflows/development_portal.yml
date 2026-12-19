@@ -1,0 +1,21 @@
+name: Numerology Development Portal
+on:
+  pull_request:
+    paths:
+      - "development_portal/**"
+      - ".github/workflows/development_portal.yml"
+jobs:
+  portal-journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: development_portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m ruff check .
+      - run: python -m pytest -q
