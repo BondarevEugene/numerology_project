@@ -54,9 +54,9 @@ NAV_LOOKUP = {
     for action, label in zip(NAV_ACTIONS, labels, strict=True)
 }
 NAV_HINT = {
-    "uk": "Кнопки меню тепер під полем вводу.",
-    "ru": "Кнопки меню теперь под полем ввода.",
-    "en": "The menu buttons are now below the message field.",
+    "uk": "⌂ Додому можна повернутися з будь-якого кроку.",
+    "ru": "⌂ В главное меню можно вернуться с любого шага.",
+    "en": "⌂ You can return to the main menu from any step.",
 }
 PDF_HINT = {
     "uk": "Спочатку створи портрет або відкрий приклад.",
@@ -128,9 +128,8 @@ def menu_keys(lang):
 
 
 def bottom_keys(lang: str) -> ReplyKeyboardMarkup:
-    keys = [KeyboardButton(text=label) for label in NAV_LABELS[lang]]
     return ReplyKeyboardMarkup(
-        keyboard=[keys[:2], keys[2:4], keys[4:6], keys[6:]],
+        keyboard=[[KeyboardButton(text=NAV_LABELS[lang][1])]],
         resize_keyboard=True,
         is_persistent=True,
     )
@@ -171,14 +170,13 @@ def pair_keys(visit: Visit, url: str | None, *, result=False) -> InlineKeyboardM
     ])
 
 
-def topic_keys(visit: Visit, url: str | None) -> InlineKeyboardMarkup:
+def topic_keys(visit: Visit) -> InlineKeyboardMarkup:
     marker = f"num:{visit.nonce}:"
     keys = ("temperament", "planning", "relationships", "expression", "priorities")
     return _keyboard([
         *[[_button(f"{icon} {ui(visit.lang, key)}", marker + f"topic{i}")]
           for i, (icon, key) in enumerate(zip(TOPIC_ICONS, keys, strict=True))],
         [_button(ui(visit.lang, "back"), marker + "brief")],
-        *portal_row(visit.lang, url),
     ])
 
 
@@ -356,10 +354,10 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         elif action == "topics":
             local = COPY[visit.lang]
             await message.edit_text(f"◉ {local['topics']}\n\n{local['prompt']}",
-                                    reply_markup=topic_keys(visit, url))
+                                    reply_markup=topic_keys(visit))
         elif action in {"topic0", "topic1", "topic2", "topic3", "topic4"}:
             await message.edit_text(topic_card(visit.profile, visit.lang, int(action[-1])),
-                                    reply_markup=topic_keys(visit, url))
+                                    reply_markup=topic_keys(visit))
         elif action == "observe":
             await _question(message, visit, url)
         elif action == "answer" and len(parts) == 5:

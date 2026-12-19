@@ -75,7 +75,7 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             assert "Створити портрет" in str(session.calls[-2].reply_markup)
             keyboard = session.calls[-1].reply_markup
             assert isinstance(keyboard, ReplyKeyboardMarkup) and keyboard.is_persistent
-            assert [button.text for row in keyboard.keyboard for button in row] == list(NAV_LABELS["uk"])
+            assert [button.text for row in keyboard.keyboard for button in row] == [NAV_LABELS["uk"][1]]
             await incoming("↓ PDF")
             assert "Спочатку" in session.calls[-1].text
             await incoming("⌂ Головне меню")
@@ -160,7 +160,7 @@ def test_bottom_keyboards_cover_every_language():
     for lang, labels in NAV_LABELS.items():
         markup = bottom_keys(lang)
         assert markup.resize_keyboard and markup.is_persistent
-        assert tuple(button.text for row in markup.keyboard for button in row) == labels
+        assert tuple(button.text for row in markup.keyboard for button in row) == (labels[1],)
 
 
 
