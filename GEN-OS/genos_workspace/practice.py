@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from html import escape
 from urllib.parse import urlencode
 
+from .chapters import EXERCISES
 from .i18n import tr
 
 
@@ -57,6 +58,11 @@ ROUTE_CASES = {
         (),
     ),
 }
+CHAPTER_PROMPTS = {row[0]: row[4:] for row in EXERCISES}
+ROUTE_CASES.update({
+    key: Case(key, "15-1232.00", title, request, facts, ())
+    for key, title, request, facts, *_ in EXERCISES
+})
 CASES.update(ROUTE_CASES)
 
 TITLE = "Преврати расплывчатый запрос в ясную задачу"
@@ -65,6 +71,23 @@ PARTS = (
     ("question", "Гибкий навык", "Задай один уточняющий вопрос", "Ответ на вопрос изменит мой следующий шаг."),
     ("reply", "Ценности", "Объясни человеку, что будет дальше", "Я не обвиняю человека и не обещаю того, чего не знаю."),
 )
+
+
+CHAPTER_CRITERIA = (
+    "Мой план опирается на известные факты.",
+    "Из моего сообщения понятно, что делать дальше.",
+    "Я не скрываю неопределённость и учитываю других людей.",
+)
+
+
+def case_parts(case):
+    if case.key not in CHAPTER_PROMPTS:
+        return PARTS
+    return tuple(
+        (key, label, prompt, criterion)
+        for (key, label, *_), prompt, criterion in
+        zip(PARTS, CHAPTER_PROMPTS[case.key], CHAPTER_CRITERIA, strict=True)
+    )
 
 
 def case_url(key):
@@ -80,7 +103,9 @@ def parse_attempt(fields):
     return answers, ""
 
 
-def exercise_page(case, answers=(), error="", latest=None):
+def exercise_page(case, answers=(), error="", latest=None, route_outcome=None):
+    parts = case_parts(case)
+    title = case.label if case.key in CHAPTER_PROMPTS else TITLE
     nav = "".join(
         f'<li{" aria-current=page" if key == case.key else ""}>'
         f'<a href="{case_url(key)}">{tr(item.label)}</a></li>'
@@ -90,19 +115,21 @@ def exercise_page(case, answers=(), error="", latest=None):
     if latest:
         saved = "".join(
             f'<dt>{tr(prompt)}</dt><dd>{escape(answer)}</dd>'
-            for (_, _, prompt, _), answer in zip(PARTS, latest.answers, strict=True)
+            for (_, _, prompt, _), answer in zip(parts, latest.answers, strict=True)
         )
         result = (
             '<section id="practice-result" tabindex="-1" class="panel" aria-labelledby="practice-saved">'
             f'<p class="eyebrow">{tr('РЕЗУЛЬТАТ ПРАКТИКИ')}</p><h2 id="practice-saved">{tr('Попытка сохранена')}</h2>'
             f'<dl class="practice-record">{saved}</dl>'
             f'<p class="muted">{tr('Это запись практики и твоя самопроверка, не оценка уровня навыка.')}</p>'
-            f'<a href="/history">{tr('Открыть журнал')}</a>'
+            + (f'<p class="chapter-milestone"><span aria-hidden="true">◇</span>{tr(route_outcome)}</p>'
+               if route_outcome else "")
+            + f'<a href="/history">{tr('Открыть журнал')}</a>'
             + (f' <a class="route-cta" href="/route">{tr("Вернуться к личному маршруту")}</a>'
                if case.role == "15-1232.00" else "") + '</section>'
         )
     body = []
-    for i, (key, line, prompt, criterion) in enumerate(PARTS):
+    for i, (key, line, prompt, criterion) in enumerate(parts):
         value = answers[i] if i < len(answers) else ""
         body.append(
             '<section class="practice-step">'
@@ -112,13 +139,13 @@ def exercise_page(case, answers=(), error="", latest=None):
         )
     checkboxes = "".join(
         f'<label class="skill"><input type="checkbox" name="check" value="{key}" required>{tr(criterion)}</label>'
-        for key, _, _, criterion in PARTS
+        for key, _, _, criterion in parts
     )
     samples = "".join(f"<li>{escape(tr(sample))}</li>" for sample in case.examples)
     alert = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
     return (
         f'<p class="eyebrow">{tr('МОЙ МАРШРУТ / ПРАКТИКА')}</p>'
-        f'<h1>{tr(TITLE)}</h1><nav aria-label="{tr('Контексты упражнения')}"><ul class="practice-contexts">{nav}</ul></nav>'
+        f'<h1>{tr(title)}</h1><nav aria-label="{tr('Контексты упражнения')}"><ul class="practice-contexts">{nav}</ul></nav>'
         f'{result}<section class="practice-brief"><p class="eyebrow">{tr(case.label).upper()}</p>'
         f'<h2>{escape(tr(case.request))}</h2><p>{escape(tr(case.facts))}</p></section>'
         f'<p>{tr('Используй вымышленный пример, не добавляй имена, номера и данные клиентов.')}</p>'

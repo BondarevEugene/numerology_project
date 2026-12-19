@@ -13,7 +13,7 @@ from .reference import (
     DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
 )
 from .progress import ProgressStore, browser_token, profile_cookie
-from .route import BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
+from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
 def page_shell(content, *, history_enabled=False):
@@ -377,7 +377,8 @@ def serve_practice(store, token, environ, method):
         case = CASES.get(query.get("case", ["support"])[0])
         if not case:
             return "404 Not Found", error_page(f"{tr('Ситуация не найдена.')}"), []
-        if case.key in ROUTE_CASES and not route_state(store, token).can_open(case.key):
+        state = route_state(store, token) if case.key in ROUTE_CASES else None
+        if state and not state.can_open(case.key):
             return "409 Conflict", page_shell(
                 f'<h1>{tr("Этот шаг пока закрыт.")}</h1>'
                 f'<p><a href="/route">{tr("Вернуться к личному маршруту")}</a></p>',
@@ -391,7 +392,19 @@ def serve_practice(store, token, environ, method):
                 latest = next((item for item in recent if str(item.id) == selected), None)
                 if latest is None:
                     return "404 Not Found", error_page(f"{tr('Попытка не найдена.')}"), []
-            return "200 OK", page_shell(exercise_page(case, latest=latest), history_enabled=True), []
+            outcome = None
+            if state and latest and state.evidence.get(case.key) == latest:
+                if case.key == ADVANCED[-1]:
+                    outcome = "Маршрут завершён. Сравни первый и финальный ответы."
+                elif case.key in BRANCHES and state.next_case == ADVANCED[0]:
+                    outcome = "Открыта глава «От жалобы к плану»."
+                elif case.key == "support-triage" and state.next_case == "support-handoff":
+                    outcome = "Открыта глава «От решения к результату»."
+                elif case.key in ADVANCED[:-1] and state.next_case == ADVANCED[ADVANCED.index(case.key) + 1]:
+                    outcome = "Следующее задание открыто."
+            return "200 OK", page_shell(
+                exercise_page(case, latest=latest, route_outcome=outcome), history_enabled=True
+            ), []
         length = int(environ.get("CONTENT_LENGTH") or 0)
         if not 0 < length <= 16000:
             raise ValueError("Invalid practice size")
