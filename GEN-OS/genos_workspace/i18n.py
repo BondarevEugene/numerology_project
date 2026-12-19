@@ -11,6 +11,7 @@ LANGUAGES = {"uk": "Українська", "ru": "Русский", "en": "Englis
 COOKIE = "genos_lang"
 PATHS = {"/account": (), "/": ("role",), "/history": (), "/route": (), "/transfer": (), "/design-route": (), "/skill-route": ("track",), "/practice": ("case", "attempt"),
          "/tasks": ("role", "offset"), "/esco": ("q",), "/digital": ("competence",)}
+PATHS["/market"] = ("market", "since", "until", "role")
 MESSAGES = json.loads(Path(__file__).with_name("messages.json").read_text(encoding="utf-8"))
 EDITORIAL = json.loads(Path(__file__).with_name("editorial.json").read_text(encoding="utf-8"))
 _LOCALE = ContextVar("genos_locale", default="ru")

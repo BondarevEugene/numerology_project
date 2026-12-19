@@ -4,7 +4,7 @@ on:
     branches: [gen-os_last]
     paths:
       - "GEN-OS/genos_workspace/**"
-      - "GEN-OS/tests/test_genos_workspace.py"
+      - "GEN-OS/tests/test_genos_*.py"
       - "GEN-OS/datasets/onet/onet30_3_text.zip"
       - "GEN-OS/datasets/esco/esco_v1_2_1.zip"
       - "GEN-OS/datasets/digcomp/**"
@@ -13,7 +13,7 @@ on:
     branches: [gen-os_last]
     paths:
       - "GEN-OS/genos_workspace/**"
-      - "GEN-OS/tests/test_genos_workspace.py"
+      - "GEN-OS/tests/test_genos_*.py"
       - "GEN-OS/datasets/onet/onet30_3_text.zip"
       - "GEN-OS/datasets/esco/esco_v1_2_1.zip"
       - "GEN-OS/datasets/digcomp/**"
@@ -33,11 +33,11 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /GEN-OS/genos_workspace/
-            /GEN-OS/tests/test_genos_workspace.py
+            /GEN-OS/tests/test_genos_*.py
             /GEN-OS/datasets/onet/onet30_3_text.zip
             /GEN-OS/datasets/esco/esco_v1_2_1.zip
             /GEN-OS/datasets/digcomp/
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m unittest discover -s tests -p test_genos_workspace.py -v
+      - run: python -m unittest discover -s tests -p "test_genos_*.py" -v
