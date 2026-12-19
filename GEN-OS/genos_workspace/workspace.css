@@ -72,3 +72,51 @@ a { color:var(--yellow); text-underline-offset:.2em; }
   @keyframes show-result { from { opacity:.72; transform:translateY(4px); }
     to { opacity:1; transform:translateY(0); } }
 }
+
+/* Editorial system shared by the portal, its empty states and its reports. */
+:root {
+  --ink:#f5f0e7; --muted:#bbb4be; --page:#080809; --panel:#0f0e10;
+  --line:#363139; --burgundy:#713d51; --yellow:#e3c477; --green:#73e995;
+  --display: Georgia, "Noto Serif", serif;
+}
+.brand { border-top:1px solid var(--burgundy); border-bottom:1px solid var(--line);
+  padding:1rem 0; margin-bottom:0; }
+.brand-title { color:var(--ink); font-size:1.2rem; font-weight:800; text-decoration:none; }
+.brand small { margin-left:auto; text-align:right; letter-spacing:.06em; }
+.stages { gap:0; border-bottom:1px solid var(--line); margin-bottom:1.75rem; }
+.stages li { border:0; border-radius:0; padding:.68rem .35rem .58rem 0; font-size:.85rem; }
+.stages [aria-current="step"] { background:transparent; border-bottom:2px solid var(--burgundy); }
+.eyebrow { letter-spacing:.075em; }
+h1,h2 { font-family:var(--display); font-weight:400; letter-spacing:-.026em; }
+h1 { font-size:clamp(2.25rem, 8vw, 4.4rem); }
+h2 { font-size:clamp(1.65rem, 5vw, 2.55rem); }
+.panel,.chooser,.result.is-current { background:transparent; border:0; border-top:1px solid var(--line);
+  border-radius:0; padding:1.1rem 0 0; }
+.chooser { border-top-color:var(--burgundy); }
+.selector { margin-top:.55rem; }
+select { background:#101013; border-radius:.32rem; }
+button { border-radius:.35rem; background:#22161e; border:1px solid #84536a; color:var(--ink); }
+button:hover,button.secondary:hover { background:#3d2431; }
+button.secondary { border-color:var(--line); }
+.skill { border-bottom:1px solid #29252a; }
+.skill input { accent-color:#bd7990; }
+.skill:has(input:checked) { background:#1c1218; }
+.form-action { background:var(--page); }
+.result.is-current { border-top-color:#40634c; }
+.metrics { display:grid; grid-template-columns:minmax(0,1fr) minmax(7.4rem, .8fr);
+  gap:.7rem; align-items:center; margin:1rem 0; }
+.metric { font-family:var(--display); font-weight:400; font-size:clamp(3rem, 13vw, 5rem); margin:0; }
+.metric span { display:block; font:600 .85rem/1.4 system-ui,sans-serif; }
+.meter-label { display:flex; justify-content:space-between; gap:.3rem; font-size:.77rem; color:var(--muted); }
+.meter-label strong { color:var(--ink); }
+meter { display:block; inline-size:100%; block-size:.55rem; margin-top:.3rem; accent-color:var(--green); }
+meter::-webkit-meter-bar { background:#2a272c; border:0; border-radius:0; }
+meter::-webkit-meter-optimum-value { background:var(--green); }
+meter::-moz-meter-bar { background:var(--green); }
+.result ul { list-style:none; padding:0; margin:.8rem 0 1rem; }
+.result li { border-left:1px solid var(--burgundy); padding:.24rem .65rem; }
+.result li + li { margin-top:.25rem; }
+.stack { column-gap:2rem; }
+@media (min-width:46rem) {
+  .stack { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); }
+}

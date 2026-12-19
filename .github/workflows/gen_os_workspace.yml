@@ -1,0 +1,37 @@
+name: GEN-OS Workspace
+on:
+  pull_request:
+    branches: [gen-os_last]
+    paths:
+      - "GEN-OS/genos_workspace/**"
+      - "GEN-OS/tests/test_genos_workspace.py"
+      - "GEN-OS/datasets/onet/onet30_3_text.zip"
+      - ".github/workflows/gen_os_workspace.yml"
+  push:
+    branches: [gen-os_last]
+    paths:
+      - "GEN-OS/genos_workspace/**"
+      - "GEN-OS/tests/test_genos_workspace.py"
+      - "GEN-OS/datasets/onet/onet30_3_text.zip"
+      - ".github/workflows/gen_os_workspace.yml"
+permissions:
+  contents: read
+jobs:
+  workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: GEN-OS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /GEN-OS/genos_workspace/
+            /GEN-OS/tests/test_genos_workspace.py
+            /GEN-OS/datasets/onet/onet30_3_text.zip
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p test_genos_workspace.py -v
