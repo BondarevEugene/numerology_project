@@ -107,7 +107,7 @@ def _vector():
     )
 
 
-def overview(state, case_url):
+def overview(state, case_url, route_urls):
     cards = []
     for slug, track in TRACKS.items():
         steps = []
@@ -134,8 +134,8 @@ def overview(state, case_url):
                 f'<dl class="practice-record">{"".join(f"<dt>{tr(prompt)}</dt><dd>{escape(value)}</dd>" for prompt, value in zip(PROMPTS, result.answers, strict=True))}</dl></details>'
             )
         skill_href = ESCO_SKILL_PAGE + "?" + urlencode({"uri": ESCO_SKILL_URI + track.esco_id})
-        personal = (f'<p><a class="route-cta" href="/design-route">{tr("Построить маршрут по своему опыту")}</a></p>'
-                    if slug == "design3d" else "")
+        personal = (f'<p><a class="route-cta" href="{escape(route_urls[slug])}">{tr("Построить маршрут по своему опыту")}</a></p>'
+                    if slug in route_urls else "")
         cards.append(
             f'<article class="transfer-track" data-transfer-track="{slug}"><h2>{tr(track.title)}</h2>'
             f'<p><span class="eyebrow">{tr("РЕЗУЛЬТАТ")}</span> <strong>{tr(track.artifact)}</strong></p>'

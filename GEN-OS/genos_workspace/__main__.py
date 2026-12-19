@@ -12,7 +12,7 @@ from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
     DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
 )
-from . import personal3d
+from . import skill_route
 from .progress import ProgressStore, browser_token, profile_cookie
 from .transfer import CASE_INDEX, TRANSFER_URL, TrackState, overview
 from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
@@ -391,13 +391,13 @@ def serve_practice(store, token, environ, method):
             ), []
         recent = store.attempts(token, case.key)
         latest = recent[-1] if recent else None
-        design = case.key in {personal3d.DRAFT, personal3d.REVISION}
+        skill_path = skill_route.route_for_case(case.key)
         ctx = {}
-        if design:
-            earlier = next((item for item in store.attempts(token, personal3d.DRAFT)), None)
+        if skill_path:
+            earlier = next((item for item in store.attempts(token, skill_path.draft)), None)
             ctx = {
-                "context_html": personal3d.practice_context(case.key, store, token, earlier),
-                "return_link": f' <a class="route-cta" href="{personal3d.URL}">{tr("Вернуться к маршруту 3D")}</a>',
+                "context_html": skill_route.practice_context(skill_path, case.key, store, token, earlier),
+                "return_link": f' <a class="route-cta" href="{escape(skill_path.url)}">{tr("Вернуться к своему маршруту")}</a>',
             }
         if method == "GET":
             if "attempt" in query:
@@ -422,8 +422,8 @@ def serve_practice(store, token, environ, method):
                 elif index:
                     outcome = "Маршрут завершён. Итог доступен на общей карте."
             previous_answers = (
-                latest.answers if latest and "attempt" not in query and case.key == personal3d.REVISION
-                and personal3d.selected(store, token, personal3d.NEXT_KEY, personal3d.NEXT) else ()
+                latest.answers if latest and "attempt" not in query and skill_path and case.key == skill_path.revision
+                and skill_route.selected(store, token, skill_path.next_key, skill_path.next) else ()
             )
             return "200 OK", page_shell(
                 exercise_page(case, answers=previous_answers, latest=latest, route_outcome=outcome, **ctx),
@@ -444,6 +444,41 @@ def serve_practice(store, token, environ, method):
         return "303 See Other", "", headers
     except (ValueError, UnicodeError):
         return "400 Bad Request", error_page(f"{tr('Некорректные параметры.')}"), []
+
+
+def serve_skill_route(store, token, environ, method):
+    if method not in {"GET", "POST"}:
+        return "405 Method Not Allowed", error_page(translate("Метод не поддерживается.")), []
+    try:
+        if environ.get("PATH_INFO") == skill_route.LEGACY_URL:
+            slug = skill_route.LEGACY_TRACK
+        else:
+            query = parse_qs(environ.get("QUERY_STRING", ""), max_num_fields=4)
+            slug = query.get("track", [""])[0]
+        route = skill_route.ROUTES.get(slug)
+        if not route:
+            return "404 Not Found", error_page(translate("Маршрут не найден.")), []
+        if method == "GET":
+            return "200 OK", page_shell(skill_route.render(route, store, token, case_url), history_enabled=True), []
+        length = int(environ.get("CONTENT_LENGTH") or 0)
+        if not 0 < length <= 256:
+            raise ValueError("Invalid route form")
+        fields = parse_qs(environ["wsgi.input"].read(length).decode("utf-8"), max_num_fields=1)
+        action, value = next(iter(fields.items()), ("", [""]))
+        choice = {"start": (route.start_key, route.start), "next": (route.next_key, route.next)}.get(action)
+        if not choice or value[0] not in choice[1]:
+            raise ValueError("Unknown choice")
+        evidence = TrackState.from_attempts(store.attempts(token)).evidence
+        if ((action == "start" and route.draft in evidence)
+                or (action == "next" and route.revision not in evidence)):
+            return "409 Conflict", error_page(translate("Этот шаг пока закрыт.")), []
+        profile = store.save_route_choice(token, choice[0], value[0])
+        headers = [("Location", route.url)]
+        if profile != token:
+            headers.append(("Set-Cookie", profile_cookie(profile)))
+        return "303 See Other", "", headers
+    except (ValueError, UnicodeError):
+        return "400 Bad Request", error_page(translate("Некорректные параметры.")), []
 
 
 def create_app(catalog, store=None, reference=None):
@@ -488,39 +523,12 @@ def create_app(catalog, store=None, reference=None):
                     status, page = "400 Bad Request", error_page(translate("Некорректные параметры."))
             else:
                 status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
-        elif path == personal3d.URL and store:
-            if method == "GET":
-                page = page_shell(personal3d.render(store, token, case_url), history_enabled=True)
-            elif method == "POST":
-                try:
-                    length = int(environ.get("CONTENT_LENGTH") or 0)
-                    if not 0 < length <= 256:
-                        raise ValueError("Invalid design route form")
-                    fields = parse_qs(environ["wsgi.input"].read(length).decode("utf-8"), max_num_fields=1)
-                    action, value = next(iter(fields.items()), ("", [""]))
-                    choice = {
-                        "start": (personal3d.START_KEY, personal3d.START),
-                        "next": (personal3d.NEXT_KEY, personal3d.NEXT),
-                    }.get(action)
-                    if not choice or value[0] not in choice[1]:
-                        raise ValueError("Unknown choice")
-                    evidence = TrackState.from_attempts(store.attempts(token)).evidence
-                    if ((action == "start" and personal3d.DRAFT in evidence)
-                            or (action == "next" and personal3d.REVISION not in evidence)):
-                        status, page = "409 Conflict", error_page(translate("Этот шаг пока закрыт."))
-                    else:
-                        profile = store.save_route_choice(token, choice[0], value[0])
-                        extra_headers.append(("Location", personal3d.URL))
-                        if profile != token:
-                            extra_headers.append(("Set-Cookie", profile_cookie(profile)))
-                        status, page = "303 See Other", ""
-                except (ValueError, UnicodeError):
-                    status, page = "400 Bad Request", error_page(translate("Некорректные параметры."))
-            else:
-                status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
+        elif path in {skill_route.URL, skill_route.LEGACY_URL} and store:
+            status, page, extra_headers = serve_skill_route(store, token, environ, method)
         elif path == TRANSFER_URL and store:
             if method == "GET":
-                page = page_shell(overview(TrackState.from_attempts(store.attempts(token)), case_url),
+                page = page_shell(overview(TrackState.from_attempts(store.attempts(token)), case_url,
+                                           {slug: route.url for slug, route in skill_route.ROUTES.items()}),
                                   history_enabled=True)
             else:
                 status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
