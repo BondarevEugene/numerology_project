@@ -9,9 +9,9 @@ from aiogram.methods import (
     SendDocument,
     SendMessage,
 )
-from aiogram.types import Chat, Message, Update
+from aiogram.types import Chat, Message, ReplyKeyboardMarkup, Update
 
-from numerology_bot.telegram import Visits, build_router
+from numerology_bot.telegram import NAV_LABELS, Visits, bottom_keys, build_router
 
 
 class RecordingSession(BaseSession):
@@ -70,9 +70,32 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
                 "language:uk", "language:ru", "language:en",
             ]
             await incoming(callback="language:uk")
-            assert isinstance(session.calls[-1], EditMessageText)
+            assert isinstance(session.calls[-2], EditMessageText)
+            assert "Створити портрет" in str(session.calls[-2].reply_markup)
+            keyboard = session.calls[-1].reply_markup
+            assert isinstance(keyboard, ReplyKeyboardMarkup) and keyboard.is_persistent
+            assert [button.text for row in keyboard.keyboard for button in row] == list(NAV_LABELS["uk"])
+            await incoming("↓ PDF")
+            assert "Спочатку" in session.calls[-1].text
+            await incoming("⌂ Головне меню")
             assert "Створити портрет" in str(session.calls[-1].reply_markup)
-            await incoming(callback="menu:create")
+            await incoming("❔ Допомога")
+            assert "menu:example" in str(session.calls[-1].reply_markup)
+            await incoming("◉ Приклад")
+            assert visits.get(20).sample
+            await incoming("↓ PDF")
+            assert isinstance(session.calls[-1], SendDocument)
+            await incoming("🌐 Мова")
+            assert "language:ru" in str(session.calls[-1].reply_markup)
+            await incoming("↻ Старт")
+            assert visits.get(20) is None
+            assert "language:uk" in str(session.calls[-1].reply_markup)
+            await incoming("✦ Створити портрет", group=True)
+            assert visits.get(20) is None
+            await incoming("✦ Створити портрет", sender=21)
+            assert "Private pilot" in session.calls[-1].text
+            await incoming("✦ Створити портрет")
+            assert visits.get(20).profile is None
             await incoming("31.04.2000")
             assert "Перевір дату" in session.calls[-1].text
             await incoming("14.09.1992")
@@ -98,3 +121,11 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             await bot.session.close()
 
     asyncio.run(scenario())
+
+
+
+def test_bottom_keyboards_cover_every_language():
+    for lang, labels in NAV_LABELS.items():
+        markup = bottom_keys(lang)
+        assert markup.resize_keyboard and markup.is_persistent
+        assert tuple(button.text for row in markup.keyboard for button in row) == labels
