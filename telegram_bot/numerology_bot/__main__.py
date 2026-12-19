@@ -1,0 +1,75 @@
+"""Start one dedicated Telegram polling process."""
+import asyncio
+import logging
+import os
+import re
+from contextlib import suppress
+
+from aiogram import Bot, Dispatcher
+from aiogram.exceptions import TelegramConflictError
+
+from numerology_bot.telegram import Visits, build_router
+
+LOG = logging.getLogger("numerology")
+
+
+class SetupError(Exception):
+    """Safe configuration error that never embeds a token."""
+
+
+def configuration() -> tuple[str, frozenset[int] | None]:
+    token = os.getenv("NUMEROLOGY_BOT_TOKEN", "").strip()
+    if not re.fullmatch(r"[0-9]{5,16}:[A-Za-z0-9_-]{25,128}", token):
+        raise SetupError("Configure a dedicated NUMEROLOGY_BOT_TOKEN privately.")
+    if os.getenv("NUMEROLOGY_PUBLIC", "").lower() == "true":
+        return token, None
+    raw = os.getenv("NUMEROLOGY_PILOT_IDS", "").strip()
+    if not re.fullmatch(r"[0-9]{1,16}(?:\s*,\s*[0-9]{1,16}){0,29}", raw):
+        raise SetupError("Configure NUMEROLOGY_PILOT_IDS before starting the closed pilot.")
+    ids = frozenset(int(part) for part in raw.split(","))
+    if min(ids) <= 0:
+        raise SetupError("Pilot IDs must be positive Telegram user IDs.")
+    return token, ids
+
+
+async def clean_expired(visits: Visits):
+    while True:
+        await asyncio.sleep(60)
+        visits.purge()
+
+
+async def run():
+    token, allowed = configuration()
+    router = Dispatcher()
+    visits = Visits()
+    router.include_router(build_router(allowed, visits))
+    async with Bot(token) as bot:
+        # Never delete an existing webhook or its updates. A reused token must
+        # not take another deployment offline.
+        info = await bot.get_webhook_info()
+        if info.url:
+            raise SetupError("This token already uses a webhook. Use a new dedicated bot.")
+        clean = asyncio.create_task(clean_expired(visits))
+        try:
+            await router.start_polling(bot, allowed_updates=router.resolve_used_update_types(),
+                                       close_bot_session=False, handle_as_tasks=False)
+        finally:
+            clean.cancel()
+            with suppress(asyncio.CancelledError):
+                await clean
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.getLogger("aiogram").setLevel(logging.CRITICAL)
+    try:
+        asyncio.run(run())
+    except SetupError as error:
+        LOG.error("%s", error)
+        raise SystemExit(2) from None
+    except TelegramConflictError:
+        LOG.error("Another process is already polling this dedicated bot.")
+        raise SystemExit(2) from None
+    except Exception as error:  # noqa: BLE001 - top-level barrier against token-bearing tracebacks
+        LOG.error("Telegram startup failed (%s)", type(error).__name__)
+        raise SystemExit(2) from None
