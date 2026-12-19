@@ -18,7 +18,9 @@ from aiogram.types import (
     ErrorEvent,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    KeyboardButton,
     Message,
+    ReplyKeyboardMarkup,
 )
 
 from numerology_bot.engine import Profile, calculate, parse_birth_date
@@ -30,6 +32,28 @@ from numerology_bot.report import details, summary
 WELCOME = "◈ NUMEROLOGY\n\nОбери мову · Выбери язык · Choose a language"
 CLOSED = "Пілот закритий · Пилот закрыт · Private pilot"
 EXAMPLE = date(1992, 9, 14)
+
+NAV_ACTIONS = ("start", "home", "create", "example", "pdf", "help", "language")
+NAV_LABELS = {
+    "uk": ("↻ Старт", "⌂ Головне меню", "✦ Створити портрет", "◉ Приклад", "↓ PDF", "❔ Допомога", "🌐 Мова"),
+    "ru": ("↻ Старт", "⌂ Главное меню", "✦ Создать портрет", "◉ Пример", "↓ PDF", "❔ Помощь", "🌐 Язык"),
+    "en": ("↻ Start", "⌂ Main menu", "✦ Create portrait", "◉ Example", "↓ PDF", "❔ Help", "🌐 Language"),
+}
+NAV_LOOKUP = {
+    label: (lang, action)
+    for lang, labels in NAV_LABELS.items()
+    for action, label in zip(NAV_ACTIONS, labels, strict=True)
+}
+NAV_HINT = {
+    "uk": "Кнопки меню тепер під полем вводу.",
+    "ru": "Кнопки меню теперь под полем ввода.",
+    "en": "The menu buttons are now below the message field.",
+}
+PDF_HINT = {
+    "uk": "Спочатку створи портрет або відкрий приклад.",
+    "ru": "Сначала создай портрет или открой пример.",
+    "en": "Create a portrait or open the example first.",
+}
 
 
 @dataclass(slots=True)
@@ -87,6 +111,30 @@ def menu_keys(lang):
         [_button("✦ " + ui(lang, "create"), "menu:create")],
         [_button(ui(lang, "help"), "menu:help"), _button(ui(lang, "language"), "menu:language")],
     ])
+
+
+def bottom_keys(lang: str) -> ReplyKeyboardMarkup:
+    keys = [KeyboardButton(text=label) for label in NAV_LABELS[lang]]
+    return ReplyKeyboardMarkup(
+        keyboard=[keys[:2], keys[2:4], keys[4:6], keys[6:]],
+        resize_keyboard=True,
+        is_persistent=True,
+    )
+
+
+def menu_text(lang: str) -> str:
+    return f"◈ {ui(lang, 'menu')}\n\n{ui(lang, 'intro')}"
+
+
+def help_text(lang: str) -> str:
+    return ui(lang, "guide") + "\n\n" + ui(lang, "notice")
+
+
+def help_keys(lang: str) -> InlineKeyboardMarkup:
+    return _keyboard([[
+        _button(ui(lang, "example"), "menu:example"),
+        _button(ui(lang, "back"), "menu:back"),
+    ]])
 
 
 def actions(visit: Visit, *, expanded: bool = False):
@@ -153,6 +201,14 @@ def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
             return False
         return True
 
+    async def send_pdf(message: Message, user_id: int, visit: Visit):
+        data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores, sample=visit.sample)
+        if visits.get(user_id) is visit:
+            await message.answer_document(BufferedInputFile(data, filename="Numerology-portrait.pdf"))
+
+    async def show_home(message: Message, lang: str):
+        await message.answer(menu_text(lang), reply_markup=menu_keys(lang))
+
     @router.message(CommandStart(), F.chat.type == "private")
     async def start(message: Message):
         if await access(message):
@@ -169,7 +225,8 @@ def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
             return
         visits.put(query.from_user.id, lang)
         await query.answer()
-        await query.message.edit_text(f"◈ {ui(lang, 'menu')}\n\n{ui(lang, 'intro')}", reply_markup=menu_keys(lang))
+        await query.message.edit_text(menu_text(lang), reply_markup=menu_keys(lang))
+        await query.message.answer(NAV_HINT[lang], reply_markup=bottom_keys(lang))
 
     @router.callback_query(F.data.startswith("menu:"))
     async def menu_action(query: CallbackQuery):
@@ -182,14 +239,9 @@ def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
             visits.forget(query.from_user.id)
             await query.message.edit_text(WELCOME, reply_markup=languages())
         elif action == "help":
-            await query.message.edit_text(ui(visit.lang, "guide") + "\n\n" + ui(visit.lang, "notice"),
-                                          reply_markup=_keyboard([[
-                                              _button(ui(visit.lang, "example"), "menu:example"),
-                                              _button(ui(visit.lang, "back"), "menu:back"),
-                                          ]]))
+            await query.message.edit_text(help_text(visit.lang), reply_markup=help_keys(visit.lang))
         elif action == "back":
-            lang = visit.lang
-            await query.message.edit_text(f"◈ {ui(lang, 'menu')}\n\n{ui(lang, 'intro')}", reply_markup=menu_keys(lang))
+            await query.message.edit_text(menu_text(visit.lang), reply_markup=menu_keys(visit.lang))
         elif action == "example":
             sample = visits.put(query.from_user.id, visit.lang, calculate(EXAMPLE), sample=True)
             await query.message.edit_text(_present(sample), reply_markup=actions(sample))
@@ -217,10 +269,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
         action = parts[2]
         await query.answer()
         if action == "download":
-            data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores, sample=visit.sample)
-            if visits.get(query.from_user.id) is not visit:
-                return
-            await message.answer_document(BufferedInputFile(data, filename="Numerology-portrait.pdf"))
+            await send_pdf(message, query.from_user.id, visit)
         elif action in {"brief", "details"}:
             expanded = action == "details"
             await message.edit_text(details(visit.profile, visit.lang) if expanded else _present(visit),
@@ -235,6 +284,38 @@ def build_router(allowed: frozenset[int] | None, visits: Visits) -> Router:
         elif action == "reset":
             visits.put(query.from_user.id, visit.lang)
             await message.edit_text(ui(visit.lang, "ask"))
+
+    @router.message(F.chat.type == "private", F.text.in_(NAV_LOOKUP))
+    async def bottom_action(message: Message):
+        if not await access(message):
+            return
+        user_id = message.from_user.id
+        label_lang, action = NAV_LOOKUP[message.text]
+        current = visits.get(user_id)
+        lang = current.lang if current else label_lang
+        if action in {"start", "language"}:
+            if action == "start":
+                visits.forget(user_id)
+            await message.answer(WELCOME, reply_markup=languages())
+            return
+        if action == "pdf":
+            if current and current.profile:
+                await send_pdf(message, user_id, current)
+            else:
+                await message.answer(PDF_HINT[lang])
+            return
+        if not current:
+            visits.put(user_id, lang)
+        if action == "home":
+            await show_home(message, lang)
+        elif action == "help":
+            await message.answer(help_text(lang), reply_markup=help_keys(lang))
+        elif action == "example":
+            sample = visits.put(user_id, lang, calculate(EXAMPLE), sample=True)
+            await message.answer(_present(sample), reply_markup=actions(sample))
+        elif action == "create":
+            visits.put(user_id, lang)
+            await message.answer(ui(lang, "ask"))
 
     @router.message(F.chat.type == "private", F.text)
     async def date_input(message: Message):
