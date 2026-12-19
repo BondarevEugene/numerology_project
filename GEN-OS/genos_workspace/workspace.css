@@ -310,3 +310,4 @@ meter::-moz-meter-bar { background:var(--green); }
 .lens-layout li p { margin:.12rem 0; font-size:.83rem; }
 .lens-layout li small { color:var(--muted); font-size:.76rem; }
 @media(min-width:36rem) { .lens-layout { grid-template-columns:minmax(7rem,.68fr) minmax(0,1.32fr); } }
+.graph-node > span:nth-child(2) { background:#120e13; padding-inline:.12rem; }

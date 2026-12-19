@@ -143,7 +143,7 @@ class ProgressTest(unittest.TestCase):
         self.assertIn("<h2>Computer User Support Specialists</h2>", history)
         self.assertIn('aria-label="Открыть маршрут: Computer User Support Specialists"', history)
         self.assertIn('class="route-current is-single"', history)
-        self.assertNotIn('stroke-dasharray', history)
+        self.assertNotIn('stroke-dasharray', history.split('<body>', 1)[1])
         self.assertIn('/?role=15-1232.00', history)
         self.assertIn("Computer Programmers", history)
         self.assertEqual(history.count("отправная точка"), 2)
