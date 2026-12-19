@@ -246,3 +246,68 @@ meter::-moz-meter-bar { background:var(--green); }
 .personal-option button:disabled { opacity:.72; cursor:default; }
 .personal-option small { color:var(--green); }
 #baseline { scroll-margin-top:1rem; }
+
+/* Vector overview: readable state and large anchor targets without relying on color. */
+.personal-map { max-width:49rem; background:#120e13; border:1px solid #4f3345;
+  border-radius:.55rem; padding:.8rem; margin:1.1rem 0; }
+.personal-map .eyebrow { margin:0 0 .22rem; }
+.personal-map h2 { font-size:clamp(1.3rem,5vw,2rem); }
+.graph-grid { position:relative; display:grid; grid-template-columns:repeat(6,minmax(0,1fr));
+  grid-template-rows:90px 78px; isolation:isolate; }
+.graph-wires { position:absolute; inset:0; width:100%; height:100%; z-index:-1; overflow:visible; }
+.graph-wires path { fill:none; stroke:#a67891; stroke-width:1.2; vector-effect:non-scaling-stroke; }
+.graph-wires .is-locked { stroke:#705c6b; stroke-dasharray:3 5; }
+.graph-wires .is-available { stroke:#d7bd85; stroke-dasharray:6 3; }
+.graph-wires .is-done { stroke:#b795a7; }
+.graph-wires .is-next { stroke:#79e59a; stroke-width:1.8; }
+.graph-node { position:relative; display:flex; flex-direction:column; align-items:center;
+  width:100%; min-height:44px; padding:.55rem .12rem .3rem; gap:.46rem; text-align:center; font-size:.78rem;
+  line-height:1.2; color:var(--ink); grid-column:span 2; min-width:0;
+  overflow-wrap:anywhere; text-underline-offset:.22em; text-decoration-thickness:1px; }
+.graph-node[data-node="support-diagnostics"],.graph-node[data-node="support-communication"] { grid-column:span 3; }
+.graph-node:hover:where(a) { color:var(--yellow); }
+.graph-node:focus-visible { outline-offset:1px; border-radius:.3rem; }
+.graph-node .graph-glyph { inline-size:19px; block-size:19px; flex:none; margin-top:11px; }
+.graph-glyph { display:inline-block; inline-size:12px; block-size:12px; background:#140f16;
+  border:1.5px solid #c39db3; border-radius:.16rem; }
+.is-done > .graph-glyph { transform:rotate(45deg); border-radius:0; background:#c8a5ba; }
+.is-next > .graph-glyph { border:2px solid #79e59a; border-radius:50%; background:#79e59a;
+  box-shadow:inset 0 0 0 3px #14221a; }
+.is-available > .graph-glyph { border-color:#e8cf9a; border-radius:50%; }
+.is-locked > .graph-glyph { border-style:dashed; border-color:#9c8795; }
+.graph-node.is-locked { color:#b1a6ae; }
+.graph-legend { display:flex; flex-wrap:wrap; gap:.27rem .95rem; margin:0; padding:.42rem 0 0;
+  border-top:1px solid #483343; list-style:none; font-size:.71rem; color:var(--muted); }
+.graph-legend li { display:flex; align-items:center; gap:.35rem; }
+.graph-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+.personal-node[id] { scroll-margin-top:1rem; }
+.personal-node[id]:target { background:linear-gradient(90deg,#1b131c,transparent); }
+.personal-comparison { display:grid; gap:.55rem; grid-template-columns:repeat(2,minmax(0,1fr)); margin:.6rem 0; }
+.personal-compare-card { border:1px solid #593e50; background:#171016; border-radius:.35rem; padding:.65rem; min-width:0; }
+.personal-compare-card h3 { font-size:.82rem; margin:0 0 .45rem; color:var(--yellow); }
+.personal-compare-card blockquote { margin:0 0 .6rem; font-size:.86rem; overflow-wrap:anywhere; white-space:pre-wrap; }
+.personal-compare-card a { display:flex; align-items:center; min-height:44px; font-size:.77rem; }
+@media (max-width:22rem) { .personal-comparison { grid-template-columns:1fr; } }
+
+.practice-lens { max-width:49rem; margin:0 0 1rem; padding:.15rem .8rem .55rem;
+  border:1px solid #4f3345; border-radius:.55rem; background:#120e13; }
+.practice-lens summary { min-height:44px; padding:.68rem 0 .45rem; font-weight:690; }
+.lens-layout { display:grid; grid-template-columns: minmax(0,1fr); align-items:center; gap:.5rem; }
+.lens-orbit { display:block; width:100%; max-width:15rem; justify-self:center; }
+.lens-grid,.lens-triangle,.lens-rays { fill:none; vector-effect:non-scaling-stroke; }
+.lens-grid { stroke:#76536b; stroke-dasharray:2 4; }
+.lens-triangle { stroke:#e0bd83; }
+.lens-rays { stroke:#a77391; }
+.lens-core { fill:#251620; stroke:#e2c387; }
+.lens-point { fill:#191017; stroke:#debc86; }
+.lens-orbit text { text-anchor:middle; dominant-baseline:central; fill:#f7eee2; font:700 11px system-ui; }
+.lens-layout ol { list-style:none; margin:0; padding:0; }
+.lens-layout li { display:grid; grid-template-columns:1.8rem minmax(0,1fr); gap:.4rem;
+  border-top:1px solid #493342; padding:.55rem 0; }
+.lens-layout li > span { color:var(--yellow); font-size:.72rem; font-weight:700; padding-top:.13rem; }
+.lens-layout li h3 { margin:0; font-size:.9rem; font-weight:700; }
+.lens-layout li p { margin:.12rem 0; font-size:.83rem; }
+.lens-layout li small { color:var(--muted); font-size:.76rem; }
+@media(min-width:36rem) { .lens-layout { grid-template-columns:minmax(7rem,.68fr) minmax(0,1.32fr); } }
+.graph-node > span:nth-child(2) { background:#120e13; padding-inline:.12rem; }
