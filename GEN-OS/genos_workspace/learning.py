@@ -11,6 +11,7 @@ from .i18n import LANGUAGES, current_locale, tr
 
 KEY = re.compile(r"[a-z0-9-]{1,60}")
 HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}")
+STAGES = {"start": "С чего начать", "deeper": "Глубже в тему", "practice": "Ещё практика"}
 KINDS = {"guide": "Руководство", "lesson": "Раздел курса", "course": "Курс",
          "chapter": "Глава книги", "video": "Видео", "method": "Методика"}
 PATH = "/learning"
@@ -41,6 +42,20 @@ class Recommendation:
     resource: Resource
     skill: str
     apply: str
+
+
+@dataclass(frozen=True)
+class SkillMaterial:
+    key: str
+    stage: str
+
+
+@dataclass(frozen=True)
+class SkillLink:
+    title: str
+    practice: str | None
+    topic: str
+    materials: tuple[SkillMaterial, ...]
 
 
 def _text(value):
@@ -115,9 +130,57 @@ def load_library(path, resources):
     return library
 
 
+def load_skill_links(path, library):
+    """A resource has one catalogue entry and can be reused across several skills."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if (not isinstance(data, dict) or set(data) != {"version", "skills"}
+            or type(data["version"]) is not int or data["version"] != 1
+            or not isinstance(data["skills"], dict)):
+        raise ValueError("Invalid skill link manifest")
+    linked = {}
+    for key, row in data["skills"].items():
+        if (not KEY.fullmatch(key) or not isinstance(row, dict)
+                or set(row) != {"title", "practice", "materials"}):
+            raise ValueError("Invalid skill link definition")
+        practice, materials = row["practice"], row["materials"]
+        if practice is not None and (not isinstance(practice, str) or not KEY.fullmatch(practice)):
+            raise ValueError("Invalid skill practice reference")
+        if not isinstance(materials, list) or not 1 <= len(materials) <= 6:
+            raise ValueError("Expected one to six resources")
+        used, topics, links = set(), set(), []
+        for i, material in enumerate(materials):
+            if not isinstance(material, dict) or set(material) != {"resource", "stage"}:
+                raise ValueError("Invalid skill material")
+            rid, stage = material["resource"], material["stage"]
+            if (not isinstance(rid, str) or rid not in library or rid in used
+                    or not isinstance(stage, str) or stage not in STAGES or (stage == "start") != (i == 0)):
+                raise ValueError("Invalid resource or learning stage")
+            used.add(rid)
+            topics.add(library[rid][0])
+            links.append(SkillMaterial(rid, stage))
+        if len(topics) != 1:
+            raise ValueError("Materials must be in one direction")
+        linked[key] = SkillLink(_text(row["title"]), practice, topics.pop(), tuple(links))
+    return linked
+
+
 CATALOG = ROOT / "learning.json"
 RECOMMENDATIONS = load(CATALOG)
 LIBRARY = load_library(ROOT / "learning_library.json", _resources(json.loads(CATALOG.read_text(encoding="utf-8"))["resources"]))
+
+
+SKILL_LINKS = load_skill_links(ROOT / "learning_skills.json", LIBRARY)
+
+
+def skill_url(key):
+    return PATH + "?" + urlencode({"skill": key})
+
+
+def practice_link(link):
+    if link.practice is None:
+        return f'<p>{tr("Для этого навыка оставлено только чтение: проверенной практики пока нет.")}</p>'
+    return (f'<a class="lc-back" href="/learning/skill?{urlencode({"skill": link.practice})}">'
+            f'{tr("К упражнению")} →</a>')
 
 
 def catalogue(raw_query, *, chapter_entry=""):
@@ -125,23 +188,38 @@ def catalogue(raw_query, *, chapter_entry=""):
     topics = args.get("topic", [""])
     if len(topics) != 1 or (topics[0] and topics[0] not in TOPICS):
         raise ValueError("Unknown learning direction")
-    topic = topics[0]
+    skill = args.get("skill", [""])
+    if len(skill) != 1 or (skill[0] and skill[0] not in SKILL_LINKS):
+        raise ValueError("Unknown learning skill")
+    link = SKILL_LINKS.get(skill[0])
+    if link and topics[0] and topics[0] != link.topic:
+        raise ValueError("Incompatible skill direction")
+    topic = topics[0] or (link.topic if link else "")
     options = {"": "Все направления", **TOPICS}
     filters = "".join(
         f'<a href="{PATH + ("?" + urlencode({"topic": key}) if key else "")}"'
         + (' aria-current="page"' if key == topic else "") + f'>{tr(label)}</a>'
         for key, label in options.items()
     )
-    picked = [(label, item) for label, item in LIBRARY.values() if not topic or label == topic]
-    # Locally available materials first; show the original language for remaining sources.
-    picked.sort(key=lambda row: current_locale() not in row[1].resource.links)
+    skill_nav = "".join(
+        f'<a href="{escape(skill_url(key))}"'
+        + (' aria-current="page"' if key == skill[0] else "") + f'>{tr(entry.title)}</a>'
+        for key, entry in SKILL_LINKS.items() if not topic or entry.topic == topic
+    )
+    picked = [(transition.key, transition.stage) for transition in link.materials] if link else [
+        (key, "") for key, (direction, _) in LIBRARY.items() if not topic or direction == topic
+    ]
+    # A triggered skill preserves editorial order. General browsing favors the requested language.
+    if not link:
+        picked.sort(key=lambda row: current_locale() not in LIBRARY[row[0]][1].resource.links)
     cards = []
-    for index, (direction, item) in enumerate(picked, 1):
+    for index, (key, stage) in enumerate(picked, 1):
+        direction, item = LIBRARY[key]
         resource = item.resource
         language, url = resource.source
         cards.append(
             f'<article class="gl-card"><span class="gl-stamp" aria-hidden="true">{index:02}</span>'
-            f'<p class="eyebrow gl-kind">{tr(TOPICS[direction])} · {tr(KINDS[resource.kind])}</p>'
+            f'<p class="eyebrow gl-kind">{tr(STAGES[stage] if stage else TOPICS[direction])} · {tr(KINDS[resource.kind])}</p>'
             f'<h2>{tr(resource.title)}</h2><p class="muted">{escape(resource.provider)} · {tr(SOURCE_LOCALES[language])}</p>'
             f'<p><strong>{tr("Зачем это тебе")}:</strong> {tr(item.skill)}</p>'
             f'<p><strong>{tr("Что попробовать")}:</strong> {tr(item.apply)}</p>'
@@ -149,12 +227,16 @@ def catalogue(raw_query, *, chapter_entry=""):
             f'{tr("Открыть материал")} ↗</a></article>'
         )
     body = "".join(cards) or f'<p>{tr("Для этого направления материалы пока не подобраны.")}</p>'
+    hero = (f'<h1>{tr(link.title)}</h1><p class="muted">{tr("Материалы по навыку")}</p>' + practice_link(link)
+            if link else f'<h1>{tr("Библиотека развития")}</h1>')
     return (
         '<section class="panel gl-hero"><p class="eyebrow">GEN–OS / KNOWLEDGE</p>'
-        f'<h1>{tr("Библиотека развития")}</h1>'
+        f'{hero}'
         f'<p class="muted">{tr("Выбирай, что попробовать дальше. Материалы остаются у авторов; переход по ссылке не меняет твой прогресс.")}</p></section>'
         f'<nav class="gl-filters" aria-label="{tr("Все направления")}">{filters}</nav>'
-        + (chapter_entry if topic in ("", "people") else "") + f'<div class="gl-grid">{body}</div>'
+        + (f'<nav class="gl-filters gl-skills" aria-label="{tr("Навыки")}">{skill_nav}</nav>' if skill_nav else "")
+        + (chapter_entry if topic in ("", "people") and not link else "")
+        + f'<div class="gl-grid">{body}</div>'
     )
 
 

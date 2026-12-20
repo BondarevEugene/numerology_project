@@ -66,3 +66,46 @@ class LearningTest(unittest.TestCase):
         self.assertEqual(page.count('class="gl-card"'), len(learning.LIBRARY))
         self.assertEqual(page.count('rel="noopener noreferrer"'), len(learning.LIBRARY))
         self.assertEqual({d for d, _ in learning.LIBRARY.values()}, {"mind", "people", "body"})
+
+    def test_skill_materials_are_filtered_ranked_and_localized(self):
+        status, _, page = self.request("/learning?skill=neuro-trace&lang=uk")
+        self.assertEqual(status, "200 OK")
+        self.assertIn("Прочитати графік потенціалу дії", page)
+        self.assertIn("/learning?skill=neuro-trace&amp;lang=en", page)
+        self.assertIn("З чого почати", page)
+        self.assertIn("MIT OpenCourseWare", page)
+        self.assertLess(page.index("OpenStax · Rice University"), page.index("MIT OpenCourseWare"))
+        self.assertNotIn("Fluke", page)
+        self.assertEqual(page.count('class="gl-card"'), 3)
+        self.assertIn('/learning/skill?skill=neuro-trace', page)
+        lab = self.request("/learning/skill?skill=neuro-trace")[2]
+        self.assertIn("/learning?skill=neuro-trace", lab)
+        self.assertIn(learning.LIBRARY["openstax-action-potential"][1].resource.links["en"], lab)
+
+    def test_a_resource_can_be_reused_without_inventing_an_exercise(self):
+        _, _, page = self.request("/learning?skill=series-parallel&lang=en")
+        shared = learning.LIBRARY["openstax-series-circuits"][1].resource.links["en"]
+        self.assertIn(shared, page)
+        self.assertIn(shared, self.request("/learning?skill=auto-wiring")[2])
+        self.assertIn("there is no reviewed exercise", page)
+        self.assertNotIn("Go to the exercise", page)
+        self.assertEqual(page.count('class="gl-card"'), 1)
+        for query in ("skill=unknown", "skill=auto-wiring&skill=neuro-trace", "topic=body&skill=auto-wiring"):
+            self.assertEqual(self.request("/learning?" + query)[0], "400 Bad Request")
+
+    def test_skill_manifest_rejects_missing_resource_and_duplicate_binding(self):
+        import json
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "skills.json"
+            for materials in (
+                [{"resource": "unknown", "stage": "start"}],
+                [{"resource": "openstax-action-potential", "stage": "start"},
+                 {"resource": "openstax-action-potential", "stage": "deeper"}],
+                [{"resource": "openstax-action-potential", "stage": "practice"}],
+            ):
+                path.write_text(json.dumps({"version": 1, "skills": {"test": {
+                    "title": "Example", "practice": None, "materials": materials,
+                }}}))
+                with self.assertRaises(ValueError):
+                    learning.load_skill_links(path, learning.LIBRARY)

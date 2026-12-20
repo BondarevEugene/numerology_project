@@ -3,13 +3,16 @@
 from html import escape
 from urllib.parse import parse_qs, urlencode
 
-from . import accounts
-from .i18n import current_locale
+from . import accounts, learning
+from .i18n import current_locale, tr
 from .progress import profile_cookie
 from .skill_lab_content import MODULES
 
 PATH = "/learning/skill"
 PREFIX = "skill-lab:v1:"
+if (any(slug not in learning.SKILL_LINKS or learning.SKILL_LINKS[slug].practice != slug for slug in MODULES)
+        or any(item.practice is not None and item.practice not in MODULES for item in learning.SKILL_LINKS.values())):
+    raise ValueError("Invalid cross-reference between skills and lab practices")
 GRAPHICS = {
     "trace": (
         '<path class="sl-axis" d="M30 22v112h310M30 104h310"/>'
@@ -123,6 +126,22 @@ def _back():
             f'{copy("Вернуться", "Повернутися", "Go back")}</a>')
 
 
+def knowledge_panel(slug):
+    link = learning.SKILL_LINKS[slug]
+    first = learning.LIBRARY[link.materials[0].key][1]
+    resource = first.resource
+    language, href = resource.source
+    return (
+        f'<div class="sl-knowledge"><div><p class="eyebrow">{tr("С чего начать")}</p>'
+        f'<p>{tr(resource.title)} · {escape(resource.provider)} · {tr(learning.SOURCE_LOCALES[language])}</p>'
+        f'<p>{tr(first.apply)}</p>'
+        f'<a href="{escape(href)}" hreflang="{language}" target="_blank" rel="noopener noreferrer">'
+        f'{tr("Материал у автора")} ↗</a></div>'
+        f'<a class="lc-back" href="{escape(learning.skill_url(slug))}">{tr("Смотреть все материалы")} '
+        f'({len(link.materials)}) →</a></div>'
+    )
+
+
 def _render(slug, count, *, wrong=False):
     module = MODULES[slug]
     total = len(module.drills)
@@ -161,8 +180,7 @@ def _render(slug, count, *, wrong=False):
         f'<details class="sl-method"{" open" if count == 0 and not wrong else ""}>'
         f'<summary>{copy("Метод и разбор", "Метод і розбір", "Method and example")}</summary>'
         f'<p>{copy(*module.method)}</p><p>{copy(*module.example)}</p>'
-        f'<a href="{escape(module.source)}" lang="en" hreflang="en" target="_blank" rel="noopener noreferrer">'
-        f'{escape(module.publisher)} · EN ↗</a></details>{body}{_back()}</section>'
+        f'{knowledge_panel(slug)}</details>{body}{_back()}</section>'
     )
 
 

@@ -788,3 +788,9 @@ html:has(.vector-board[open]) { overflow:hidden; }
   .sl-card { grid-template-columns:auto minmax(0,1fr); gap:.6rem .7rem; }
   .sl-card-actions { grid-column:2; justify-items:start; }
 }
+
+.gl-skills { border-inline-start:2px solid #7b9b82; padding-inline-start:.65rem; }
+.sl-knowledge { border-top:1px solid var(--sl-rule); padding-top:.8rem; margin-top:1rem; }
+.sl-knowledge p { margin:.35rem 0; }
+.sl-knowledge a { display:inline-flex; align-items:center; min-height:44px; }
+.sl-knowledge > a:last-child { color:var(--sl-green); }

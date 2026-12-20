@@ -24,8 +24,6 @@ class Module:
     outcome: Copy
     method: Copy
     example: Copy
-    publisher: str
-    source: str
     drills: tuple[Drill, ...]
 
 
@@ -42,8 +40,6 @@ MODULES = {
         ("На обычной схеме быстрый подъём к пику — деполяризация, спад от пика — реполяризация.",
          "На типовій схемі швидке зростання до піка — деполяризація, спад від піка — реполяризація.",
          "On a typical trace, the steep rise to the peak is depolarization; the fall is repolarization."),
-        "OpenStax",
-        "https://openstax.org/books/anatomy-and-physiology-2e/pages/12-4-the-action-potential",
         (
             Drill(
                 ("Распознать фазу", "Розпізнати фазу", "Identify the phase"),
@@ -102,8 +98,6 @@ MODULES = {
         ("В простой цепи лампа — нагрузка; предохранитель защищает цепь, а масса служит частью обратного пути.",
          "У простому колі лампа — навантаження; запобіжник захищає коло, а маса є частиною зворотного шляху.",
          "In a simple circuit, the lamp is the load; the fuse protects the circuit and chassis ground forms part of the return path."),
-        "Fluke",
-        "https://www.fluke.com/en-us/learn/blog/automotive/electrical-automotive-troubleshooting",
         (
             Drill(
                 ("Проследить цепь", "Простежити коло", "Trace the circuit"),
