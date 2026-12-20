@@ -553,13 +553,16 @@ def serve_opportunities(catalog, reference, store, token, environ, method):
     if method not in {"GET", "POST"}:
         return "405 Method Not Allowed", error_page(translate("Метод не поддерживается.")), []
     try:
-        args = parse_qs(environ.get("QUERY_STRING", "")[:2048], max_num_fields=5)
+        args = parse_qs(environ.get("QUERY_STRING", "")[:2048], max_num_fields=6)
+        scenario = args.get("scenario", ["balance"])[0]
+        if scenario not in possibilities.SCENARIOS:
+            raise ValueError("Unknown scenario")
         role = args.get("role", [""])[0].removeprefix("onet:")
         history = store.history(token)
         if not role:
             default = store.route_choice(token, possibilities.PIN) or (history[-1].role if history else "")
             if default and method == "GET":
-                return "303 See Other", "", [("Location", possibilities.link(default))]
+                return "303 See Other", "", [("Location", possibilities.link(default, scenario=scenario))]
             if method == "POST":
                 raise ValueError("A role must be selected")
             return "200 OK", page_shell(
@@ -587,13 +590,13 @@ def serve_opportunities(catalog, reference, store, token, environ, method):
             if p:
                 assessed_roles[key] = p
         assessed, known = possibilities.inventory(history, store.prefixed_choices(token, possibilities.LEVEL), assessed_roles)
-        branches = possibilities.build(primary, candidates, assessed, known, related)
+        branches = possibilities.build(primary, candidates, assessed, known, related, scenario=scenario)
         skills = {s.key for b in branches for s, _ in b.entries}
         display = args.get("skill", [""])[0]
         if method == "GET":
             return "200 OK", page_shell(possibilities.render(
                 branches, store.attempts(token), len({h.role for h in history}),
-                display=display if display in skills else None,
+                display=display if display in skills else None, scenario=scenario,
             ), history_enabled=True), []
         length = int(environ.get("CONTENT_LENGTH") or 0)
         if not 0 < length <= 5000:
@@ -601,11 +604,11 @@ def serve_opportunities(catalog, reference, store, token, environ, method):
         form = parse_qs(environ["wsgi.input"].read(length).decode(), max_num_fields=2)
         if any(len(values)!=1 for values in form.values()):
             raise ValueError("Multiple values")
-        target = possibilities.link(role)
+        target = possibilities.link(role, scenario=scenario)
         if set(form) == {"pin"} and form["pin"][0] in {b.profession.key for b in branches}:
             selected = form["pin"][0]
             saved = store.save_route_choice(token, possibilities.PIN, selected)
-            target = possibilities.link(selected)
+            target = possibilities.link(selected, scenario=scenario)
         elif form.get("skill", [""])[0] in skills:
             key = form["skill"][0]
             if set(form) == {"skill","level"} and form["level"][0] in {"known","gap"}:

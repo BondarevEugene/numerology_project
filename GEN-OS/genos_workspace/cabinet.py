@@ -64,15 +64,20 @@ def render(content, *, signed_in, current_account):
         f'<nav class="cab-nav" aria-label="{tr("Разделы кабинета")}">'
         f'<p>{tr("РАЗВИТИЕ")}</p>{nav}</nav></details></aside>'
         f'<main id="cab-main" class="cab-main">{content}</main></div>'
-        '<footer class="cab-footer"><div class="cab-foot-identity">'
+        '<footer class="cab-footer"><div class="cab-evolution">'
+        f'<div class="cab-evolution-copy"><p><i aria-hidden="true"></i> GEN–OS / {tr("ЛИНИЯ РОСТА")}</p>'
+        f'<h2>{tr("Развитие не по прямой.")}</h2>'
+        f'<p>{tr("От первой оценки до нового направления: практика превращает шаги в опыт.")}</p>'
+        f'<ol aria-label="{tr("Этапы развития")}"><li><b>01</b> {tr("Отправная точка")}</li>'
+        f'<li><b>02</b> {tr("Практика")}</li><li><b>03</b> {tr("Новые возможности")}</li></ol></div>'
+        + footer_art() + '</div><div class="cab-foot-identity">'
         f'{MARK}<div><strong>GEN–OS</strong><p>{tr("Операционная система развития")}</p>'
         f'<small>{tr("Маршрут растёт вместе с тобой.")}</small></div></div>'
         f'<section><h2>{tr("Твой маршрут")}</h2><a href="/opportunities">{tr("Дерево возможностей")}</a>'
         f'<a href="/growth">{tr("План развития")}</a>'
         f'<a href="/history">{tr("Мой прогресс")}</a></section>'
         f'<section><h2>{tr("Справочники навыков")}</h2><a href="/esco">ESCO</a><a href="/digital">DigComp</a></section>'
-        + footer_art()
-        + '<div class="cab-foot-line"><span>GEN–OS / GENESIS</span>'
+        '<div class="cab-foot-line"><span>GEN–OS / GENESIS</span>'
         f'<span>{tr("Закрытый пилот")}</span></div></footer></div><script src="/assets/genos-board.js" defer></script>'
     )
 
