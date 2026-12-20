@@ -2484,5 +2484,53 @@
   "Киев": {
     "uk": "Київ",
     "en": "Kyiv"
+  },
+  "ПРОБА ПРОФЕССИИ · 01": {
+    "uk": "ПРОБА ПРОФЕСІЇ · 01",
+    "en": "CAREER TRIAL · 01"
+  },
+  "Что ты уточнишь первым, прежде чем браться за работу?": {
+    "uk": "Що ти уточниш спочатку, перш ніж братися до роботи?",
+    "en": "What would you clarify before getting started?"
+  },
+  "Попробовать рабочую задачу": {
+    "uk": "Спробувати робоче завдання",
+    "en": "Try a work task"
+  },
+  "Попробуй рабочую задачу": {
+    "uk": "Спробуй робоче завдання",
+    "en": "Try a work task"
+  },
+  "СИТУАЦИЯ": {
+    "uk": "СИТУАЦІЯ",
+    "en": "THE SITUATION"
+  },
+  "Уже знаю профессию": {
+    "uk": "Вже знаю професію",
+    "en": "I already know my target role"
+  },
+  "Открыть карту развития": {
+    "uk": "Відкрити карту розвитку",
+    "en": "Open your development map"
+  },
+  "Вакансии и зарплатные ориентиры": {
+    "uk": "Вакансії та зарплатні орієнтири",
+    "en": "Vacancies and salary benchmarks"
+  },
+  "За этой задачей — графический дизайн": {
+    "uk": "За цим завданням — графічний дизайн",
+    "en": "The profession behind this task: graphic design"
+  },
+  "Ты собрал первый бриф: что известно, какой вопрос меняет решение и что делать до согласования. Так уточняют задачу перед работой над макетом.": {
+    "uk": "Ти склав перший бриф: що відомо, яке запитання змінює рішення і що робити до погодження. Так уточнюють завдання перед роботою над макетом.",
+    "en": "You drafted a brief: what is known, what question could change the decision, and what to do before approval. This is how designers clarify the task before making a layout."
+  },
+  "Сценарий вымышленный. Связь с профессией:": {
+    "uk": "Сценарій вигаданий. Зв’язок із професією:",
+    "en": "Fictional exercise. Related occupational task:"
+  },
+  "согласование макета": {
+    "uk": "погодження макета",
+    "en": "confirm the layout with the client"
   }
 }

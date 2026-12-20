@@ -5,6 +5,7 @@ from html import escape
 from urllib.parse import parse_qs, urlencode
 
 from .i18n import current_locale, tr
+from . import trial
 from .market import MARKET
 from .market_sources import salary_sources, skill_trends
 
@@ -122,7 +123,9 @@ def render(snapshot, query, *, growth_enabled=False):
         f'<section class="panel"><h2>{label(data)}</h2><p>{label(data,"about")}</p>'
         f'<p>{tr("Вакансий в выборке:")} <strong>{data["vacancies"]}</strong> · '
         f'{tr("Проверено вручную")}: {data["reviewed"]} · {tr("Совпало по названию")}: {data["suggested"]}</p>'
-        f'<p><a class="route-cta" href="{escape(self_check)}">{tr(label_for_action)}</a></p></section>'
+        f'<p><a class="route-cta" href="{escape(self_check)}">{tr(label_for_action)}</a></p>'
+        + (trial.teaser(context="market") if growth_enabled and role == "onet:" + trial.ROLE else "")
+        + '</section>'
         f'<div class="market-grid"><section class="panel"><h2>{tr("Что упоминают работодатели")}</h2>'
         f'<p class="muted">{tr("Совпадения терминов, а не обязательные требования.")}</p>'
         + (f'<ul class="market-list">{observed}</ul>' if observed else f'<p>{tr("Совпадений пока нет.")}</p>')

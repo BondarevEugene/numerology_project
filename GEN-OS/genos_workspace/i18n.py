@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlencode
 
 LANGUAGES = {"uk": "Українська", "ru": "Русский", "en": "English"}
 COOKIE = "genos_lang"
-PATHS = {"/account": (), "/": ("role", "from_growth", "market", "since", "until"), "/history": (), "/route": (), "/transfer": (), "/design-route": (), "/skill-route": ("track",), "/practice": ("case", "attempt"),
+PATHS = {"/account": ("resume",), "/": ("role", "from_growth", "market", "since", "until"), "/history": (), "/route": (), "/transfer": (), "/design-route": (), "/skill-route": ("track",), "/practice": ("case", "attempt", "trial"),
          "/tasks": ("role", "offset"), "/esco": ("q",), "/digital": ("competence",)}
 PATHS["/growth"] = ("role", "market", "since", "until", "vector")
 PATHS["/opportunities"] = ("role", "skill", "scenario")

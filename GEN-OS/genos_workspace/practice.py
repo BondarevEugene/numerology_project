@@ -145,11 +145,12 @@ def parse_attempt(fields):
     return answers, ""
 
 
-def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *, context_html="", return_link=""):
+def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *,
+                  context_html="", return_link="", trial_action="", trial_result=""):
     parts = case_parts(case)
     transfer = case.key in CASE_INDEX
     track = TRACKS[CASE_INDEX[case.key][0]] if transfer else None
-    title = case.label if case.key in CHAPTER_PROMPTS or transfer else TITLE
+    title = "Попробуй рабочую задачу" if trial_action else case.label if case.key in CHAPTER_PROMPTS or transfer else TITLE
     nav = "".join(
         f'<li{" aria-current=page" if key == case.key else ""}>'
         f'<a href="{case_url(key)}">{tr(item.label)}</a></li>'
@@ -164,9 +165,10 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *
             for (_, _, prompt, _), answer in zip(parts, latest.answers, strict=True)
         )
         result = (
-            '<section id="practice-result" tabindex="-1" class="panel" aria-labelledby="practice-saved">'
+            f'<section id="practice-result" tabindex="-1" class="panel{" trial-saved" if trial_action else ""}"'
+            ' aria-labelledby="practice-saved">'
             f'<p class="eyebrow">{tr('РЕЗУЛЬТАТ ПРАКТИКИ')}</p><h2 id="practice-saved">{tr('Попытка сохранена')}</h2>'
-            f'<dl class="practice-record">{saved}</dl>'
+            f'{trial_result}<dl class="practice-record">{saved}</dl>'
             f'<p class="muted">{tr('Это запись практики и твоя самопроверка, не оценка уровня навыка.')}</p>'
             + (f'<p class="chapter-milestone"><span aria-hidden="true">◇</span>{tr(route_outcome)}</p>'
                if route_outcome else "")
@@ -196,18 +198,20 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *
     )
     samples = "".join(f"<li>{escape(tr(sample))}</li>" for sample in case.examples)
     alert = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
+    navigation = (f'<nav aria-label="{tr("Контексты упражнения")}"><ul class="practice-contexts">{nav}</ul></nav>'
+                  if not trial_action else "")
+    label = tr("СИТУАЦИЯ") if trial_action else tr(case.label).upper()
     return (
-        f'<p class="eyebrow">{tr('МОЙ МАРШРУТ / ПРАКТИКА')}</p>'
-        f'<h1>{tr(title)}</h1><nav aria-label="{tr('Контексты упражнения')}"><ul class="practice-contexts">{nav}</ul></nav>'
-        f'{result}<section id="practice-brief" class="practice-brief"><p class="eyebrow">{tr(case.label).upper()}</p>'
+        f'<p class="eyebrow">{tr("ПРОБА ПРОФЕССИИ · 01" if trial_action else "МОЙ МАРШРУТ / ПРАКТИКА")}</p>'
+        f'<h1>{tr(title)}</h1>{navigation}'
+        f'{result}<section id="practice-brief" class="practice-brief"><p class="eyebrow">{label}</p>'
         f'<h2>{tr(case.request)}</h2><p>{tr(case.facts)}</p>{context}</section>{context_html}'
         f'<p>{tr('Используй вымышленный пример, не добавляй имена, номера и данные клиентов.')}</p>'
         f'{skill_lens(parts) if case.key in ROUTE_CASES or transfer else ""}'
         + (f'<details><summary>{tr("Посмотреть пример ответа")}</summary><ol>{samples}</ol></details>'
            if case.examples else '')
-        + learning.panel(case.key)
-        + 
-        f'<form id="practice-form" class="practice-form" method="post" action="{case_url(case.key)}">{alert}'
+        + (learning.panel(case.key) if not trial_action else "")
+        + f'<form id="practice-form" class="practice-form" method="post" action="{escape(trial_action or case_url(case.key), quote=True)}">{alert}'
         f'{"".join(body)}<fieldset><legend>{tr('Самопроверка')}</legend>{checkboxes}</fieldset>'
         f'<p class="muted">{tr('Сохраняется в аккаунте. Автоматической оценки ответа нет.' if signed_in() else 'Сохраняется в локальном журнале. Автоматической оценки ответа нет.')}</p>'
         f'<button>{tr('Сохранить попытку')}</button></form>'
