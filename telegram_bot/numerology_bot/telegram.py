@@ -34,6 +34,7 @@ from numerology_bot.explorer import (
     topic_card,
 )
 from numerology_bot.i18n import LANGUAGES, ui
+from numerology_bot.monitoring import Metrics
 from numerology_bot.observations import LABELS
 from numerology_bot.pdf_report import render_pdf
 from numerology_bot.report import details, summary
@@ -314,10 +315,10 @@ async def _question(message, visit, url=None):
 
 
 def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: str = "",
-                 stars: StarsPDF | None = None) -> Router:
+                 stars: StarsPDF | None = None, metrics: Metrics | None = None) -> Router:
     url = portal_link(portal_url)
     router = Router(name="numerology")
-    payments = stars or StarsPDF()
+    payments = stars or StarsPDF(metrics=metrics)
 
     @router.errors()
     async def report_error(error: ErrorEvent):
@@ -348,18 +349,30 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             await message.answer(MESSAGES[visit.lang]["unavailable"],
                                  reply_markup=payments.support_keyboard(visit.lang))
             return
-        data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores,
-                                       sample=visit.sample, portal_url=url)
+        try:
+            data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores,
+                                           sample=visit.sample, portal_url=url)
+        except Exception:
+            if metrics:
+                metrics.pdf_failed += 1
+            raise
         if visits.get(user_id) is not visit:
             return
         if paid:
             await payments.offer(message, visit, amount, data)
         else:
-            await message.answer_document(
-                BufferedInputFile(data, filename="GENESIS-portrait.pdf"),
-                caption=cta.INVITE[visit.lang] + "\n\n" + cta.SEPARATE[visit.lang] if url else None,
-                reply_markup=_keyboard(portal_row(visit.lang, url)) if url else None,
-            )
+            try:
+                await message.answer_document(
+                    BufferedInputFile(data, filename="GENESIS-portrait.pdf"),
+                    caption=cta.INVITE[visit.lang] + "\n\n" + cta.SEPARATE[visit.lang] if url else None,
+                    reply_markup=_keyboard(portal_row(visit.lang, url)) if url else None,
+                )
+            except Exception:
+                if metrics:
+                    metrics.pdf_failed += 1
+                raise
+            if metrics:
+                metrics.pdf_delivered += 1
 
     async def show_home(message: Message, lang: str):
         await message.answer(menu_text(lang), reply_markup=menu_keys(lang, url))

@@ -14,6 +14,7 @@ from aiogram.types import Chat, Message, ReplyKeyboardMarkup, Update
 from pypdf import PdfReader
 
 from numerology_bot.explorer import portal_link
+from numerology_bot.monitoring import Metrics
 from numerology_bot.telegram import NAV_LABELS, Visits, bottom_keys, build_router
 
 
@@ -37,14 +38,15 @@ class RecordingSession(BaseSession):
         return data.as_(bot)
 
 
-def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
+def test_real_aiogram_handlers_from_language_to_pdf_and_expiry(monkeypatch):
     async def scenario():
         now = [100.0]
         visits = Visits(clock=lambda: now[0])
         session = RecordingSession()
         bot = Bot("12345678:" + "x" * 35, session=session)
         dp = Dispatcher()
-        dp.include_router(build_router(frozenset({20}), visits, portal_url="https://portal.example/"))
+        metrics = Metrics()
+        dp.include_router(build_router(frozenset({20}), visits, portal_url="https://portal.example/", metrics=metrics))
         seq = 0
 
         def actor(i):
@@ -139,7 +141,27 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             pdf = PdfReader(BytesIO(result.document.data))
             [annotation] = pdf.pages[2]["/Annots"]
             assert annotation.get_object()["/A"]["/URI"] == "https://portal.example/"
+            assert (metrics.pdf_delivered, metrics.pdf_failed) == (2, 0)
+
+            with monkeypatch.context() as patch:
+                def bad_render(*args, **kwargs):
+                    raise RuntimeError("fixture")
+                patch.setattr("numerology_bot.telegram.render_pdf", bad_render)
+                await incoming(callback=f"num:{nonce}:download")
+            assert (metrics.pdf_delivered, metrics.pdf_failed) == (2, 1)
+            with monkeypatch.context() as patch:
+                original_send = session.make_request
+
+                async def bad_send(bot, method, timeout=None):
+                    if isinstance(method, SendDocument):
+                        raise OSError("fixture")
+                    return await original_send(bot, method, timeout)
+                patch.setattr(session, "make_request", bad_send)
+                await incoming(callback=f"num:{nonce}:download")
+            assert (metrics.pdf_delivered, metrics.pdf_failed) == (2, 2)
             now[0] += 900
+            await incoming(callback=f"num:{nonce}:download", markup=portrait_markup, language_code="en")
+            assert (metrics.pdf_delivered, metrics.pdf_failed) == (2, 2)
             await incoming(callback=f"num:{nonce}:topics", markup=portrait_markup, language_code="en")
             prompt = session.calls[-1]
             assert isinstance(prompt, SendMessage) and "більше немає" in prompt.text
