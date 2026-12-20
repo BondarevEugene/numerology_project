@@ -12,6 +12,7 @@ COOKIE = "genos_lang"
 PATHS = {"/account": (), "/": ("role", "from_growth", "market", "since", "until"), "/history": (), "/route": (), "/transfer": (), "/design-route": (), "/skill-route": ("track",), "/practice": ("case", "attempt"),
          "/tasks": ("role", "offset"), "/esco": ("q",), "/digital": ("competence",)}
 PATHS["/growth"] = ("role", "market", "since", "until", "vector")
+PATHS["/opportunities"] = ("role", "skill")
 PATHS["/market"] = ("market", "since", "until", "role")
 MESSAGES = json.loads(Path(__file__).with_name("messages.json").read_text(encoding="utf-8"))
 EDITORIAL = json.loads(Path(__file__).with_name("editorial.json").read_text(encoding="utf-8"))

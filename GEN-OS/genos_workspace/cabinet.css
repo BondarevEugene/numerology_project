@@ -113,3 +113,69 @@ body:has(.cab-shell),body:has(.cab-entry) { background:#0b0e0d; color:#e7ede7; }
   .board-inline .board-body { min-height:345px; }
 }
 .board-surface button { -webkit-tap-highlight-color:transparent; }
+
+/* Cellular motif: nuclei and chromatids stay decorative; only links carry focus. */
+.cab-footer {
+  min-height:285px;
+  background:radial-gradient(ellipse at 87% 85%,#21342a 0,transparent 55%),linear-gradient(130deg,#111912,#0c120e);
+  border-block-start:2px solid #50735a;
+  align-content:start;
+}
+.cab-foot-art { bottom:0; width:min(69vw,65rem); opacity:.77; color:#7ba984; z-index:-1; }
+.cab-foot-art .cell-edge { fill:#17251dcc; stroke:#5d8a68; stroke-width:1.5; }
+.cab-foot-art .cell-inner { stroke:#4c7957; stroke-dasharray:3 6; }
+.cab-foot-art .cell-nucleus { fill:#233e2d; stroke:#78a886; stroke-width:1.2; }
+.cab-foot-art .chromosome { stroke:#9cbd94; stroke-width:3; stroke-linecap:round; }
+.cab-foot-art .neural-wire { stroke:#5a8263; stroke-dasharray:2 5; }
+.cab-foot-art .neural-wire.accent { stroke:#86aa82; stroke-dasharray:none; stroke-width:1.65; }
+.cab-foot-art .synapse { fill:#b1d3a3; }
+.cab-foot-line { margin-top:1rem; background:#121d15ad; }
+
+.op-hero { max-width:65rem; }
+.op-hero h1 { margin:.2rem 0; }
+.op-hero > p { color:var(--muted); }
+.op-hero .eyebrow { color:var(--green); }
+.op-legend,.op-stats { display:flex; flex-wrap:wrap; gap:.35rem .8rem; color:var(--muted); font-size:.8rem; }
+.op-legend span { padding:.28rem .65rem; border-radius:2rem; border:1px solid #34483a; }
+.op-legend .known { color:#b5d2aa; background:#1c2d21; }
+.op-legend .gap { color:#e0c193; background:#2c2218; border-color:#695940; }
+.op-legend .unknown { color:#bfcbc7; border-style:dashed; }
+.op-map { margin:1rem 0 2rem; scroll-margin-top:80px; }
+.op-map .board-inline .board-body { min-height:clamp(420px,59vh,680px); }
+.op-map .board-surface .board-card.known { background:#213025; border-color:#7ca982; }
+.op-map .board-surface .board-card.known span { color:#b5d2aa; }
+.op-map .board-surface .board-card.gap { background:#282217; border-color:#8b7453; }
+.op-map .board-surface .board-card.unknown { background:#191f1d; border-color:#67746c; border-style:dashed; }
+.board-wire.known { stroke:#8bb68e; }
+.board-wire.gap { stroke:#ac8b59; }
+.board-wire.unknown { stroke:#627269; stroke-dasharray:3 4; }
+.board-surface.has-selection .board-wire:not(.is-related) { opacity:.22; }
+.board-surface .board-wire.is-related { stroke:#bce0b1; stroke-width:2; }
+.mini-mark.known { fill:#94b594; }
+.mini-mark.gap { fill:#b29570; }
+.mini-mark.unknown { fill:#729085; }
+.op-branches { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 17rem),1fr)); gap:.8rem; }
+.op-branches>h2,.op-branches>p { grid-column:1/-1; margin:0; }
+.op-branch { border:1px solid #384d3d; padding:1rem; border-radius:.6rem; background:#141c16; scroll-margin-top:80px; }
+.op-branch:first-of-type { border-block-start:3px solid #91b590; }
+.op-branch h3 { overflow-wrap:anywhere; margin:.25rem 0 .6rem; }
+.op-branch details { margin:.42rem 0; }
+.op-branch details:last-of-type { margin-block-end: .8rem; }
+.op-branch ul { max-height:15rem; overflow:auto; margin:.2rem 0 .5rem; padding-inline-start:1.1rem; }
+.op-state { display:flex; flex-wrap:wrap; gap:.4rem; }
+.op-state button:disabled { opacity:.47; cursor:default; }
+.op-challenge { margin-top:.95rem; padding: .8rem; border:1px solid #536b55; border-radius:.5rem; background:#17271d; }
+.op-challenge h4 { margin:.35rem 0; font-size:1rem; }
+.op-challenge textarea { width:100%; min-height:3.8rem; }
+.op-earned { color:#b2d0a5; font-weight:700; }
+.op-medals { scroll-margin-top:80px; margin-top:1.5rem; }
+.op-medals h2 span { display:inline-block; border:1px solid #56775d; color:#b2d0a5; border-radius:2rem; padding:.06rem .55rem; font:650 .8rem system-ui; vertical-align:middle; }
+.op-medals ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 15rem),1fr)); gap:.6rem; list-style:none; padding:0; }
+.op-medals li { display:grid; align-items:center; grid-template-columns:2rem 1fr; gap:.25rem .6rem; padding:.75rem; border-radius:.5rem; border:1px solid #536b55; background:#192a1f; }
+.op-medals li span { grid-row:span 2; color:#b2d0a5; font-size:1.55rem; }
+.op-medals time { color:var(--muted); font-size:.75rem; }
+@media(max-width:859px) {
+  .cab-footer { min-height:340px; }
+  .cab-foot-art { opacity:.36; width:min(110vw,56rem); }
+  .op-map .board-inline .board-body { min-height:380px; }
+}

@@ -304,6 +304,34 @@ class Reference:
             return Profession(key, en if locale == "en" else uk or en,
                               en_desc if locale == "en" else uk_desc or en_desc, skills)
 
+    def esco_neighbors(self, role, locale="uk", limit=24):
+        """Shortlist by exact shared ESCO identifiers; no name or crosswalk inference."""
+        with closing(_open(self.path)) as db:
+            rows = db.execute("""
+                SELECT c.id, sum(1 + (other.importance = 'essential')) AS overlap
+                FROM esco_concept src
+                JOIN esco_relation start ON start.occupation_uri = src.uri
+                JOIN esco_relation other ON other.skill_uri = start.skill_uri
+                JOIN esco_concept c ON c.uri = other.occupation_uri
+                WHERE src.kind='occupation' AND src.id=? AND c.id != src.id
+                GROUP BY c.id ORDER BY overlap DESC,c.id LIMIT ?
+            """, (role.removeprefix("esco:"),limit)).fetchall()
+        return tuple(self.esco_profession("esco:" + key, locale) for key, _ in rows)
+
+    def onet_neighbors(self, role):
+        """Preserve the published Related Occupations link as a separate signal."""
+        with closing(_open(self.path)) as db:
+            source = db.execute(
+                "SELECT columns_json FROM onet_columns WHERE dataset='Related Occupations'"
+            ).fetchone()
+            if not source:
+                return ()
+            column = json.loads(source[0]).index("Related O*NET-SOC Code")
+            return tuple(json.loads(payload)[column] for payload, in db.execute(
+                "SELECT payload FROM onet_record WHERE dataset='Related Occupations' AND role=? ORDER BY ordinal",
+                (role,),
+            ))
+
     def has_source(self, source):
         with closing(_open(self.path)) as db:
             return bool(db.execute("SELECT 1 FROM edition WHERE source=?", (source,)).fetchone())

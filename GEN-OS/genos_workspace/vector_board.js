@@ -70,6 +70,7 @@
   const clearInspector = () => {
     inspector.hidden = true;
     root.classList.remove("has-selection");
+    for (const wire of root.querySelectorAll(".is-related")) wire.classList.remove("is-related");
     if (selected) {
       selected.classList.remove("is-selected");
       selected.setAttribute("aria-pressed", "false");
@@ -95,6 +96,9 @@
       selected.setAttribute("aria-pressed", "true");
       inspector.hidden = false;
       root.classList.add("has-selection");
+      for (const wire of root.querySelectorAll(".board-wire")) {
+        if (wire.dataset.from === card.dataset.node || wire.dataset.to === card.dataset.node) wire.classList.add("is-related");
+      }
       if (matchMedia("(max-width: 1100px)").matches) {
         const viewBox = view.getBoundingClientRect();
         const available = Math.max(80, inspector.getBoundingClientRect().top - viewBox.top);
@@ -130,13 +134,25 @@
     requestAnimationFrame(() => { refresh(); view.focus({preventScroll:true}); });
   };
   launch.addEventListener("click", open);
+  root.addEventListener("click", e => {
+    const link = e.target.closest('a[href^="#op-branch-"]');
+    if (link && dialog.open) {
+      const section = document.getElementById(link.hash.slice(1));
+      dialog.close();
+      if (section) setTimeout(() => section.scrollIntoView(), 70);
+    }
+  });
   dialog.addEventListener("close", () => {
     points.clear();
     inline.append(root);
     setFormMode();
     requestAnimationFrame(() => { refresh(); root.querySelector('[data-control="expand"]').focus(); });
   });
-  requestAnimationFrame(refresh);
+  requestAnimationFrame(() => {
+    refresh();
+    const selected = inline.closest(".op-map")?.querySelector(".board-card.is-focused");
+    if (selected) { current(); selected.click(); }
+  });
   if ("ResizeObserver" in window) {
     let previousWidth = 0, previousHeight = 0;
     new ResizeObserver(() => {

@@ -9,7 +9,8 @@ ASSETS = {"/assets/genos-board.js": (ROOT / "vector_board.js").read_bytes()}
 
 SECTIONS = (
     ("/account", "Обзор", "home"),
-    ("/growth", "Карта развития", "graph"),
+    ("/opportunities", "Дерево возможностей", "branch"),
+    ("/growth", "План развития", "graph"),
     ("/", "Профессии и навыки", "compass"),
     ("/practice", "Практика", "layers"),
     ("/history", "Мой прогресс", "pulse"),
@@ -66,14 +67,41 @@ def render(content, *, signed_in, current_account):
         '<footer class="cab-footer"><div class="cab-foot-identity">'
         f'{MARK}<div><strong>GEN–OS</strong><p>{tr("Операционная система развития")}</p>'
         f'<small>{tr("Маршрут растёт вместе с тобой.")}</small></div></div>'
-        f'<section><h2>{tr("Твой маршрут")}</h2><a href="/growth">{tr("Карта развития")}</a>'
+        f'<section><h2>{tr("Твой маршрут")}</h2><a href="/opportunities">{tr("Дерево возможностей")}</a>'
+        f'<a href="/growth">{tr("План развития")}</a>'
         f'<a href="/history">{tr("Мой прогресс")}</a></section>'
         f'<section><h2>{tr("Справочники навыков")}</h2><a href="/esco">ESCO</a><a href="/digital">DigComp</a></section>'
-        '<svg class="cab-foot-art" viewBox="0 0 360 132" aria-hidden="true" fill="none">'
-        '<path d="M2 129 110 75l75 27L292 37l68 10M39 132l71-57 59-43 75 18 48-13 35-34M110 75l134-25 41 61 75-64'
-        'M185 102l59-52m-75-18 16 70m107-65-7 74" stroke="currentColor"/>'
-        '<g fill="currentColor"><circle cx="110" cy="75" r="4"/><circle cx="185" cy="102" r="3"/>'
-        '<circle cx="244" cy="50" r="5"/><circle cx="292" cy="37" r="3"/><circle cx="327" cy="3" r="3"/></g></svg>'
-        '<div class="cab-foot-line"><span>GEN–OS / GENESIS</span>'
+        + footer_art()
+        + '<div class="cab-foot-line"><span>GEN–OS / GENESIS</span>'
         f'<span>{tr("Закрытый пилот")}</span></div></footer></div><script src="/assets/genos-board.js" defer></script>'
+    )
+
+
+def footer_art():
+    """Cell -> connection -> branching chain, drawn as an accessible decorative vector."""
+    sites = ((98, 164, 59), (269, 72, 51), (438, 152, 65), (624, 55, 44), (786, 129, 54))
+    cells = []
+    for i,(x,y,r) in enumerate(sites):
+        cells.append(
+            f'<g transform="translate({x} {y})">'
+            f'<path class="cell-edge" d="M0 {-r} C{r*.53} {-r} {r} {-r*.45} {r} 0'
+            f'C{r} {r*.55} {r*.56} {r} 0 {r}S{-r} {r*.50} {-r} 0S{-r*.55} {-r} 0 {-r}Z"/>'
+            f'<circle r="{r-8}" class="cell-inner"/><circle r="{r*.40}" class="cell-nucleus"/>'
+            '<path class="chromosome" d="M-12-20c0 16 25 21 25 40m0-40c0 16-25 21-25 40'
+            'M6-25c0 14 14 22 16 34m0-37C20-14 6-7 5 2"/>'
+            f'<circle cx="{-r*.64}" cy="{r*.45}" r="3" class="synapse"/>'
+            f'<circle cx="{r*.51}" cy="{-r*.55}" r="{2+i%3}" class="synapse"/>'
+            '</g>'
+        )
+    return (
+        '<svg class="cab-foot-art" viewBox="0 0 900 260" aria-hidden="true" fill="none">'
+        '<path class="neural-wire" d="M0 216Q66 215 98 164T269 72Q340 23 438 152T624 55Q689 44 786 129T900 82'
+        'M0 247 98 164 203 244 438 152 558 217 786 129 887 218M44 30 98 164 200 18 269 72 366 15'
+        'M269 72 366 15 438 152 509 27 624 55 721 15 786 129M558 217 624 55 786 129 805 18'
+        'M98 164 33 110 5 137m198 107 43-59 91 7m221 25-79 23m242-225 23 34 61-31"/>'
+        '<path class="neural-wire accent" d="M0 216Q66 215 98 164T269 72Q340 23 438 152T624 55Q689 44 786 129T900 82"/>'
+        '<g class="synapse"><circle cx="203" cy="244" r="4"/><circle cx="366" cy="15" r="3"/>'
+        '<circle cx="558" cy="217" r="5"/><circle cx="721" cy="15" r="3"/><circle cx="805" cy="18" r="4"/>'
+        '<circle cx="887" cy="218" r="3"/><circle cx="44" cy="30" r="3"/></g>'
+        + "".join(cells) + '</svg>'
     )

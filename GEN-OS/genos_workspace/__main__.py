@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 from wsgiref.simple_server import make_server
 
-from . import accounts, growth, market_view
+from . import accounts, growth, market_view, possibilities
 from .market import MarketSnapshot
 from .catalog import ARCHIVE, SOURCE
 from . import cabinet
@@ -522,10 +522,10 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
             f'<h1>{tr("Мой аккаунт")}</h1><p>{escape(identity.login)}</p>'
             f'<p>{tr("Войди на другом устройстве с тем же ключом, чтобы продолжить.")}</p>'
             f'<p><a class="route-cta" href="{escape(target)}">{tr("Продолжить маршрут")}</a></p>'
-            f'<p><a href="/history">{tr("История")}</a></p>'
+            f'<p><a href="/history">{tr("История")}</a> · <a href="/opportunities">{tr("Дерево возможностей")}</a></p>'
             f'<form method="post" action="/logout"><button>{tr("Выйти на этом устройстве")}</button></form></section>'
         )
-        return "200 OK", page_shell(page, history_enabled=True), []
+        return "200 OK", page_shell(page + possibilities.rewards(store.attempts(profile)), history_enabled=True), []
     if method != "POST":
         return "405 Method Not Allowed", error_page(translate("Метод не поддерживается.")), []
     if identity:
@@ -547,6 +547,86 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
         headers.append(("Set-Cookie", auth.cookie(name=accounts.COOKIE)))
     return "303 See Other", "", headers
 
+
+
+def serve_opportunities(catalog, reference, store, token, environ, method):
+    if method not in {"GET", "POST"}:
+        return "405 Method Not Allowed", error_page(translate("Метод не поддерживается.")), []
+    try:
+        args = parse_qs(environ.get("QUERY_STRING", "")[:2048], max_num_fields=5)
+        role = args.get("role", [""])[0].removeprefix("onet:")
+        history = store.history(token)
+        if not role:
+            default = store.route_choice(token, possibilities.PIN) or (history[-1].role if history else "")
+            if default and method == "GET":
+                return "303 See Other", "", [("Location", possibilities.link(default))]
+            if method == "POST":
+                raise ValueError("A role must be selected")
+            return "200 OK", page_shell(
+                f'<section class="panel"><h1>{tr("Дерево возможностей")}</h1>'
+                f'<p>{tr("Выбери стартовую профессию. Мы покажем общие навыки, пробелы и смежные направления.")}</p>'
+                f'<p><a class="route-cta" href="/">{tr("Выбрать профессию")}</a> · <a href="/esco">ESCO</a></p></section>'
+                + possibilities.rewards(store.attempts(token)), history_enabled=True,
+            ), []
+        primary = catalog.get(role)
+        if reference and role.startswith("esco:"):
+            primary = reference.esco_profession(role, current_locale())
+        if not primary:
+            return "404 Not Found", error_page(translate("Профессия не найдена.")), []
+        if role.startswith("esco:"):
+            similar = reference.esco_neighbors(role, current_locale()) if reference else ()
+            candidates = {p.key: p for p in similar if p}
+            related = ()
+        else:
+            candidates = catalog
+            related = reference.onet_neighbors(role) if reference else ()
+        assessed_roles = {role: primary}
+        for key in {h.role for h in history} - {role}:
+            p = catalog.get(key) or (
+                reference.esco_profession(key, current_locale()) if reference and key.startswith("esco:") else None)
+            if p:
+                assessed_roles[key] = p
+        assessed, known = possibilities.inventory(history, store.prefixed_choices(token, possibilities.LEVEL), assessed_roles)
+        branches = possibilities.build(primary, candidates, assessed, known, related)
+        skills = {s.key for b in branches for s, _ in b.entries}
+        display = args.get("skill", [""])[0]
+        if method == "GET":
+            return "200 OK", page_shell(possibilities.render(
+                branches, store.attempts(token), len({h.role for h in history}),
+                display=display if display in skills else None,
+            ), history_enabled=True), []
+        length = int(environ.get("CONTENT_LENGTH") or 0)
+        if not 0 < length <= 5000:
+            raise ValueError("Invalid opportunity form")
+        form = parse_qs(environ["wsgi.input"].read(length).decode(), max_num_fields=2)
+        if any(len(values)!=1 for values in form.values()):
+            raise ValueError("Multiple values")
+        target = possibilities.link(role)
+        if set(form) == {"pin"} and form["pin"][0] in {b.profession.key for b in branches}:
+            selected = form["pin"][0]
+            saved = store.save_route_choice(token, possibilities.PIN, selected)
+            target = possibilities.link(selected)
+        elif form.get("skill", [""])[0] in skills:
+            key = form["skill"][0]
+            if set(form) == {"skill","level"} and form["level"][0] in {"known","gap"}:
+                saved = store.save_route_choice(token, possibilities.LEVEL + key, form["level"][0])
+                target += "&" + urlencode({"skill":key}) + "#op-board"
+            elif set(form) == {"skill","evidence"} and key in growth.METHODS:
+                evidence = form["evidence"][0].strip()
+                if not 12 <= len(evidence) <= 600:
+                    raise ValueError("Evidence outside bounds")
+                saved = store.save_badge_once(token, possibilities.BADGE + possibilities.TASK_FOR[key], evidence)
+                target += "#achievements"
+            else:
+                raise ValueError("Unsupported skill action")
+        else:
+            raise ValueError("Not a graph node")
+        headers = [("Location",target)]
+        if saved != token:
+            headers.append(("Set-Cookie",profile_cookie(saved)))
+        return "303 See Other", "", headers
+    except (ValueError, UnicodeError):
+        return "400 Bad Request", error_page(translate("Некорректные параметры.")), []
 
 
 def serve_growth(catalog, reference, snapshot, store, token, environ, method):
@@ -645,6 +725,8 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
             start_response("200 OK", [("Content-Type", "text/javascript; charset=utf-8"),
                          ("Content-Length", str(len(asset))), ("Cache-Control", "no-store")])
             return [asset if method == "GET" else b""]
+        elif path == possibilities.PATH and store:
+            status, page, extra_headers = serve_opportunities(catalog, reference, store, token, environ, method)
         elif path == growth.PATH and store:
             status, page, extra_headers = serve_growth(catalog, reference, market, store, token, environ, method)
         elif path == "/market" and market:
