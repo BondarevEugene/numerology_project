@@ -17,7 +17,10 @@ from numerology_bot import cta, cycle
 from numerology_bot.editorial import Editorial
 from numerology_bot.engine import Profile
 from numerology_bot.explorer import portal_link
+from numerology_bot.first_step import SOURCE_URL, FirstStep
+from numerology_bot.first_step import WORDS as STEP_WORDS
 from numerology_bot.i18n import ui
+from numerology_bot.magazine import COPY as JOURNAL
 from numerology_bot.observations import LABELS
 from numerology_bot.report import report_content
 
@@ -118,7 +121,7 @@ def _chromosome(c, x, y, width, height, *, face=MINT):
     c.restoreState()
 
 
-def _page(c, lang, number, total):
+def _page(c, lang, number, total, *, notice=None):
     c.setFillColor(PAPER)
     c.rect(0, 0, W, H, fill=1, stroke=0)
     _chromosome(c, X + 7, H - 61, 5, 21, face=EMERALD)
@@ -126,7 +129,7 @@ def _page(c, lang, number, total):
     _text(c, "O M N I F A C T O R Y", H - 39, x=W - X - 122, width=122, size=8, leading=14, color=SOFT)
     _rule(c, H - 76)
     _rule(c, 54)
-    _text(c, ui(lang, "notice"), 44, width=CW - 65, size=8, leading=11, color=SOFT)
+    _text(c, notice or ui(lang, "notice"), 44, width=CW - 65, size=8, leading=11, color=SOFT)
     _text(c, f"{number:02d} / {total:02d}", 44, width=59, x=W - X - 51, size=8, leading=11, color=EMERALD, font="Bold")
 
 
@@ -191,9 +194,38 @@ def _cycle_page(c, profile, lang, report_year):
     _text(c, notice, y-8, size=10, leading=15, color=MINT)
 
 
+def _first_step_page(c, lang: str, first_step: FirstStep):
+    words = STEP_WORDS[lang]
+    _label(c, "GENESIS  /  PRACTICE", 740, color=EMERALD)
+    y = _text(c, words.title, 709, size=34, leading=42, font="Display", color=LIGHT)
+    _text(c, words.subtitle, y-8, size=12, color=MINT)
+    lane = X + 22
+    c.setStrokeColor(EMERALD)
+    c.setLineWidth(1)
+    c.line(lane, 369, lane, 601)
+    for idx, (heading, value) in enumerate(first_step.cards(lang), 1):
+        y = 601 - (idx - 1) * 77
+        _rect(c, X + 48, y - 38, CW - 48, 68, CHARCOAL, 8, border=FADE)
+        c.setFillColor(EMERALD if idx == 3 else TILE)
+        c.setStrokeColor(EMERALD)
+        c.circle(lane, y, 12, stroke=1, fill=1)
+        c.setFillColor(CHARCOAL if idx == 3 else MINT)
+        c.setFont("Bold", 8)
+        c.drawCentredString(lane, y-3, f"{idx:02d}")
+        _label(c, heading, y+20, x=X+61, width=CW-75, color=EMERALD if idx == 3 else MINT)
+        _text(c, value, y+2, x=X+61, width=CW-75, size=12, leading=16)
+    _rect(c, X, 183, CW, 117, TILE, 10, border=FADE)
+    _label(c, words.week_title, 280, x=X+16, width=CW-32, color=COPPER)
+    _text(c, words.week_prompt, 256, x=X+16, width=CW-32, size=12, leading=17)
+    _rule(c, 215, x=X+16, width=CW-32)
+    _rule(c, 197, x=X+16, width=CW-32)
+    _text(c, words.source, 151, size=10, leading=14, color=MINT)
+    c.linkURL(SOURCE_URL, (X, 123, X + CW, 155), relative=0, thickness=0)
+
+
 def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), *,
                sample: bool = False, portal_url: str | None = None, editorial: Editorial | None = None,
-               report_year: int | None = None) -> bytes:
+               report_year: int | None = None, first_step: FirstStep | None = None) -> bytes:
     _fonts()
     doc = report_content(profile, lang, editorial=editorial)
     words = COPY[lang]
@@ -204,7 +236,9 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
     c.setAuthor("OmniFactory")
     c.setSubject("GENESIS · Numerology reflection")
     has_editorial = bool(doc["describing"])
-    total = 5 if has_editorial else 4
+    first_step = None if sample else first_step
+    total = (5 if has_editorial else 4) + (1 if first_step else 0)
+    content_total = total - (1 if first_step else 0)
     _page(c, lang, 1, total)
     _rect(c, X, 462, CW, 291, CHARCOAL, 16, border=FADE)
     _label(c, f"{ui(lang, 'signature')}  /  {profile.birth:%d.%m.%Y}", 724, x=X+24, width=315, color=MINT)
@@ -249,7 +283,7 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
             y = _text(c, doc[key], y-4, size=13, leading=19)
         c.showPage()
 
-    _page(c, lang, total - 2, total)
+    _page(c, lang, content_total - 2, total)
     y = _text(c, words[7], 741, size=29, leading=38, font="Display") - 22
     for i,(key, prompt) in enumerate(doc["sections"], 1):
         _label(c, f"{i:02d}", y, width=37, color=EMERALD)
@@ -263,9 +297,14 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
         y = _text(c, prompt, y-4, size=11, leading=15, color=SOFT)
     c.showPage()
 
-    _page(c, lang, total - 1, total)
+    _page(c, lang, content_total - 1, total)
     _cycle_page(c, profile, lang, report_year)
     c.showPage()
+
+    if first_step is not None:
+        _page(c, lang, total - 1, total, notice=JOURNAL[lang].not_assessment)
+        _first_step_page(c, lang, first_step)
+        c.showPage()
 
     _page(c, lang, total, total)
     y = _text(c, words[9], 741, size=27, leading=35, font="Display") - 22

@@ -38,6 +38,8 @@ from numerology_bot.explorer import (
     portal_link,
     topic_card,
 )
+from numerology_bot.first_step import WORDS as STEP_WORDS
+from numerology_bot.first_step import FirstStep
 from numerology_bot.guide_catalog import Guide, GuideCatalog
 from numerology_bot.i18n import LANGUAGES, ui
 from numerology_bot.magazine import COPY as JOURNAL
@@ -110,6 +112,14 @@ class Journal:
     act: int | None = None
     view: str = ""
     year: tuple[int, int] | None = None
+
+    def first_step(self) -> FirstStep | None:
+        if self.blocker is None or self.act is None:
+            return None
+        return FirstStep(self.blocker, self.act)
+
+    def carry_answers(self, previous: Journal) -> None:
+        self.blocker, self.act = previous.blocker, previous.act
 
 
 @dataclass(slots=True)
@@ -252,7 +262,7 @@ def actions(visit: Visit, *, expanded: bool = False, url: str | None = None):
         [button(NAV_LABELS[lang][4], "download")],
         [_button(local.story, marker + "story")],
         [_button(local.scene, marker + "scene")],
-        [_button(local.behavior, marker + "behavior")],
+        [_button("🧭 " + STEP_WORDS[lang].title, marker + "behavior")],
         [_button(local.year, marker + "year")],
         [button("🗂 " + COPY[lang]["topics"], "topics"), button(ui(lang, toggle), toggle)],
         [button("📅 " + ui(lang, "new"), "reset")],
@@ -384,11 +394,17 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             plan, fact = local.plans[state.blocker]
             text = (f"{local.behavior} · 3/3\n\n{local.outcomes[state.act]}\n\n"
                     f"{local.plan}\n{plan}\n\n{local.evidence}\n{fact}\n\n{local.not_assessment}")
+            if not visit.pair_mode and not visit.sample and not payments.settings.enabled:
+                words = STEP_WORDS[visit.lang]
+                text += "\n\n" + (words.in_pdf if visit.profile else words.add_date)
             rows = [[_button(local.changed, marker + "redo")]]
         await emit(text, reply_markup=journal_keys(visit, rows, portal=state.view == "plan"))
 
     async def begin_portrait(user_id: int, lang: str, profile: Profile, *, sample=False, flow_keyboard=False):
+        previous = visits.get(user_id)
         visit = visits.put(user_id, lang, profile, sample=sample)
+        if not sample and previous and previous.profile is None and not previous.pair_mode:
+            visit.journal.carry_answers(previous.journal)
         visit.flow_keyboard = flow_keyboard
         visit.editorial = await catalog.get(profile.archetype, lang)
         return visit if visits.get(user_id) is visit else None
@@ -437,9 +453,11 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             await refresh_fallback(visit)
             if visits.get(user_id) is not visit:
                 return
+        first_step = visit.journal.first_step() if not paid and not visit.sample else None
         try:
             data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores,
-                                           sample=visit.sample, portal_url=url, editorial=visit.editorial)
+                                           sample=visit.sample, portal_url=url, editorial=visit.editorial,
+                                           first_step=first_step)
         except Exception:
             if metrics:
                 metrics.pdf_failed += 1
@@ -527,6 +545,8 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                 await message.answer(_present(sample), reply_markup=actions(sample, url=url))
         elif action == "create":
             state = visits.put(user_id, lang)
+            if current.profile is None and not current.pair_mode:
+                state.journal.carry_answers(current.journal)
             state.flow_keyboard = True
             await message.answer(ui(lang, "ask"), reply_markup=bottom_keys(lang))
 

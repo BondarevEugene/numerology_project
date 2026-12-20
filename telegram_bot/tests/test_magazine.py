@@ -7,9 +7,12 @@ from aiogram import Bot, Dispatcher
 from aiogram.methods import SendDocument, SendPhoto
 from aiogram.types import ReplyKeyboardMarkup, Update
 from PIL import Image
+from pypdf import PdfReader
 from test_telegram_flow import RecordingSession
 
 from numerology_bot.cycle import personal_year
+from numerology_bot.first_step import SOURCE_URL
+from numerology_bot.first_step import WORDS as STEP_WORDS
 from numerology_bot.guide_catalog import ASSET, QUERY, GuideCatalog, bundled, validate
 from numerology_bot.i18n import LANGUAGES
 from numerology_bot.magazine import COPY
@@ -143,7 +146,16 @@ def test_real_bot_magazine_story_scene_behavior_without_dob_and_cycle_with_pdf(l
             download = f"num:{state.nonce}:download"
             assert keys(result)[0].callback_data == download
             assert state.profile.archetype == 8 and not calls
-            assert isinstance(await incoming(cb=download), SendDocument)
+            pdf = await incoming(cb=download)
+            assert isinstance(pdf, SendDocument)
+            pages = PdfReader(BytesIO(pdf.document.data)).pages
+            recap = pages[-2]
+            assert STEP_WORDS[locale].title in recap.extract_text()
+            assert local.outcomes[2] in recap.extract_text()
+            assert local.plans[0][1] in recap.extract_text()
+            assert "17.02.2001" not in recap.extract_text()
+            assert recap["/Annots"][0].get_object()["/A"]["/URI"] == SOURCE_URL
+            assert pages[-1]["/Annots"][0].get_object()["/A"]["/URI"] == PORTAL
 
             result = await incoming(cb=prefix+"story")
             assert all(word in result.text for word in ("Fixture biography", "01.01.1900", local.story_disclaimer))
@@ -153,7 +165,7 @@ def test_real_bot_magazine_story_scene_behavior_without_dob_and_cycle_with_pdf(l
             assert len([button for button in keys(result) if (button.callback_data or "").startswith(prefix+"pick")]) == 3
             result = await incoming(cb=prefix+"pick1")
             assert "Result B / cost B." in result.text and local.evidence in result.text
-            assert state.journal.blocker is None  # story decision not used to rank behavior
+            assert (state.journal.blocker, state.journal.act) == (0, 2)  # fictional choice cannot change the plan
             assert any(button.callback_data == prefix+"behavior" for button in keys(result))
             assert calls == [(8, locale)]
             result = await incoming(cb=prefix+"year")
@@ -165,6 +177,11 @@ def test_real_bot_magazine_story_scene_behavior_without_dob_and_cycle_with_pdf(l
             result = await incoming(cb=prefix+"back")
             assert keys(result)[0].callback_data == download
             assert isinstance(await incoming(cb=download), SendDocument)
+
+            await incoming(cb=prefix+"behavior")
+            await incoming(cb=prefix+"redo")
+            plain = await incoming(cb=download)
+            assert len(PdfReader(BytesIO(plain.document.data)).pages) == len(pages) - 1
 
             # Other users/groups cannot act on a private portrait, and erased
             # visits and old callbacks cannot recover a date or previous choices.
