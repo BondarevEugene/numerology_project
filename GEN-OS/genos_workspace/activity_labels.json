@@ -1,0 +1,166 @@
+{
+  "Getting Information": {
+    "ru": "Сбор информации",
+    "uk": "Збирання інформації"
+  },
+  "Monitoring Processes, Materials, or Surroundings": {
+    "ru": "Наблюдение за процессами, материалами или обстановкой",
+    "uk": "Спостереження за процесами, матеріалами чи обстановкою"
+  },
+  "Identifying Objects, Actions, and Events": {
+    "ru": "Распознавание объектов, действий и событий",
+    "uk": "Розпізнавання об’єктів, дій і подій"
+  },
+  "Inspecting Equipment, Structures, or Materials": {
+    "ru": "Осмотр оборудования, конструкций или материалов",
+    "uk": "Огляд обладнання, конструкцій чи матеріалів"
+  },
+  "Estimating the Quantifiable Characteristics of Products, Events, or Information": {
+    "ru": "Оценка измеримых характеристик продуктов, событий или информации",
+    "uk": "Оцінювання вимірюваних характеристик продуктів, подій чи інформації"
+  },
+  "Judging the Qualities of Objects, Services, or People": {
+    "ru": "Оценка качеств объектов, услуг или работы людей",
+    "uk": "Оцінювання якостей об’єктів, послуг або роботи людей"
+  },
+  "Processing Information": {
+    "ru": "Обработка информации",
+    "uk": "Опрацювання інформації"
+  },
+  "Evaluating Information to Determine Compliance with Standards": {
+    "ru": "Проверка соответствия стандартам",
+    "uk": "Перевірка відповідності стандартам"
+  },
+  "Analyzing Data or Information": {
+    "ru": "Анализ данных или информации",
+    "uk": "Аналіз даних чи інформації"
+  },
+  "Making Decisions and Solving Problems": {
+    "ru": "Принятие решений и решение проблем",
+    "uk": "Ухвалення рішень і розв’язання проблем"
+  },
+  "Thinking Creatively": {
+    "ru": "Творческое мышление",
+    "uk": "Творче мислення"
+  },
+  "Updating and Using Relevant Knowledge": {
+    "ru": "Обновление и применение профильных знаний",
+    "uk": "Оновлення й застосування профільних знань"
+  },
+  "Developing Objectives and Strategies": {
+    "ru": "Разработка целей и стратегий",
+    "uk": "Розроблення цілей і стратегій"
+  },
+  "Scheduling Work and Activities": {
+    "ru": "Составление рабочего графика",
+    "uk": "Складання робочого графіка"
+  },
+  "Organizing, Planning, and Prioritizing Work": {
+    "ru": "Организация, планирование и расстановка приоритетов",
+    "uk": "Організація, планування й визначення пріоритетів"
+  },
+  "Performing General Physical Activities": {
+    "ru": "Выполнение физических действий",
+    "uk": "Виконання фізичних дій"
+  },
+  "Handling and Moving Objects": {
+    "ru": "Работа с предметами и их перемещение",
+    "uk": "Робота з предметами та їх переміщення"
+  },
+  "Controlling Machines and Processes": {
+    "ru": "Управление машинами и процессами",
+    "uk": "Керування машинами й процесами"
+  },
+  "Operating Vehicles, Mechanized Devices, or Equipment": {
+    "ru": "Управление транспортом, механизмами или оборудованием",
+    "uk": "Керування транспортом, механізмами чи обладнанням"
+  },
+  "Working with Computers": {
+    "ru": "Работа с компьютерами",
+    "uk": "Робота з комп’ютерами"
+  },
+  "Drafting, Laying Out, and Specifying Technical Devices, Parts, and Equipment": {
+    "ru": "Чертежи, компоновка и спецификации оборудования",
+    "uk": "Креслення, компонування та специфікації обладнання"
+  },
+  "Repairing and Maintaining Mechanical Equipment": {
+    "ru": "Ремонт и обслуживание механического оборудования",
+    "uk": "Ремонт і обслуговування механічного обладнання"
+  },
+  "Repairing and Maintaining Electronic Equipment": {
+    "ru": "Ремонт и обслуживание электроники",
+    "uk": "Ремонт і обслуговування електроніки"
+  },
+  "Documenting/Recording Information": {
+    "ru": "Документирование и запись информации",
+    "uk": "Документування та запис інформації"
+  },
+  "Interpreting the Meaning of Information for Others": {
+    "ru": "Объяснение смысла информации другим",
+    "uk": "Пояснення значення інформації іншим"
+  },
+  "Communicating with Supervisors, Peers, or Subordinates": {
+    "ru": "Общение с руководителями, коллегами и командой",
+    "uk": "Спілкування з керівниками, колегами й командою"
+  },
+  "Communicating with People Outside the Organization": {
+    "ru": "Общение с людьми вне организации",
+    "uk": "Спілкування з людьми поза організацією"
+  },
+  "Establishing and Maintaining Interpersonal Relationships": {
+    "ru": "Развитие и поддержание отношений",
+    "uk": "Розвиток і підтримання стосунків"
+  },
+  "Assisting and Caring for Others": {
+    "ru": "Помощь и забота о других",
+    "uk": "Допомога й турбота про інших"
+  },
+  "Selling or Influencing Others": {
+    "ru": "Продажи и убеждение",
+    "uk": "Продажі та переконання"
+  },
+  "Resolving Conflicts and Negotiating with Others": {
+    "ru": "Разрешение конфликтов и переговоры",
+    "uk": "Вирішення конфліктів і переговори"
+  },
+  "Performing for or Working Directly with the Public": {
+    "ru": "Выступления и работа с публикой",
+    "uk": "Виступи й робота з публікою"
+  },
+  "Coordinating the Work and Activities of Others": {
+    "ru": "Координация работы других",
+    "uk": "Координація роботи інших"
+  },
+  "Developing and Building Teams": {
+    "ru": "Формирование и развитие команд",
+    "uk": "Формування й розвиток команд"
+  },
+  "Training and Teaching Others": {
+    "ru": "Обучение других",
+    "uk": "Навчання інших"
+  },
+  "Guiding, Directing, and Motivating Subordinates": {
+    "ru": "Руководство и мотивация команды",
+    "uk": "Керівництво й мотивація команди"
+  },
+  "Coaching and Developing Others": {
+    "ru": "Наставничество и развитие других",
+    "uk": "Наставництво й розвиток інших"
+  },
+  "Providing Consultation and Advice to Others": {
+    "ru": "Консультирование",
+    "uk": "Консультування"
+  },
+  "Performing Administrative Activities": {
+    "ru": "Выполнение административных задач",
+    "uk": "Виконання адміністративних завдань"
+  },
+  "Staffing Organizational Units": {
+    "ru": "Подбор сотрудников для подразделений",
+    "uk": "Добір працівників для підрозділів"
+  },
+  "Monitoring and Controlling Resources": {
+    "ru": "Учёт и контроль ресурсов",
+    "uk": "Облік і контроль ресурсів"
+  }
+}

@@ -11,7 +11,7 @@ from .i18n import LANGUAGES, current_locale, tr
 
 KEY = re.compile(r"[a-z0-9-]{1,60}")
 HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}")
-KINDS = {"guide": "Руководство", "lesson": "Раздел курса"}
+KINDS = {"guide": "Руководство", "lesson": "Раздел курса", "course": "Курс"}
 SOURCE_LOCALES = {"ru": "На русском", "uk": "На украинском", "en": "На английском"}
 
 
@@ -92,7 +92,7 @@ def load(path):
 RECOMMENDATIONS = load(Path(__file__).with_name("learning.json"))
 
 
-def panel(case):
+def panel(case, *, heading="Что посмотреть перед заданием"):
     recommendations = RECOMMENDATIONS.get(case, ())
     if not recommendations:
         return ""
@@ -112,7 +112,7 @@ def panel(case):
         )
     return (
         '<section class="learning-panel" id="study-for-practice" aria-labelledby="learning-heading">'
-        f'<p class="eyebrow">{tr("УЧЁБА → ПРАКТИКА")}</p><h2 id="learning-heading">{tr("Что посмотреть перед заданием")}</h2>'
+        f'<p class="eyebrow">{tr("УЧЁБА → ПРАКТИКА")}</p><h2 id="learning-heading">{tr(heading)}</h2>'
         f'<p class="muted">{tr("Материалы необязательны. В прогресс засчитывается сохранённая работа, а не переход по ссылке.")}</p>'
         + "".join(rows) + '</section>'
     )

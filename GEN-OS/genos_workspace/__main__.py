@@ -15,7 +15,7 @@ from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
     DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
 )
-from . import skill_route
+from . import skill_route, work_practice
 from .progress import ProgressStore, browser_token, profile_cookie
 from .transfer import CASE_INDEX, TRANSFER_URL, TrackState, overview
 from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
@@ -146,7 +146,7 @@ def history_page(catalog, records, attempts=()):
         f'<span class="eyebrow">{tr('МОЙ МАРШРУТ')}</span><h1>{tr('История')}</h1>'
         f'<p>{tr('Первый срез остаётся отправной точкой. Даты показаны в UTC.')}</p>'
         f'<p><a href="/">{tr('Вернуться к маршруту')}</a></p>'
-        + ("".join(sections) if sections else empty) + journal,
+        + ("".join(sections) if sections else empty) + journal + work_practice.journal(attempts),
         history_enabled=True,
     )
 
@@ -163,10 +163,17 @@ def digital_label(row, field):
     return source_text("digcomp:3.0:" + row["@id"], row[field])
 
 
-def task_page(profession, reference, offset):
+def task_page(profession, reference, offset, *, can_practice=False):
     role = profession.key
     rows = reference.tasks(role, offset=offset, limit=21)
-    items = "".join(f"<li>{task_label(row)}</li>" for row in rows[:20])
+    mapped = reference.task_activity_codes(role)
+    names = reference.activity_index[1]
+    items = "".join(
+        f'<li>{task_label(row)}'
+        + work_practice.activities_markup(mapped.get((role, row["Task ID"]), ()), names)
+        + (work_practice.link_for_task(role, row["Task ID"]) if can_practice else "")
+        + '</li>' for row in rows[:20]
+    )
     prior = urlencode({"role": role, "offset": max(0, offset - 20)})
     following = urlencode({"role": role, "offset": offset + 20})
     pagination = (
@@ -749,6 +756,13 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                     if profession := reference.esco_profession(role, current_locale()):
                         supplemental[role] = profession
             page = history_page({**catalog, **supplemental}, records, store.attempts(token))
+        elif path == work_practice.PATH and store:
+            try:
+                status, page, extra_headers = work_practice.serve(store, token, environ, method)
+                if page:
+                    page = page_shell(page, history_enabled=True)
+            except (ValueError, UnicodeError):
+                status, page = "400 Bad Request", error_page(translate("Некорректные параметры."))
         elif path == "/route" and store:
             state = route_state(store, token)
             if method == "GET":
@@ -812,7 +826,7 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                     if role not in catalog:
                         status, page = "404 Not Found", error_page(f"{tr('Профессия не найдена.')}")
                     else:
-                        page = task_page(catalog[role], reference, offset)
+                        page = task_page(catalog[role], reference, offset, can_practice=store is not None)
             except ValueError:
                 status, page = "400 Bad Request", error_page(f"{tr('Некорректные параметры.')}")
         elif path != "/":

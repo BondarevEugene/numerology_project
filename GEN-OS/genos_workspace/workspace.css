@@ -360,6 +360,21 @@ html:has(.vector-board[open]) { overflow:hidden; }
 @media(max-width:670px) { .market-filters { grid-template-columns:1fr 1fr; } }
 @media(max-width:520px) { .market-grid { grid-template-columns:minmax(0,1fr); } }
 
+.work-report { padding:1rem; border-inline-start:2px solid #65a37a; background:#111714; }
+#work-result { scroll-margin-top:5rem; }
+.work-comparison { width:100%; margin-block:.55rem 1rem; table-layout:fixed; border-collapse:collapse; }
+.work-comparison caption { font-weight:700; text-align:start; margin-block-end:.4rem; }
+.work-comparison td,.work-comparison th { text-align:start; padding:.38rem .25rem;
+  border-block-end:1px solid var(--line); overflow-wrap:anywhere; font-size:.9rem; }
+.work-comparison th:first-child { width:43%; }
+.work-comparison label { display:flex; align-items:center; gap:.25em; min-block-size:44px; }
+.work-report textarea { display:block; width:100%; margin-block:.45rem .75rem; padding:.55rem;
+  color:var(--ink); background:#101518; border:1px solid #567566; border-radius:.4rem; font:inherit; }
+.work-practice-link { display:inline-flex; align-items:center; min-block-size:44px;
+  text-decoration:underline; text-underline-offset:.25em; }
+.work-activity { margin:.3rem 0; }
+.work-report button { background:#a4d9be; color:#14251b; border-color:#a4d9be; }
+
 .practice-step { border-top:1px solid var(--line); padding-top:.7rem; }
 .practice-step textarea { display:block; width:100%; margin-top:.45rem; padding:.6rem; resize:vertical;
   color:var(--ink); background:#101013; border:1px solid #65505c; border-radius:.35rem; font:inherit; }

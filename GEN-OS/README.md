@@ -472,6 +472,22 @@ ESCO-идентификаторов. Неопределённые и смеша�
 валюта и явно указанный период. Статистика показывается по сопоставимым группам
 с минимум пятью объявлениями. Дата обновления у источника не заменяет дату снимка.
 
+### Work activities and starter practices
+
+The work-task view classifies O*NET 30.3 tasks through its published DWA → GWA
+crosswalk. This is source classification, not a claim that every task has
+a simulation. The first reusable compare-and-report practice uses fictional
+rows for three occupations, configured in work_practice.json. It checks discrepancies, saves a next-action
+note, and preserves evidence in the private journal without grading that
+note or updating the skill baseline automatically.
+
+In the development plan, the same practice and materials are available from
+the linked, unmarked skill. Provider metadata and reviewed links live in
+`genos_workspace/learning.json` and can be extended without a route change.
+Course material stays with the publisher: no scraping, catalog sync or
+inference of completion from an outbound click. No regulated activity or
+untested exercise is turned into an instruction.
+
 ### External salary and skill references
 
 The GEN-OS market view keeps its vacancy sample and ESCO/O*NET skills intact.
