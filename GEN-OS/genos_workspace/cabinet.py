@@ -11,6 +11,7 @@ SECTIONS = (
     ("/account", "Обзор", "home"),
     ("/opportunities", "Дерево возможностей", "branch"),
     ("/growth", "План развития", "graph"),
+    ("/competency-map", "Карта компетенций", "graph"),
     ("/", "Профессии и навыки", "compass"),
     ("/practice", "Практика", "layers"),
     ("/history", "Мой прогресс", "pulse"),
@@ -76,7 +77,7 @@ def render(content, *, signed_in, current_account):
         f'<section><h2>{tr("Твой маршрут")}</h2><a href="/opportunities">{tr("Дерево возможностей")}</a>'
         f'<a href="/growth">{tr("План развития")}</a>'
         f'<a href="/history">{tr("Мой прогресс")}</a></section>'
-        f'<section><h2>{tr("Справочники навыков")}</h2><a href="/esco">ESCO</a><a href="/digital">DigComp</a></section>'
+        f'<section><h2>{tr("Справочники навыков")}</h2><a href="/esco">ESCO</a><a href="/digital">DigComp</a><a href="/competency-map">{tr("Карта компетенций")}</a></section>'
         '<div class="cab-foot-line"><span>GEN–OS / GENESIS</span>'
         f'<span>{tr("Закрытый пилот")}</span></div></footer></div><script src="/assets/genos-board.js" defer></script>'
     )

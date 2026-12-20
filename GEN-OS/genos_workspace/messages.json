@@ -1,4 +1,208 @@
 {
+  "Карта компетенций": {
+    "uk": "Карта компетентностей",
+    "en": "Competency map"
+  },
+  "Карта требований и компетенций": {
+    "uk": "Карта вимог і компетентностей",
+    "en": "Requirement and competency map"
+  },
+  "Фраза вакансии": {
+    "uk": "Фраза з вакансії",
+    "en": "Vacancy wording"
+  },
+  "Навыки и инструменты": {
+    "uk": "Навички та інструменти",
+    "en": "Skills and tools"
+  },
+  "Компетенция": {
+    "uk": "Компетентність",
+    "en": "Competency"
+  },
+  "Материал": {
+    "uk": "Матеріал",
+    "en": "Resource"
+  },
+  "Что искать": {
+    "uk": "Що шукати",
+    "en": "What to look for"
+  },
+  "Кладовщик": {
+    "uk": "Комірник",
+    "en": "Stock clerk"
+  },
+  "Critical Thinking": {
+    "uk": "Критичне мислення",
+    "en": "Critical Thinking"
+  },
+  "Monitoring": {
+    "uk": "Моніторинг",
+    "en": "Monitoring"
+  },
+  "Inventory management systems": {
+    "uk": "Системи обліку запасів",
+    "en": "Inventory management systems"
+  },
+  "Учебный пример формулировки, не действующая вакансия.": {
+    "uk": "Навчальний приклад формулювання, не чинна вакансія.",
+    "en": "Illustrative wording, not a live vacancy."
+  },
+  "Навык или инструмент из справочника профессии.": {
+    "uk": "Навичка або інструмент з довідника професії.",
+    "en": "Skill or tool from the occupational reference."
+  },
+  "Разбор GEN‑OS": {
+    "uk": "Розбір GEN‑OS",
+    "en": "GEN‑OS interpretation"
+  },
+  "Связь GEN‑OS": {
+    "uk": "Зв’язок GEN‑OS",
+    "en": "GEN‑OS mapping"
+  },
+  "Навык помогает выполнить часть рабочего действия.": {
+    "uk": "Навичка допомагає виконати частину робочої дії.",
+    "en": "The skill supports one part of the workplace activity."
+  },
+  "Вымышленная сверка с проверяемыми расхождениями.": {
+    "uk": "Вигадана звірка з розбіжностями, які можна перевірити.",
+    "en": "A fictional comparison with verifiable discrepancies."
+  },
+  "Практика проверяет часть компетенции, не весь уровень.": {
+    "uk": "Практика перевіряє частину компетентності, а не весь рівень.",
+    "en": "The exercise checks part of the competency, not overall proficiency."
+  },
+  "Учебная связь": {
+    "uk": "Навчальний зв’язок",
+    "en": "Learning connection"
+  },
+  "Материал помогает подготовиться к одному из действий.": {
+    "uk": "Матеріал допомагає підготуватися до однієї з дій.",
+    "en": "The resource helps prepare for one action."
+  },
+  "Выбор GEN‑OS": {
+    "uk": "Вибір GEN‑OS",
+    "en": "GEN‑OS selection"
+  },
+  "Дополнительный материал по этому вопросу пока не проверен. Это запрос для самостоятельного поиска.": {
+    "uk": "Додатковий матеріал на цю тему ще не перевірено. Це запит для самостійного пошуку.",
+    "en": "An additional resource has not been verified. Use this as a search query."
+  },
+  "Отдельный запрос для части задачи без подобранного материала.": {
+    "uk": "Окремий пошуковий запит для частини завдання без підібраного матеріалу.",
+    "en": "Search wording for a task component without a selected resource."
+  },
+  "Пробел": {
+    "uk": "Прогалина",
+    "en": "Coverage gap"
+  },
+  "Выбери узел, чтобы увидеть основание связи. На телефоне карту можно листать вбок.": {
+    "uk": "Вибери вузол, щоб побачити підставу зв’язку. На телефоні карту можна гортати вбік.",
+    "en": "Select a node to see why it is linked. On a phone, swipe sideways."
+  },
+  "Карта для этой профессии пока не собрана.": {
+    "uk": "Карту для цієї професії ще не зібрано.",
+    "en": "No map is available for this occupation yet."
+  },
+  "Этот узел карты не найден.": {
+    "uk": "Цей вузол карти не знайдено.",
+    "en": "This map node was not found."
+  },
+  "Не отмечено в самооценке:": {
+    "uk": "Не позначено в самооцінці:",
+    "en": "Not marked in your self-assessment:"
+  },
+  "Сначала сохрани самооценку: без неё пробелы неизвестны.": {
+    "uk": "Спочатку збережи самооцінку: без неї прогалини невідомі.",
+    "en": "Save a self-assessment first; otherwise skill gaps are unknown."
+  },
+  "Практика сохранена. Это не означает, что компетенция подтверждена.": {
+    "uk": "Практику збережено. Це не означає, що компетентність підтверджена.",
+    "en": "Practice saved. This does not verify competency."
+  },
+  "Начать с рабочей сверки": {
+    "uk": "Почати з робочої звірки",
+    "en": "Start with the comparison exercise"
+  },
+  "Учебные примеры. Связи GEN‑OS не являются официальным соответствием справочников или оценкой спроса.": {
+    "uk": "Навчальні приклади. Зв’язки GEN‑OS не є офіційним зіставленням довідників чи оцінкою попиту.",
+    "en": "Illustrative examples. GEN‑OS links are not official crosswalks or demand estimates."
+  },
+  "Почему узлы связаны": {
+    "uk": "Чому вузли пов’язані",
+    "en": "Why these nodes are linked"
+  },
+  "Что это меняет в твоём маршруте": {
+    "uk": "Що це змінює у твоєму маршруті",
+    "en": "How this affects your route"
+  },
+  "Сверять учётные данные перед принятием решения": {
+    "uk": "Звіряти облікові дані перед ухваленням рішення",
+    "en": "Reconcile records before making a decision"
+  },
+  "Сопоставить записи по ключу, выделить разницу и не исправлять первичный источник без подтверждения.": {
+    "uk": "Зіставити записи за ключем, виявити різницю та не виправляти первинне джерело без підтвердження.",
+    "en": "Match records by key, flag differences, and leave the original source unchanged until confirmed."
+  },
+  "Расхождение требует проверить основание, прежде чем менять данные.": {
+    "uk": "Розбіжність вимагає перевірити підставу, перш ніж змінювати дані.",
+    "en": "A discrepancy calls for verifying the source before editing the data."
+  },
+  "Как документировать невыясненные расхождения при сверке двух реестров": {
+    "uk": "Як документувати нез’ясовані розбіжності під час звірки двох реєстрів",
+    "en": "How to document unresolved discrepancies when comparing two registers"
+  },
+  "Проверять точность поставки": {
+    "uk": "Перевіряти точність поставки",
+    "en": "Verify delivery accuracy"
+  },
+  "Сопоставить накладную и пересчёт, отделить факт от предположения и передать расхождение ответственному.": {
+    "uk": "Зіставити накладну та перерахунок, відокремити факт від припущення й повідомити відповідального про розбіжність.",
+    "en": "Compare the delivery note to the recount, separate facts from assumptions, and flag the discrepancy."
+  },
+  "Проверка отклонений относится к контролю остатков и поставки.": {
+    "uk": "Перевірка відхилень стосується контролю залишків і поставки.",
+    "en": "Checking deviations is part of monitoring inventory and deliveries."
+  },
+  "Названа складская система учёта.": {
+    "uk": "Названо складську систему обліку.",
+    "en": "An inventory management system is mentioned explicitly."
+  },
+  "Excel указан явно как рабочий инструмент.": {
+    "uk": "Excel прямо названо робочим інструментом.",
+    "en": "Excel is named explicitly as a tool."
+  },
+  "Приёмка товара по накладной: как фиксировать недостачу и излишек": {
+    "uk": "Приймання товару за накладною: як фіксувати нестачу й надлишок",
+    "en": "Receiving goods: recording shortages and overages against a delivery note"
+  },
+  "Проверять макет перед передачей": {
+    "uk": "Перевіряти макет перед передаванням",
+    "en": "Check a layout before handoff"
+  },
+  "Сравнить параметры файла с брифом, уточнить неоговорённое и не выдавать предположение за согласованное решение.": {
+    "uk": "Порівняти параметри файлу з брифом, уточнити неузгоджене й не подавати припущення як узгоджене рішення.",
+    "en": "Compare file properties to the brief, clarify open questions, and do not present assumptions as agreed decisions."
+  },
+  "Сверка с брифом требует отделять согласованные условия от предположений.": {
+    "uk": "Звірка з брифом потребує відокремити погоджені умови від припущень.",
+    "en": "Checking against a brief requires separating agreed conditions from assumptions."
+  },
+  "Чек-лист проверки цифрового баннера по согласованному брифу": {
+    "uk": "Чекліст перевірки цифрового банера за погодженим брифом",
+    "en": "Checklist for checking a digital banner against its approved brief"
+  },
+  "Проверенный фрагмент из разрешённой выгрузки вакансий.": {
+    "uk": "Перевірений фрагмент із дозволеного експорту вакансій.",
+    "en": "A reviewed excerpt from a permitted vacancy export."
+  },
+  "Проверенные фрагменты вакансий. Связи GEN‑OS не являются официальным соответствием или оценкой спроса.": {
+    "uk": "Перевірені фрагменти вакансій. Зв’язки GEN‑OS не є офіційним зіставленням чи оцінкою попиту.",
+    "en": "Reviewed vacancy excerpts. GEN‑OS links are not official crosswalks or demand estimates."
+  },
+  "Тот же навык в другой профессии": {
+    "uk": "Та сама навичка в іншій професії",
+    "en": "The same skill in another occupation"
+  },
   "Материалы по этому навыку": {
     "uk": "Матеріали для цієї навички",
     "en": "Resources for this skill"

@@ -1,6 +1,7 @@
 """Local-only browser preview: role, skill inventory and remaining skills."""
 
 from argparse import ArgumentParser
+import sqlite3
 from html import escape
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode
@@ -9,7 +10,7 @@ from wsgiref.simple_server import make_server
 from . import accounts, growth, market_view, possibilities
 from .market import MarketSnapshot
 from .catalog import ARCHIVE, SOURCE
-from . import cabinet
+from . import cabinet, competency_map
 from .i18n import current_locale, localize_request, relative_switch_links, source_text, tr, translate
 from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
@@ -20,7 +21,7 @@ from .progress import ProgressStore, browser_token, profile_cookie
 from .transfer import CASE_INDEX, TRANSFER_URL, TrackState, overview
 from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
 
-STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
+STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8") + competency_map.STYLE
 def page_shell(content, *, history_enabled=False):
     if history_enabled or accounts.signed_in():
         chrome = cabinet.render(content, signed_in=accounts.signed_in(), current_account=accounts.navigation())
@@ -701,8 +702,11 @@ def serve_growth(catalog, reference, snapshot, store, token, environ, method):
     except (ValueError, UnicodeError):
         return "400 Bad Request", error_page(translate("Некорректные параметры.")), []
 
-def create_app(catalog, store=None, reference=None, *, account_origin=None, market=None, closed=False):
+def create_app(catalog, store=None, reference=None, *, account_origin=None, market=None,
+               closed=False, competency_evidence=None):
     auth = accounts.Accounts(store, account_origin) if account_origin and store else None
+    if competency_evidence and not closed:
+        raise ValueError("Reviewed vacancy excerpts require a closed pilot")
     if closed and not auth:
         raise ValueError("Closed pilot requires accounts")
     def app(environ, start_response):
@@ -739,6 +743,23 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
             status, page, extra_headers = serve_opportunities(catalog, reference, store, token, environ, method)
         elif path == growth.PATH and store:
             status, page, extra_headers = serve_growth(catalog, reference, market, store, token, environ, method)
+        elif path == competency_map.PATH and store:
+            if method != "GET":
+                status, page = "405 Method Not Allowed", error_page(tr("Метод не поддерживается."))
+            else:
+                try:
+                    args = competency_map.args(environ.get("QUERY_STRING", ""))
+                    available = tuple(code for code in competency_map.DATA if code in catalog)
+                    role = args.get("role", [available[0] if available else ""])[0]
+                    if role not in available:
+                        status, page = "404 Not Found", error_page(tr("Карта для этой профессии пока не собрана."))
+                    else:
+                        status, content = competency_map.render(
+                            catalog[role], args, store.history(token, role), store.attempts(token), available=available,
+                            evidence_by_role=competency_evidence)
+                        page = page_shell(content, history_enabled=True)
+                except ValueError:
+                    status, page = "400 Bad Request", error_page(tr("Некорректные параметры."))
         elif path == "/market" and market:
             if method != "GET":
                 status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
@@ -896,6 +917,8 @@ def main():
     parser.add_argument("--catalog-db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--esco-archive", type=Path)
     parser.add_argument("--market-db", type=Path, help="Optional, separately built job-market snapshot")
+    parser.add_argument("--competency-review-db", type=Path)
+    parser.add_argument("--competency-decisions", type=Path)
     parser.add_argument("--import-only", action="store_true")
     parser.add_argument("--account-origin", help="Enable closed pilot accounts for this exact browser origin")
     admin = parser.add_mutually_exclusive_group()
@@ -926,9 +949,20 @@ def main():
         return
     catalog = reference.onet_catalog()
     market = MarketSnapshot(args.market_db) if args.market_db else None
+    if bool(args.competency_review_db) != bool(args.competency_decisions):
+        parser.error("Both competency review files must be passed together")
+    evidence = None
+    if args.competency_review_db:
+        if not args.account_origin:
+            parser.error("Approved vacancy excerpts require closed pilot accounts")
+        try:
+            evidence = competency_map.load_approved(args.competency_review_db, args.competency_decisions)
+        except (ValueError, OSError, sqlite3.Error) as exc:
+            parser.error(str(exc))
     with make_server("127.0.0.1", args.port,
                      create_app(catalog, ProgressStore(args.progress_db), reference,
-                                account_origin=args.account_origin, market=market)) as server:
+                                account_origin=args.account_origin, market=market,
+                                closed=bool(evidence), competency_evidence=evidence)) as server:
         print(f"GEN-OS: http://127.0.0.1:{server.server_port}/")
         server.serve_forever()
 

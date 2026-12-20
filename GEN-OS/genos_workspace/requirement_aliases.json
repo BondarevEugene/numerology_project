@@ -7,5 +7,6 @@
   {"skill":"onet:skill:2.A.2.a","area":"","phrases":["критическое мышление","критичне мислення"]},
   {"skill":"onet:skill:2.A.2.a","area":"accounting-reconciliation","phrases":["сверка реестров","звірка реєстрів","проверка расхождений","перевірка розбіжностей"]},
   {"skill":"onet:tool:inventory management systems","area":"warehouse-control","phrases":["система учёта остатков","система обліку залишків","работа в складской системе","робота у складській системі"]},
-  {"skill":"onet:skill:2.A.2.d","area":"warehouse-control","phrases":["проверка расхождений","перевірка розбіжностей","контроль остатков","контроль залишків"]}
+  {"skill":"onet:skill:2.A.2.d","area":"warehouse-control","phrases":["проверка расхождений","перевірка розбіжностей","контроль остатков","контроль залишків"]},
+  {"skill":"onet:skill:2.A.2.a","area":"graphic-design","phrases":["сверка макета по брифу","звірка макета за брифом"]}
 ]

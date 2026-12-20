@@ -11,6 +11,7 @@ LANGUAGES = {"uk": "Українська", "ru": "Русский", "en": "Englis
 COOKIE = "genos_lang"
 PATHS = {"/account": (), "/": ("role", "from_growth", "market", "since", "until"), "/history": (), "/route": (), "/transfer": (), "/design-route": (), "/skill-route": ("track",), "/practice": ("case", "attempt"),
          "/tasks": ("role", "offset"), "/esco": ("q",), "/digital": ("competence",)}
+PATHS["/competency-map"] = ("role", "node")
 PATHS["/growth"] = ("role", "market", "since", "until", "vector")
 PATHS["/opportunities"] = ("role", "skill", "scenario")
 PATHS["/work-practice"] = ("case", "attempt")

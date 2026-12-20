@@ -518,6 +518,38 @@ examples, not production coverage. Do not use any candidate as an accepted
 employer requirement or a competency edge before review. Build to a new file;
 no in-place replacement of production or existing review databases.
 
+### Competency evidence map
+
+`/competency-map` shows a directed, typed graph: requirement wording →
+occupation-specific skill or tool → editorial competency → practice, resource
+or a specific search prompt for an uncovered topic. Open a node to see the
+reason, scope and source of its links. The pilot supplies three clearly marked
+fictional examples. Shared skill identifiers are stable; the editorial
+competency is not an ESCO/O*NET equivalence. Personal self-assessment and
+practice logs affect the presentation only; no recommendation score changes.
+
+To display approved excerpts in a **closed** pilot, pass
+`--competency-review-db` (the separate requirements snapshot),
+`--competency-decisions` (JSON below), and `--account-origin`. This mode uses
+account-only access. Run only with permission to store and show the fragments
+inside the pilot. The graph does not call the job board, copy live vacancies
+or accept unreviewed candidates. It never mixes real and fictional excerpts
+within a profession.
+
+```json
+{
+  "allow_internal_display": true,
+  "requirements": {
+    "r1": {"onet:skill:2.A.2.d": "Short reviewer rationale for the selected link."}
+  }
+}
+```
+
+The rehearsal limits each view to three requirements and three distinct
+skills. Keep evidence in the audited SQLite review snapshot and evolve the
+graph independently by typed links; a separate graph database is not needed
+for this tested slice.
+
 ### External salary and skill references
 
 The GEN-OS market view keeps its vacancy sample and ESCO/O*NET skills intact.

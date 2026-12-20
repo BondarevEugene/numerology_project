@@ -6,3 +6,4 @@
 {"id":"r06","vacancy_id":"demo-developer","source":"synthetic","role":"onet:15-1252.00","area":"backend","text":"Python не требуется","priority":"unknown"}
 {"id":"r07","vacancy_id":"demo-no-context","source":"synthetic","role":"onet:13-2011.00","area":"","text":"Перевірка розбіжностей","priority":"unknown"}
 {"id":"r08","vacancy_id":"demo-no-role","source":"synthetic","role":"","area":"backend","text":"Python","priority":"unknown"}
+{"id":"r09","vacancy_id":"demo-designer","source":"synthetic","role":"onet:27-1024.00","area":"graphic-design","text":"Сверка макета по брифу","priority":"required"}

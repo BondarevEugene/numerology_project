@@ -11,7 +11,7 @@ from .catalog import Profession
 from .i18n import tr
 from .learning import _url
 from .market_view import fields as market_fields
-from . import work_practice
+from . import competency_map, work_practice
 
 PATH = "/growth"
 LAST = "growth-last-target-v1"
@@ -175,6 +175,8 @@ def render(plan, action, records=(), *, vector_mode="balance"):
         f'{tr("Открыть дерево возможностей")}</a></p>'
         '<span class="route-ornament personal-ornament" aria-hidden="true"></span></section>'
     )
+    if role in competency_map.DATA:
+        hero += f'<p><a href="{competency_map.link(role)}">{tr("Карта требований и компетенций")}</a></p>'
     if not plan.profession.skills:
         return hero + f'<p>{tr("В справочнике нет связанных навыков для этой профессии.")}</p>'
     if not plan.assessed:
