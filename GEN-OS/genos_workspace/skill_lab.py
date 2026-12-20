@@ -3,7 +3,7 @@
 from html import escape
 from urllib.parse import parse_qs, urlencode
 
-from . import accounts, learning
+from . import accounts, learning, material_finder
 from .i18n import current_locale, tr
 from .progress import profile_cookie
 from .skill_lab_content import MODULES
@@ -138,7 +138,7 @@ def knowledge_panel(slug):
         f'<a href="{escape(href)}" hreflang="{language}" target="_blank" rel="noopener noreferrer">'
         f'{tr("Материал у автора")} ↗</a></div>'
         f'<a class="lc-back" href="{escape(learning.skill_url(slug))}">{tr("Смотреть все материалы")} '
-        f'({len(link.materials)}) →</a></div>'
+        f'({len(link.materials)}) →</a>{material_finder.link(lab=slug)}</div>'
     )
 
 
