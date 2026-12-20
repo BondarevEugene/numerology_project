@@ -129,6 +129,7 @@ class GuideCatalog:
         self._retry_after = 0.0
         self._cache: dict[tuple[int, str], tuple[float, Guide | None]] = {}
         self._lock = asyncio.Lock()
+        self._verified = False
 
     @classmethod
     def from_env(cls):
@@ -160,4 +161,7 @@ class GuideCatalog:
                 self._retry_after = self._clock() + 30
                 return fallback
             self._cache[key] = self._clock() + (300 if published else 30), published
+            if published and not self._verified:
+                LOG.info("Magazine database read verified (source=database)")
+                self._verified = True
             return published or fallback

@@ -6,11 +6,13 @@ import logging
 import secrets
 import time
 from collections import OrderedDict
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     BufferedInputFile,
@@ -68,6 +70,27 @@ NAV_LOOKUP = {
     for lang, labels in table.items()
     for action, label in zip(NAV_ACTIONS, labels, strict=True)
 }
+MAIN_CHOICES = {
+    "ru": (("🧠 Разбор по дате", "🧪 Как я действую"), ("🤝 Совместимость", "🧬 GENESIS"),
+           ("🌐 Язык", "❔ Помощь")),
+    "uk": (("🧠 Розбір за датою", "🧪 Як я дію"), ("🤝 Сумісність", "🧬 GENESIS"),
+           ("🌐 Мова", "❔ Допомога")),
+    "en": (("🧠 Birth-date reading", "🧪 How I act"), ("🤝 Compatibility", "🧬 GENESIS"),
+           ("🌐 Language", "❔ Help")),
+}
+MAIN_ACTIONS = (("create", "practice"), ("pair", "portal"), ("language", "help"))
+for _locale, _rows in MAIN_CHOICES.items():
+    for _labels, _actions in zip(_rows, MAIN_ACTIONS, strict=True):
+        for _label, _action in zip(_labels, _actions, strict=True):
+            if _action != "portal":
+                NAV_LOOKUP[_label] = (_locale, _action)
+PORTAL_TAP = "🧬 GENESIS"
+LANGUAGE_LOOKUP = {label: lang for lang, label in LANGUAGES.items()}
+MENU_INTRO = {
+    "ru": ("С чего хочешь начать? Все разделы на клавиатуре внизу.", "Портал GENESIS сейчас недоступен."),
+    "uk": ("З чого хочеш почати? Усі розділи на клавіатурі внизу.", "Портал GENESIS зараз недоступний."),
+    "en": ("Where would you like to start? All sections are on the keyboard below.", "The GENESIS portal is unavailable."),
+}
 NAV_HINT = {
     "uk": "🏠 Додому можна повернутися з будь-якого кроку.",
     "ru": "🏠 В главное меню можно вернуться с любого шага.",
@@ -101,6 +124,8 @@ class Visit:
     pair_dates: tuple[date, ...] = ()
     editorial: Editorial | None = None
     journal: Journal = field(default_factory=Journal)
+    flow_keyboard: bool = False
+    editorial_retry_used: bool = False
 
 
 class Visits:
@@ -139,32 +164,26 @@ def _keyboard(rows: list) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
+def _bottom(rows):
+    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, is_persistent=True)
+
+
 def languages():
-    return _keyboard([[_button(label, f"language:{key}")] for key, label in LANGUAGES.items()])
+    return _bottom([[KeyboardButton(text=label) for label in LANGUAGES.values()]])
 
 
-def menu_keys(lang, url=None):
-    return _keyboard([
-        [_button(NAV_LABELS[lang][2], "menu:create")],
-        [_button(NAV_LABELS[lang][7], "menu:pair")],
-        [_button(NAV_LABELS[lang][3], "menu:example")],
-        [_button(JOURNAL[lang].behavior, "menu:practice")],
-        [_button(NAV_LABELS[lang][5], "menu:help"),
-         _button(NAV_LABELS[lang][6], "menu:language")],
-        *portal_row(lang, url),
-    ])
+def menu_keys(lang):
+    primary_style = {"style": "success"} if "style" in KeyboardButton.model_fields else {}
+    return _bottom([[KeyboardButton(text=label, **(primary_style if i == j == 0 else {}))
+                     for j, label in enumerate(row)] for i, row in enumerate(MAIN_CHOICES[lang])])
 
 
 def bottom_keys(lang: str) -> ReplyKeyboardMarkup:
-    return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text=NAV_LABELS[lang][1])]],
-        resize_keyboard=True,
-        is_persistent=True,
-    )
+    return _bottom([[KeyboardButton(text=NAV_LABELS[lang][1])]])
 
 
 def menu_text(lang: str) -> str:
-    return f"🧬 {ui(lang, 'menu')}\n\n{COPY[lang]['welcome']}\n\n{ui(lang, 'notice')}"
+    return f"🧬 {ui(lang, 'menu')}\n\n{MENU_INTRO[lang][0]}\n\n{ui(lang, 'notice')}"
 
 
 def help_text(lang: str, *, paid: bool = False) -> str:
@@ -173,14 +192,7 @@ def help_text(lang: str, *, paid: bool = False) -> str:
 
 
 def help_keys(lang: str) -> InlineKeyboardMarkup:
-    return _keyboard([[
-        _button(NAV_LABELS[lang][3], "menu:example"),
-        _button(NAV_LABELS[lang][1], "menu:back"),
-    ]])
-
-
-def prompt_keys(lang):
-    return _keyboard([[_button(NAV_LABELS[lang][1], "menu:back")]])
+    return _keyboard([[_button(NAV_LABELS[lang][3], "menu:example")]])
 
 
 def portal_row(lang: str, url: str | None) -> list:
@@ -194,13 +206,11 @@ def pair_keys(visit: Visit, url: str | None, *, result=False) -> InlineKeyboardM
         return _keyboard([
             [_button("🗂 " + local["choose"], marker + "choose")],
             [_button("🔄 " + local["restart"], "menu:pair")],
-            [_button(NAV_LABELS[visit.lang][1], "menu:back")],
             *portal_row(visit.lang, url),
         ])
     return _keyboard([
         *[[_button(f"{icon} {label}", marker + str(i))]
           for i, (icon, label) in enumerate(zip(PAIR_ICONS, local["focuses"], strict=True))],
-        [_button(NAV_LABELS[visit.lang][1], "menu:back")],
     ])
 
 
@@ -293,6 +303,7 @@ def recovery_locale(query: CallbackQuery, visit: Visit | None) -> str | None:
                           *NAV_COPY[lang].values(), COPY[lang]["portal"], COPY[lang]["topics"],
                           JOURNAL[lang].story, JOURNAL[lang].scene, JOURNAL[lang].behavior,
                           JOURNAL[lang].year, JOURNAL[lang].back, *JOURNAL[lang].blockers, *JOURNAL[lang].actions,
+                          *(label for row in MAIN_CHOICES[lang] for label in row if label != PORTAL_TAP),
                           COPY[lang]["choose"], COPY[lang]["restart"]))
             known.update(f"{icon} {name}" for icons in (PAIR_ICONS, LEGACY_PAIR_ICONS)
                          for icon, name in zip(icons, COPY[lang]["focuses"], strict=True))
@@ -354,10 +365,10 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         rest = []
         if visit.profile:
             rest.append([_button(NAV_LABELS[lang][4], f"num:{visit.nonce}:download")])
-        rest.append([_button(local.back if visit.profile else ui(lang, "back"), f"mag:{visit.nonce}:back")])
+            rest.append([_button(local.back, f"mag:{visit.nonce}:back")])
         return _keyboard([*rows, *(portal_row(lang, url) if portal else []), *rest])
 
-    async def behavior_card(message, visit):
+    async def behavior_card(emit, visit):
         local, state = JOURNAL[visit.lang], visit.journal
         marker = f"mag:{visit.nonce}:"
         if state.blocker is None:
@@ -374,10 +385,11 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             text = (f"{local.behavior} · 3/3\n\n{local.outcomes[state.act]}\n\n"
                     f"{local.plan}\n{plan}\n\n{local.evidence}\n{fact}\n\n{local.not_assessment}")
             rows = [[_button(local.changed, marker + "redo")]]
-        await message.edit_text(text, reply_markup=journal_keys(visit, rows, portal=state.view == "plan"))
+        await emit(text, reply_markup=journal_keys(visit, rows, portal=state.view == "plan"))
 
-    async def begin_portrait(user_id: int, lang: str, profile: Profile, *, sample=False):
+    async def begin_portrait(user_id: int, lang: str, profile: Profile, *, sample=False, flow_keyboard=False):
         visit = visits.put(user_id, lang, profile, sample=sample)
+        visit.flow_keyboard = flow_keyboard
         visit.editorial = await catalog.get(profile.archetype, lang)
         return visit if visits.get(user_id) is visit else None
 
@@ -404,12 +416,27 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             return False
         return True
 
+    async def refresh_fallback(visit: Visit):
+        if visit.editorial is not None or visit.profile is None:
+            return
+        number = visit.profile.archetype
+        editorial = catalog.cached(number, visit.lang)
+        if editorial is None and not visit.editorial_retry_used:
+            visit.editorial_retry_used = True
+            editorial = await catalog.get(number, visit.lang)
+        if editorial is not None:
+            visit.editorial = editorial
+
     async def send_pdf(message: Message, user_id: int, visit: Visit):
         paid, amount = await payments.mode()
         if paid is None:
             await message.answer(MESSAGES[visit.lang]["unavailable"],
                                  reply_markup=payments.support_keyboard(visit.lang))
             return
+        if not paid:
+            await refresh_fallback(visit)
+            if visits.get(user_id) is not visit:
+                return
         try:
             data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores,
                                            sample=visit.sample, portal_url=url, editorial=visit.editorial)
@@ -435,15 +462,73 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             if metrics:
                 metrics.pdf_delivered += 1
 
-    async def show_home(message: Message, lang: str):
-        await message.answer(menu_text(lang), reply_markup=menu_keys(lang, url))
+    async def show_home(message: Message, lang: str, visit: Visit | None):
+        if visit is not None:
+            visit.flow_keyboard = False
+        await message.answer(menu_text(lang), reply_markup=menu_keys(lang))
 
-    async def begin_pair(user_id, lang, emit):
+    async def enter_flow(message: Message, visit: Visit):
+        if not visit.flow_keyboard:
+            visit.flow_keyboard = True
+            await message.answer(NAV_HINT[visit.lang], reply_markup=bottom_keys(visit.lang))
+
+    async def begin_pair(user_id: int, lang: str, message: Message):
         state = visits.put(user_id, lang)
-        state.pair_mode = True
-        await emit(COPY[lang]["first"], reply_markup=_keyboard([[
-            _button(NAV_LABELS[lang][1], "menu:back"),
-        ]]))
+        state.pair_mode = state.flow_keyboard = True
+        await message.answer(COPY[lang]["first"], reply_markup=bottom_keys(lang))
+
+    async def clear_old_menu(message: Message):
+        markup = message.reply_markup
+        if not markup:
+            return
+        old = {button.callback_data for row in markup.inline_keyboard for button in row}
+        # Only migrate the old multi-section dashboard, never erase PDF,
+        # checkout, text-topic or other contextual actions on old result cards.
+        if len(old.intersection({"menu:create", "menu:pair", "menu:practice", "menu:help"})) >= 2:
+            with suppress(TelegramBadRequest):
+                await message.edit_reply_markup(reply_markup=None)
+
+    async def switch_language(message: Message, user_id: int, lang: str):
+        await show_home(message, lang, visits.put(user_id, lang))
+
+    async def run_menu(message: Message, user_id: int, lang: str, action: str):
+        current = visits.get(user_id)
+        if action in {"start", "language"}:
+            visits.forget(user_id)
+            await message.answer(WELCOME, reply_markup=languages())
+            return
+        if action == "pdf":
+            if current and current.profile:
+                await send_pdf(message, user_id, current)
+            else:
+                await message.answer(PDF_HINT[lang])
+            return
+        if current is None or (action == "home" and current.pair_mode):
+            current = visits.put(user_id, lang)
+        if action == "home":
+            await show_home(message, lang, current)
+        elif action == "pair":
+            await begin_pair(user_id, lang, message)
+        elif action == "help":
+            await message.answer(help_text(lang, paid=payments.settings.enabled), reply_markup=help_keys(lang))
+        elif action == "portal":
+            copy = MENU_INTRO[lang][1]
+            await message.answer(cta.INVITE[lang] if url else copy,
+                                 reply_markup=_keyboard(portal_row(lang, url)) if url else None,
+                                 link_preview_options=LinkPreviewOptions(is_disabled=True))
+        elif action == "practice":
+            await enter_flow(message, current)
+            await behavior_card(message.answer, current)
+        elif action == "example":
+            sample = await begin_portrait(user_id, lang, calculate(EXAMPLE), sample=True,
+                                          flow_keyboard=current.flow_keyboard)
+            if sample is not None:
+                await enter_flow(message, sample)
+                await message.answer(_present(sample), reply_markup=actions(sample, url=url))
+        elif action == "create":
+            state = visits.put(user_id, lang)
+            state.flow_keyboard = True
+            await message.answer(ui(lang, "ask"), reply_markup=bottom_keys(lang))
 
     async def show_recovery(query: CallbackQuery, visit: Visit | None, *, pair=False):
         lang = recovery_locale(query, visit)
@@ -471,10 +556,9 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         if lang not in LANGUAGES:
             return
         if mode == "pair":
-            await begin_pair(query.from_user.id, lang, query.message.answer)
+            await begin_pair(query.from_user.id, lang, query.message)
         elif mode == "portrait":
-            visits.put(query.from_user.id, lang)
-            await query.message.answer(ui(lang, "ask"), reply_markup=bottom_keys(lang))
+            await run_menu(query.message, query.from_user.id, lang, "create")
 
     @router.message(CommandStart(), F.chat.type == "private")
     async def start(message: Message):
@@ -482,54 +566,40 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             visits.forget(message.from_user.id)
             await message.answer(WELCOME, reply_markup=languages())
 
+    @router.message(F.chat.type == "private", F.text.in_(LANGUAGE_LOOKUP))
+    async def select_language(message: Message):
+        if await access(message):
+            await switch_language(message, message.from_user.id, LANGUAGE_LOOKUP[message.text])
+
     @router.callback_query(F.data.startswith("language:"))
     async def set_language(query: CallbackQuery):
         if not await accessible_query(query):
             return
         lang = query.data.removeprefix("language:")
-        if lang not in LANGUAGES:
-            await query.answer()
-            return
-        visits.put(query.from_user.id, lang)
         await query.answer()
-        await query.message.edit_text(menu_text(lang), reply_markup=menu_keys(lang, url))
-        await query.message.answer(NAV_HINT[lang], reply_markup=bottom_keys(lang))
+        if lang in LANGUAGES:
+            # Retire the previous inline language picker when navigating from one.
+            if query.message.reply_markup:
+                with suppress(TelegramBadRequest):
+                    await query.message.edit_reply_markup(reply_markup=None)
+            await switch_language(query.message, query.from_user.id, lang)
 
     @router.callback_query(F.data.startswith("menu:"))
     async def menu_action(query: CallbackQuery):
         if not await accessible_query(query):
             return
         await query.answer()
-        visit = visits.get(query.from_user.id)
-        action = query.data.removeprefix("menu:")
-        if action == "language":
-            visits.forget(query.from_user.id)
-            await query.message.edit_text(WELCOME, reply_markup=languages())
+        await clear_old_menu(query.message)
+        name = query.data.removeprefix("menu:")
+        if name in {"language", "start"}:
+            await run_menu(query.message, query.from_user.id, "en", name)
             return
-        if not visit:
-            lang = recovery_locale(query, None)
-            if not lang:
-                await query.message.edit_text(WELCOME, reply_markup=languages())
-                return
-            visit = visits.put(query.from_user.id, lang)
-        if action == "practice":
-            await behavior_card(query.message, visit)
-        elif action == "help":
-            await query.message.edit_text(help_text(visit.lang, paid=payments.settings.enabled), reply_markup=help_keys(visit.lang))
-        elif action == "back":
-            if visit.pair_mode:
-                visits.put(query.from_user.id, visit.lang)
-            await query.message.edit_text(menu_text(visit.lang), reply_markup=menu_keys(visit.lang, url))
-        elif action == "pair":
-            await begin_pair(query.from_user.id, visit.lang, query.message.edit_text)
-        elif action == "example":
-            sample = await begin_portrait(query.from_user.id, visit.lang, calculate(EXAMPLE), sample=True)
-            if sample is None:
-                return
-            await query.message.edit_text(_present(sample), reply_markup=actions(sample, url=url))
-        elif action == "create":
-            visits.put(query.from_user.id, visit.lang)
-            await query.message.edit_text(ui(visit.lang, "ask"), reply_markup=prompt_keys(visit.lang))
+        visit = visits.get(query.from_user.id)
+        lang = recovery_locale(query, visit)
+        if not lang:
+            await query.message.answer(WELCOME, reply_markup=languages())
+            return
+        await run_menu(query.message, query.from_user.id, lang, "home" if name == "back" else name)
 
     @router.message(Command("forget"), F.chat.type == "private")
     async def forget(message: Message):
@@ -548,6 +618,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             await show_recovery(query, visit, pair=True)
             return
         await query.answer()
+        await enter_flow(query.message, visit)
         if action == "choose":
             await query.message.edit_text(COPY[visit.lang]["focus"], reply_markup=pair_keys(visit, url))
         elif action in {"0", "1", "2"}:
@@ -568,8 +639,10 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             else:
                 lang = recovery_locale(query, visit)
                 await query.answer()
-                await message.edit_text(menu_text(lang) if lang else WELCOME,
-                                        reply_markup=menu_keys(lang, url) if lang else languages())
+                if lang:
+                    await show_home(message, lang, visit)
+                else:
+                    await message.answer(WELCOME, reply_markup=languages())
             return
         await query.answer()
         action = parts[2]
@@ -580,8 +653,9 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             if visit.profile:
                 await message.edit_text(_present(visit), reply_markup=actions(visit, url=url))
             else:
-                await message.edit_text(menu_text(visit.lang), reply_markup=menu_keys(visit.lang, url))
+                await show_home(message, visit.lang, visit)
             return
+        await enter_flow(message, visit)
         if action in {"behavior", "redo", "block0", "block1", "block2", "act0", "act1", "act2", "act3"}:
             if action == "redo":
                 popup.blocker = popup.act = None
@@ -593,7 +667,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                 if popup.view != "act" or popup.blocker is None:
                     return
                 popup.act = int(action[-1])
-            await behavior_card(message, visit)
+            await behavior_card(message.edit_text, visit)
             return
         if not visit.profile:
             return
@@ -675,9 +749,14 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             return
         action = parts[2]
         await query.answer()
+        if action not in {"download", "reset"}:
+            await enter_flow(message, visit)
         if action == "download":
             await send_pdf(message, query.from_user.id, visit)
         elif action in {"brief", "details"}:
+            await refresh_fallback(visit)
+            if visits.get(query.from_user.id) is not visit:
+                return
             expanded = action == "details"
             await message.edit_text(details(visit.profile, visit.lang, editorial=visit.editorial)
                                     if expanded else _present(visit),
@@ -697,46 +776,20 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                 visit.scores += (int(parts[4]),)
                 await _question(message, visit, url)
         elif action == "reset":
-            visits.put(query.from_user.id, visit.lang)
-            await message.edit_text(ui(visit.lang, "ask"), reply_markup=prompt_keys(visit.lang))
+            await run_menu(message, query.from_user.id, visit.lang, "create")
 
-    @router.message(F.chat.type == "private", F.text.in_(NAV_LOOKUP))
+    @router.message(F.chat.type == "private", F.text.in_(NAV_LOOKUP.keys() | {PORTAL_TAP}))
     async def bottom_action(message: Message):
         if not await access(message):
             return
         user_id = message.from_user.id
-        label_lang, action = NAV_LOOKUP[message.text]
         current = visits.get(user_id)
-        lang = current.lang if current else label_lang
-        if action in {"start", "language"}:
-            if action == "start":
-                visits.forget(user_id)
-            await message.answer(WELCOME, reply_markup=languages())
-            return
-        if action == "pdf":
-            if current and current.profile:
-                await send_pdf(message, user_id, current)
-            else:
-                await message.answer(PDF_HINT[lang])
-            return
-        if not current:
-            visits.put(user_id, lang)
-        if action == "home":
-            if current and current.pair_mode:
-                visits.put(user_id, lang)
-            await show_home(message, lang)
-        elif action == "pair":
-            await begin_pair(user_id, lang, message.answer)
-        elif action == "help":
-            await message.answer(help_text(lang, paid=payments.settings.enabled), reply_markup=help_keys(lang))
-        elif action == "example":
-            sample = await begin_portrait(user_id, lang, calculate(EXAMPLE), sample=True)
-            if sample is None:
-                return
-            await message.answer(_present(sample), reply_markup=actions(sample, url=url))
-        elif action == "create":
-            visits.put(user_id, lang)
-            await message.answer(ui(lang, "ask"), reply_markup=prompt_keys(lang))
+        if message.text == PORTAL_TAP:
+            locale = (message.from_user.language_code or "").lower().replace("_", "-").split("-", 1)[0]
+            label_lang, action = (locale if locale in LANGUAGES else "en"), "portal"
+        else:
+            label_lang, action = NAV_LOOKUP[message.text]
+        await run_menu(message, user_id, current.lang if current else label_lang, action)
 
     @router.message(F.chat.type == "private", F.text)
     async def date_input(message: Message):
@@ -756,16 +809,15 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             local = COPY[current.lang]
             if len(current.pair_dates) == 0:
                 current.pair_dates = (birth,)
-                await message.answer(local["second"], reply_markup=_keyboard([[
-                    _button(NAV_LABELS[current.lang][1], "menu:back"),
-                ]]))
+                await message.answer(local["second"], reply_markup=bottom_keys(current.lang))
             else:
                 if len(current.pair_dates) == 1:
                     current.pair_dates += (birth,)
                 await message.answer(local["focus"], reply_markup=pair_keys(current, url))
             return
-        visit = await begin_portrait(user_id, current.lang, calculate(birth))
+        visit = await begin_portrait(user_id, current.lang, calculate(birth), flow_keyboard=current.flow_keyboard)
         if visit is None:
             return
+        await enter_flow(message, visit)
         await message.answer(_present(visit), reply_markup=actions(visit, url=url))
     return router

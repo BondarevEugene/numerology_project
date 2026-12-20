@@ -317,3 +317,57 @@ def test_reader_uses_installed_distro_ca_bundle_with_system_store_only_when_abse
     assert editorial._root_cert() == "system"
     bundle.write_text("fixture; cert parsing belongs to OpenSSL")
     assert editorial._root_cert() == str(bundle)
+
+
+def test_free_pdf_can_upgrade_a_fallback_visit_from_warmed_row_without_refixing_revision():
+    async def case():
+        begin = asyncio.Event()
+        done = asyncio.Event()
+        calls = []
+
+        async def read(number, lang):
+            calls.append((number, lang))
+            await begin.wait()
+            done.set()
+            return row(number, lang)
+
+        catalog = editorial.EditorialCatalog(read, timeout=2, interactive_timeout=.005)
+        visits = Visits()
+        session = RecordingSession()
+        bot = Bot("12345678:" + "x" * 35, session=session)
+        dispatcher = Dispatcher()
+        dispatcher.include_router(build_router(frozenset({20}), visits, portal_url=PORTAL,
+                                              editorial_catalog=catalog))
+        user = {"id": 20, "is_bot": False, "first_name": "Fixture", "language_code": "ru"}
+        message = {"message_id": 4, "date": 1700000000, "chat": {"type": "private", "id": 20}, "from": user}
+
+        async def download(visit, ident):
+            await dispatcher.feed_update(bot, Update.model_validate({"update_id": ident, "callback_query": {
+                "id": str(ident), "from": user, "chat_instance": "fixture",
+                "data": f"num:{visit.nonce}:download", "message": dict(message, text="fixture"),
+            }}, context={"bot": bot}))
+            assert isinstance(session.calls[-1], SendDocument)
+            return PdfReader(BytesIO(session.calls[-1].document.data))
+
+        try:
+            visits.put(20, "ru")
+            await dispatcher.feed_update(bot, Update.model_validate({
+                "update_id": 1, "message": dict(message, text="17.02.2001"),
+            }, context={"bot": bot}))
+            current = visits.get(20)
+            assert current.editorial is None
+            assert MARKERS["ru"] not in session.calls[-1].text
+            assert len((await download(current, 2)).pages) == 4  # premature PDF while still warming
+            assert current.editorial_retry_used
+            begin.set()
+            await asyncio.wait_for(done.wait(), 1)
+            new_pdf = await download(current, 3)
+            assert len(new_pdf.pages) == 5
+            assert MARKERS["ru"] in new_pdf.pages[1].extract_text()
+            assert current.editorial.title == MARKERS["ru"]
+            assert len((await download(current, 4)).pages) == 5
+            assert calls == [(8, "ru")]  # no extra queries from early click or pinned snapshot
+        finally:
+            await catalog.close()
+            await bot.session.close()
+    asyncio.run(case())
