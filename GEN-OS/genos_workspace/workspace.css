@@ -735,3 +735,4 @@ html:has(.vector-board[open]) { overflow:hidden; }
   .lc-map-header svg { right:.6rem; opacity:.35; }
   .lc-track li { font-size:.75rem; }
 }
+.lc-lines .lc-values-link { color:#edc7d2; }

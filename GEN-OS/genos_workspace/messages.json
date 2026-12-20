@@ -3329,5 +3329,97 @@
     "uk": "Переглянути матеріали",
     "en": "Browse materials"
   },
-  "Маршрут пройден": {"uk": "Маршрут пройдено", "en": "Route complete"}
+  "Маршрут пройден": {"uk": "Маршрут пройдено", "en": "Route complete"},
+  "Сначала услышать": {
+    "uk": "Спочатку почути",
+    "en": "Listen first"
+  },
+  "Не спешить с советом": {
+    "uk": "Не поспішати з порадою",
+    "en": "Do not rush to advise"
+  },
+  "Близкий говорит: «Я весь вечер пытался закончить одно дело, но меня отвлекали». Как ответить, не решая за него?": {
+    "uk": "Близька людина каже: «Я весь вечір намагався закінчити одну справу, але мене відволікали». Як відповісти, не вирішуючи за неї?",
+    "en": "Someone close to you says: “I tried to finish one thing all evening, but I kept getting interrupted.” How do you respond without deciding for them?"
+  },
+  "Тебе надо отключить уведомления.": {
+    "uk": "Тобі треба вимкнути сповіщення.",
+    "en": "You should turn off notifications."
+  },
+  "Правильно ли я понял: тебе было трудно закончить дело из-за постоянных отвлечений?": {
+    "uk": "Чи правильно я зрозумів: тобі було важко завершити справу через постійні відволікання?",
+    "en": "Did I get this right: the interruptions made it hard to finish?"
+  },
+  "Сначала проверь, правильно ли ты понял сказанное. Совет можно предложить позже, если он нужен.": {
+    "uk": "Спочатку перевір, чи правильно зрозумів сказане. Пораду можна запропонувати пізніше, якщо вона потрібна.",
+    "en": "Check your understanding first. Offer advice later if they want it."
+  },
+  "Оставить право уточнить": {
+    "uk": "Дати змогу уточнити",
+    "en": "Leave room for correction"
+  },
+  "Собеседник отвечает: «Отвлечения не главное. Я не мог понять, чего от меня ждали». Что дальше?": {
+    "uk": "Співрозмовник відповідає: «Відволікання не головне. Я не міг зрозуміти, чого від мене чекали». Що далі?",
+    "en": "They reply: “The interruptions weren't the main issue. I couldn't tell what was expected of me.” What next?"
+  },
+  "Спасибо, что поправил. Что именно было непонятно в ожиданиях?": {
+    "uk": "Дякую, що поправив. Що саме було незрозуміло в очікуваннях?",
+    "en": "Thanks for correcting me. What exactly was unclear about the expectations?"
+  },
+  "Но отвлечения ведь всё равно были. Начни с них.": {
+    "uk": "Але ж відволікання все одно були. Почни з них.",
+    "en": "But the interruptions still happened. Start there."
+  },
+  "Прими поправку. Один открытый вопрос помогает уточнить, а не доказывать своё.": {
+    "uk": "Прийми уточнення. Одне відкрите запитання допомагає зрозуміти, а не доводити своє.",
+    "en": "Accept the correction. One open question helps clarify instead of defending your view."
+  },
+  "Попробовать в разговоре": {
+    "uk": "Спробувати в розмові",
+    "en": "Try it in conversation"
+  },
+  "Разыграй эту сцену или вспомни обычный разговор. Не записывай имён и чужих личных деталей.": {
+    "uk": "Розіграй цю сцену або згадай звичайну розмову. Не записуй імен і чужих особистих подробиць.",
+    "en": "Act out the scene or recall an ordinary conversation. Do not include names or others' personal details."
+  },
+  "Как коротко перескажешь услышанное, не добавляя свою догадку?": {
+    "uk": "Як коротко перекажеш почуте, не додаючи своїх здогадок?",
+    "en": "How would you summarize what you heard without adding your own assumption?"
+  },
+  "Какой вопрос оставит собеседнику возможность тебя поправить?": {
+    "uk": "Яке запитання дасть співрозмовнику змогу тебе поправити?",
+    "en": "What question would give the other person a chance to correct you?"
+  },
+  "В споре": {
+    "uk": "У суперечці",
+    "en": "In a disagreement"
+  },
+  "Вы с другом по-разному поняли договорённость о встрече.": {
+    "uk": "Ви з другом по-різному зрозуміли домовленість про зустріч.",
+    "en": "You and a friend understood the plans for a meeting differently."
+  },
+  "Как проверишь, что имел в виду друг, не начиная с обвинения?": {
+    "uk": "Як перевіриш, що мав на увазі друг, не починаючи зі звинувачення?",
+    "en": "How would you check what your friend meant without starting with blame?"
+  },
+  "Когда просят поддержки": {
+    "uk": "Коли просять підтримки",
+    "en": "When someone needs support"
+  },
+  "Знакомый говорит: «Не знаю, что делать дальше».": {
+    "uk": "Знайомий каже: «Не знаю, що робити далі».",
+    "en": "Someone says: “I don't know what to do next.”"
+  },
+  "Как спросишь, человеку сейчас полезнее, чтобы его выслушали или помогли подумать над решением?": {
+    "uk": "Як запитаєш, людині зараз корисніше, щоб її вислухали чи допомогли подумати над рішенням?",
+    "en": "How would you ask whether they'd rather be heard or think through a decision together?"
+  },
+  "Потренируйся слышать другого человека, не приписывая ему свои объяснения.": {
+    "uk": "Потренуйся чути іншу людину, не приписуючи їй своїх пояснень.",
+    "en": "Practise listening without assuming what the other person means."
+  },
+  "Вернуться в кабинет": {
+    "uk": "Повернутися до кабінету",
+    "en": "Back to your workspace"
+  }
 }
