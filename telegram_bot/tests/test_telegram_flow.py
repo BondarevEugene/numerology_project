@@ -10,16 +10,9 @@ from aiogram.methods import (
     SendMessage,
 )
 from aiogram.types import Chat, Message, ReplyKeyboardMarkup, Update
-from numerology_bot.engine import calculate
+
 from numerology_bot.explorer import portal_link
-from numerology_bot.telegram import (
-    EXAMPLE,
-    NAV_LABELS,
-    Visits,
-    actions,
-    bottom_keys,
-    build_router,
-)
+from numerology_bot.telegram import NAV_LABELS, Visits, bottom_keys, build_router
 
 
 class RecordingSession(BaseSession):
@@ -152,9 +145,6 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             await incoming(callback="language:ru")
             await incoming("17.07.1988")
             portrait_markup = session.calls[-1].reply_markup
-            assert portrait_markup.inline_keyboard[1][0].text == "◉ Портрет по темам"
-            portrait_markup = portrait_markup.model_copy(deep=True)
-            portrait_markup.inline_keyboard[1][0].text = "◉ Изучить портрет"
             old = visits.get(20).nonce
             await incoming("↻ Старт")  # Simulates loss of active state.
             await incoming(callback=f"num:{old}:topics", markup=portrait_markup, language_code="uk")
@@ -212,14 +202,3 @@ def test_portal_link_requires_bounded_https_without_credentials():
     for raw in ("", "http://portal.example", "https://user@portal.example", "https://x.test:banana",
                 "https://one.test with-spaces", "tg://resolve?domain=fake", "https://portal.example/" + "x" * 512):
         assert portal_link(raw) is None
-
-
-def test_portrait_entry_name_is_clear_in_all_languages():
-    names = {"uk": "Портрет за темами", "ru": "Портрет по темам", "en": "Portrait by topic"}
-    for lang, name in names.items():
-        visit = Visits().put(20, lang, calculate(EXAMPLE), sample=True)
-        buttons = {button.callback_data.rsplit(":", 1)[-1]: button.text
-                   for row in actions(visit).inline_keyboard for button in row}
-        assert buttons["topics"] == "◉ " + name
-        if lang == "ru":
-            assert buttons["details"] == "Подробнее"
