@@ -7,6 +7,7 @@ from contextlib import closing
 from contextvars import ContextVar
 from dataclasses import dataclass
 from hmac import compare_digest
+from html import escape
 from secrets import token_urlsafe
 from urllib.parse import parse_qs, urlsplit
 
@@ -203,7 +204,7 @@ def read_form(environ):
     return parse_qs(environ["wsgi.input"].read(length).decode("utf-8"), max_num_fields=4)
 
 
-def sign_in_form(has_guest, error="", *, closed=False):
+def sign_in_form(has_guest, error="", *, closed=False, action="/account"):
     move = (
         f'<label class="account-move"><input type="checkbox" name="move" value="1">'
         f'{tr("Перенести прогресс из этого браузера")}</label>'
@@ -214,7 +215,7 @@ def sign_in_form(has_guest, error="", *, closed=False):
     return (
         '<section class="panel account-panel"><p class="eyebrow">GEN–OS</p>'
         f'<h1>{tr("Войти в GEN-OS")}</h1><p>{tr("Введи логин и ключ доступа, выданные для пилота.")}</p>{notice}'
-        f'<form class="account-form" method="post" action="/account">'
+        f'<form class="account-form" method="post" action="{escape(action, quote=True)}">'
         f'<label>{tr("Логин")}<input name="login" autocomplete="username" autocapitalize="none" maxlength="40" required></label>'
         f'<label>{tr("Ключ доступа")}<input type="password" name="key" autocomplete="current-password" maxlength="43" required></label>'
         f'{move}<button>{tr("Войти")}</button></form>'

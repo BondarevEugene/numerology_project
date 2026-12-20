@@ -591,3 +591,15 @@ html:has(.vector-board[open]) { overflow:hidden; }
 .market-source-card a { display:inline-flex; min-height:44px; align-items:center; gap:.35em;
   justify-self:start; text-decoration:underline; text-underline-offset:.22em; }
 @media(max-width:520px) { .market-source-cards { grid-template-columns:minmax(0,1fr); } }
+
+.trial-card { position:relative; overflow:hidden; isolation:isolate; border-inline-start:3px solid #65a37a; }
+.trial-card::after { content:""; position:absolute; z-index:-1; pointer-events:none;
+  inset-block-start:-2rem; inset-inline-end:-1rem; inline-size:8rem; aspect-ratio:1;
+  border:1px solid #446654; transform:rotate(35deg); opacity:.42; }
+.trial-dot { display:inline-block; inline-size:.5rem; block-size:.5rem;
+  margin-inline-end:.55em; border-radius:100%; background:#81b99b; }
+.trial-card .route-cta, .trial-secondary, .trial-reveal .route-cta {
+  display:inline-flex; align-items:center; min-block-size:44px; max-inline-size:100%; }
+.trial-reveal { margin-block-start:1rem; padding:.9rem;
+  border-inline-start:2px solid #65a37a; background:#111714; }
+.trial-reveal h3 { margin-block-start:0; }

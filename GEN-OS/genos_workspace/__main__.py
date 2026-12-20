@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 from wsgiref.simple_server import make_server
 
-from . import accounts, growth, market_view, possibilities
+from . import accounts, growth, market_view, possibilities, trial
 from .market import MarketSnapshot
 from .catalog import ARCHIVE, SOURCE
 from . import cabinet
@@ -378,8 +378,9 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
         f'<ol class="stages" aria-label="{tr('Этапы сверки')}">{steps}</ol>'
         f'<div class="eyebrow">{tr('ПРОФЕССИОНАЛЬНЫЕ НАВЫКИ')}</div><h1>{tr('Мой маршрут')}</h1>'
         f'<p class="muted">{tr('Выбери профессию и сравни её навыки со своими.')}</p>'
-        '<section class="panel chooser"><form method="get">'
-        f'<label for="role" class="eyebrow">01 / {tr('Целевая профессия')}</label><div class="selector">'
+        + (trial.teaser() if history_enabled and not role and trial.ROLE in catalog else "")
+        + '<section class="panel chooser"><form method="get">'
+        f'<label for="role" class="eyebrow">01 / {tr('Уже знаю профессию' if not role else 'Целевая профессия')}</label><div class="selector">'
         f'<select name="role" id="role" required><option value="">{tr('Выбрать…')}</option>{opts}</select>'
         f'{chooser_button}</div></form>'
         + (f'<p><a href="/esco">{tr('Поиск в европейском каталоге ESCO')}</a></p>' if reference and reference.has_source("esco") else '')
@@ -391,7 +392,7 @@ def render(catalog, role="", selected=(), compared=False, history_enabled=False,
     )
 
 
-def serve_practice(store, token, environ, method):
+def serve_practice(store, token, environ, method, *, trial_graph="", trial_market=""):
     if method not in {"GET", "POST"}:
         return "405 Method Not Allowed", error_page(f"{tr('Метод не поддерживается.')}"), []
     try:
@@ -411,7 +412,9 @@ def serve_practice(store, token, environ, method):
         recent = store.attempts(token, case.key)
         latest = recent[-1] if recent else None
         skill_path = skill_route.route_for_case(case.key)
-        ctx = {}
+        trial_mode = trial.query_has_trial(query)
+        ctx = ({"trial_action": trial.link(), "trial_result": trial.result_links(graph=trial_graph, market=trial_market)}
+               if trial_mode else {})
         if skill_path:
             earlier = next((item for item in store.attempts(token, skill_path.draft)), None)
             ctx = {
@@ -457,7 +460,8 @@ def serve_practice(store, token, environ, method):
             page = exercise_page(case, answers=answers, error=error, latest=latest, **ctx)
             return "422 Unprocessable Entity", page_shell(page, history_enabled=True), []
         profile = store.save_attempt(token, case.key, answers)
-        headers = [("Location", f"{case_url(case.key)}#practice-result")]
+        target = trial.link() if trial_mode else case_url(case.key)
+        headers = [("Location", f"{target}#practice-result")]
         if profile != token:
             headers.append(("Set-Cookie", profile_cookie(profile)))
         return "303 See Other", "", headers
@@ -500,12 +504,17 @@ def serve_skill_route(store, token, environ, method):
         return "400 Bad Request", error_page(translate("Некорректные параметры.")), []
 
 
-def serve_account(auth, store, environ, method, identity, guest, *, closed=False):
+def serve_account(auth, store, environ, method, identity, guest, *, closed=False, trial_available=False):
+    resume = trial.account_resume(environ.get("QUERY_STRING", ""))
+    action = trial.account_action(resume)
+    destination = trial.link(localized=True) if resume else "/account"
     has_guest = bool(guest and (store.history(guest) or store.attempts(guest)
                     or any(store.route_choice(guest, r.start_key) for r in skill_route.ROUTES.values())))
     if method == "GET":
         if not identity:
-            return "200 OK", page_shell(accounts.sign_in_form(has_guest, closed=closed)), []
+            return "200 OK", page_shell(accounts.sign_in_form(has_guest, closed=closed, action=action)), []
+        if resume:
+            return "303 See Other", "", [("Location", destination)]
         profile = identity.profile
         last = store.route_choice(profile, "account-last-route")
         if not last:
@@ -525,11 +534,12 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
             f'<p><a href="/history">{tr("История")}</a> · <a href="/opportunities">{tr("Дерево возможностей")}</a></p>'
             f'<form method="post" action="/logout"><button>{tr("Выйти на этом устройстве")}</button></form></section>'
         )
-        return "200 OK", page_shell(page + possibilities.rewards(store.attempts(profile)), history_enabled=True), []
+        return "200 OK", page_shell(page + (trial.teaser() if trial_available else "")
+                                   + possibilities.rewards(store.attempts(profile)), history_enabled=True), []
     if method != "POST":
         return "405 Method Not Allowed", error_page(translate("Метод не поддерживается.")), []
     if identity:
-        return "303 See Other", "", [("Location", "/account")]
+        return "303 See Other", "", [("Location", destination)]
     try:
         form = accounts.read_form(environ)
         migrate = guest if form.get("move") == ["1"] else None
@@ -541,8 +551,8 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
         error = ("В аккаунте уже есть прогресс. Войди без переноса: данные браузера останутся на месте."
                  if conflict else "Логин или ключ доступа не подошли.")
         return ("409 Conflict" if conflict else "401 Unauthorized",
-                page_shell(accounts.sign_in_form(has_guest, error, closed=closed)), [])
-    headers = [("Location", "/account"), ("Set-Cookie", auth.cookie(session, accounts.SESSION_AGE))]
+                page_shell(accounts.sign_in_form(has_guest, error, closed=closed, action=action)), [])
+    headers = [("Location", destination), ("Set-Cookie", auth.cookie(session, accounts.SESSION_AGE))]
     if migrate:
         headers.append(("Set-Cookie", auth.cookie(name=accounts.COOKIE)))
     return "303 See Other", "", headers
@@ -709,7 +719,8 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
         if auth and method == "POST" and environ.get("HTTP_ORIGIN") != auth.origin:
             status, page = "403 Forbidden", error_page(translate("Открой форму на этом сайте и попробуй ещё раз."))
         elif path == "/account" and auth:
-            status, page, extra_headers = serve_account(auth, store, environ, method, identity, guest, closed=closed)
+            status, page, extra_headers = serve_account(auth, store, environ, method, identity, guest,
+                                                        closed=closed, trial_available=trial.ROLE in catalog)
         elif path == "/logout" and auth:
             if method == "POST":
                 auth.sign_out(environ)
@@ -720,7 +731,7 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
         elif closed and not identity:
             if method in {"GET", "HEAD"}:
                 status, page = "303 See Other", ""
-                extra_headers = [("Location", "/account?" + urlencode({"lang": current_locale()}))]
+                extra_headers = [("Location", trial.account_redirect(path, environ.get("QUERY_STRING", "")))]
             else:
                 status, page = "401 Unauthorized", error_page(translate("Войти в GEN-OS"))
         elif path in cabinet.ASSETS and method in {"GET", "HEAD"}:
@@ -792,7 +803,10 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
             else:
                 status, page = "405 Method Not Allowed", error_page(translate("Метод не поддерживается."))
         elif path == "/practice" and store:
-            status, page, extra_headers = serve_practice(store, token, environ, method)
+            graph_link = possibilities.link(trial.ROLE) if trial.ROLE in catalog else ""
+            market_link = "/market?" + urlencode({"role": "onet:" + trial.ROLE}) if market else ""
+            status, page, extra_headers = serve_practice(store, token, environ, method,
+                                                        trial_graph=graph_link, trial_market=market_link)
         elif path in {"/tasks", "/esco", "/digital"} and reference and method == "GET":
             try:
                 fields = parse_qs(environ.get("QUERY_STRING", ""), max_num_fields=4)

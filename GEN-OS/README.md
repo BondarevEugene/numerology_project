@@ -493,3 +493,17 @@ to these three sources.
 Нераспознанные ссылки и дефектные записи не прерывают сборку и учитываются
 отдельными счётчиками `unsupported_jooble_link` и `invalid_jooble_record`.
 Ошибки самого API или входного файла по-прежнему прерывают сборку.
+
+### Task-first trial
+
+The workspace and signed-in account offer one starter experience:
+`/practice?case=design&trial=banner`. The fictional banner brief appears
+before the occupation is introduced. Save a three-part brief and self-check
+to reveal graphic design, the existing opportunities graph and, when a
+market snapshot is configured, the separate market card. The ordinary
+occupation picker and the existing practice route remain available.
+
+On a closed pilot the one allowlisted trial can resume after sign-in.
+No redirect URL, answer, or profile data travels through the sign-in
+query. Results are practice records, not evidence of mastered skills or
+recommendations about career fit.
