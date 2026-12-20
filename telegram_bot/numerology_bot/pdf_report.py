@@ -23,15 +23,17 @@ from numerology_bot.report import report_content
 W, H = A4
 X = 48
 CW = W - 2 * X
-CHARCOAL = HexColor("#101A18")
-PAPER = HexColor("#F6F3E9")
-LIGHT = HexColor("#FFFBF3")
-INK = HexColor("#162A25")
-SOFT = HexColor("#405D52")
-EMERALD = HexColor("#17644B")
+CHARCOAL = HexColor("#101B18")
+PAPER = HexColor("#25211F")
+TILE = HexColor("#38312B")
+LIGHT = HexColor("#FFF6E5")
+INK = HexColor("#F3E8D7")
+SOFT = HexColor("#C9BDAC")
+EMERALD = HexColor("#A0CFB1")
+BUTTON = HexColor("#246448")
 MINT = HexColor("#C1E7D2")
-COPPER = HexColor("#CD955F")
-FADE = HexColor("#BED0C3")
+COPPER = HexColor("#D7A579")
+FADE = HexColor("#66564A")
 
 COPY = {
     "ru": ("Что проверить на опыте", "Где стоит сделать паузу", "Один шаг на сегодня",
@@ -60,8 +62,18 @@ def _fonts():
 def _text(c, value, top, *, x=X, width=CW, size=12, leading=17, font="Body", color=INK):
     style = ParagraphStyle("portrait", fontName=font, textColor=color, fontSize=size, leading=leading)
     p = Paragraph(escape(str(value)), style)
+    # Dress the existing Cyrillic serif a little narrower in display roles.
+    # The canvas transform preserves selectable text and keeps the same safe wrap.
+    display_scale = .95 if font == "Display" and size >= 21 else 1
     _, height = p.wrap(width, H)
-    p.drawOn(c, x, top - height)
+    if display_scale < 1:
+        c.saveState()
+        c.translate(x, top - height)
+        c.scale(display_scale, 1)
+        p.drawOn(c, 0, 0)
+        c.restoreState()
+    else:
+        p.drawOn(c, x, top - height)
     return top - height
 
 
@@ -71,9 +83,12 @@ def _rule(c, y, color=FADE, x=X, width=CW):
     c.line(x, y, x + width, y)
 
 
-def _rect(c, x, y, width, height, color, radius=0):
+def _rect(c, x, y, width, height, color, radius=0, *, border=None):
     c.setFillColor(color)
-    c.roundRect(x, y, width, height, radius, fill=1, stroke=0)
+    if border:
+        c.setStrokeColor(border)
+        c.setLineWidth(.75)
+    c.roundRect(x, y, width, height, radius, fill=1, stroke=bool(border))
 
 
 def _chromosome(c, x, y, width, height, *, face=MINT):
@@ -115,7 +130,7 @@ def _page(c, lang, number):
 
 
 def _label(c, value, top, *, x=X, width=CW, color=EMERALD):
-    return _text(c, value.upper(), top, x=x, width=width, size=10, leading=14, font="Bold", color=color)
+    return _text(c, value.upper(), top, x=x, width=width, size=9, leading=14, font="Bold", color=color)
 
 
 def _formula(profile):
@@ -138,14 +153,16 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
     c.setAuthor("OmniFactory")
     c.setSubject("GENESIS · Numerology reflection")
     _page(c, lang, 1)
-    _rect(c, X, 462, CW, 291, CHARCOAL, 16)
+    _rect(c, X, 462, CW, 291, CHARCOAL, 16, border=FADE)
     _label(c, f"{ui(lang, 'signature')}  /  {profile.birth:%d.%m.%Y}", 724, x=X+24, width=315, color=MINT)
-    _text(c, ui(lang, "portrait"), 683, x=X+22, width=302, size=35, leading=42, font="Display", color=LIGHT)
-    _text(c, doc["title"], 582, x=X+24, width=298, size=22, leading=27, font="Display", color=LIGHT)
+    _text(c, ui(lang, "portrait"), 683, x=X+22, width=302, size=36, leading=42, font="Display", color=LIGHT)
+    _text(c, doc["title"], 582, x=X+24, width=298, size=21, leading=26, font="Display", color=LIGHT)
     _rule(c, 524, COPPER, X+24, 269)
     _label(c, ui(lang, "example") if sample else "GENESIS  /  EDITION 01", 511, x=X+24, width=280, color=MINT)
     _chromosome(c, 459, 588, 45, 117)
-    _text(c, str(profile.archetype), 571, x=419, width=107, font="Display", size=55, leading=68, color=COPPER)
+    c.setFont("Display", 51)
+    c.setFillColor(COPPER)
+    c.drawCentredString(459, 517, str(profile.archetype))
     y = _label(c, words[0], 433)
     y = _text(c, doc["strength"], y-3, size=16, leading=22, font="Display")
     y = _label(c, words[1], y-18)
@@ -162,7 +179,7 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
     c.showPage()
 
     _page(c, lang, 2)
-    y = _text(c, words[7], 741, size=30, leading=38, font="Display") - 22
+    y = _text(c, words[7], 741, size=29, leading=38, font="Display") - 22
     for i,(key, prompt) in enumerate(doc["sections"], 1):
         _label(c, f"{i:02d}", y, width=37, color=EMERALD)
         x = X + 42
@@ -176,12 +193,12 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
     c.showPage()
 
     _page(c, lang, 3)
-    y = _text(c, words[9], 741, size=28, leading=35, font="Display") - 22
+    y = _text(c, words[9], 741, size=27, leading=35, font="Display") - 22
     _label(c, ui(lang, "square"), y, x=X, width=198)
     for i, group in enumerate(((1, 4, 7), (2, 5, 8), (3, 6, 9))):
         for j,n in enumerate(group):
             xx, yy = X + j * 61, y - 65 - i * 46
-            _rect(c, xx, yy, 55, 40, LIGHT, 5)
+            _rect(c, xx, yy, 55, 40, TILE, 5, border=FADE)
             _text(c, f"{n:02d}", yy+36, x=xx+6, width=45, size=8, leading=11, color=SOFT)
             _text(c, str(n)*profile.count(n) or "—", yy+21, x=xx+6, width=45, size=10, leading=13,
                   color=EMERALD, font="Bold")
@@ -199,7 +216,7 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
         _text(c, labels["done"], o-9, x=ox, width=ow, size=9, leading=13, color=SOFT)
     else:
         _text(c, labels["none"], o-7, x=ox, width=ow, size=11, leading=16, color=SOFT)
-    _rect(c, X, 104, CW, 290, CHARCOAL, 16)
+    _rect(c, X, 104, CW, 290, CHARCOAL, 16, border=FADE)
     _chromosome(c, W-X-57, 293, 23, 70)
     _label(c, "GENESIS  /  NEXT", 363, x=X+23, width=350, color=MINT)
     y = _text(c, cta.TITLE[lang], 331, x=X+23, width=CW-110, size=27, leading=35,
@@ -207,7 +224,7 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
     y = _text(c, cta.INVITE[lang] if url else cta.OFFLINE[lang], y-12, x=X+23, width=CW-53,
               size=13, leading=19, color=LIGHT)
     if url:
-        _rect(c, X+23, 165, CW-46, 43, EMERALD, 6)
+        _rect(c, X+23, 165, CW-46, 43, BUTTON, 6)
         _chromosome(c, X+39, 176, 5, 18)
         _text(c, cta.BUTTON[lang], 195, x=X+57, width=CW-95, size=13, leading=17, font="Bold", color=LIGHT)
         c.linkURL(url, (X+23, 165, W-X-23, 208), relative=0, thickness=0)
