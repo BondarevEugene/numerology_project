@@ -518,28 +518,6 @@ examples, not production coverage. Do not use any candidate as an accepted
 employer requirement or a competency edge before review. Build to a new file;
 no in-place replacement of production or existing review databases.
 
-### External salary and skill references
-
-The GEN-OS market view keeps its vacancy sample and ESCO/O*NET skills intact.
-Work.ua and robota.ua links show source reports separately: verified Kyiv
-title pages are available for accounting and graphic design, and other
-Ukrainian roles link to provider selectors instead of guessing a category.
-Dates in the GEN-OS filter apply only to its own sample. No provider figures
-are copied, averaged or cached; data reuse or automated refresh requires an
-authorized export or API with suitable terms.
-
-Public LinkedIn Skills on the Rise reports are contextual references with
-an explicit region and edition. They do not populate skill requirements,
-market demand, or recommendations. The portal makes no background calls
-to these three sources.
-
-Импорт Jooble распознаёт прямые ссылки обеих форм: `/jdp/<id>` и
-`/desc/<id>` на `ua.jooble.org`. В карточке сохраняется исходный путь без
-реферальных параметров; обе формы одного ID считаются одним объявлением.
-Нераспознанные ссылки и дефектные записи не прерывают сборку и учитываются
-отдельными счётчиками `unsupported_jooble_link` и `invalid_jooble_record`.
-Ошибки самого API или входного файла по-прежнему прерывают сборку.
-
 ### Competency evidence map
 
 `/competency-map` shows a directed, typed graph: requirement wording →
@@ -571,3 +549,25 @@ The rehearsal limits each view to three requirements and three distinct
 skills. Keep evidence in the audited SQLite review snapshot and evolve the
 graph independently by typed links; a separate graph database is not needed
 for this tested slice.
+
+### External salary and skill references
+
+The GEN-OS market view keeps its vacancy sample and ESCO/O*NET skills intact.
+Work.ua and robota.ua links show source reports separately: verified Kyiv
+title pages are available for accounting and graphic design, and other
+Ukrainian roles link to provider selectors instead of guessing a category.
+Dates in the GEN-OS filter apply only to its own sample. No provider figures
+are copied, averaged or cached; data reuse or automated refresh requires an
+authorized export or API with suitable terms.
+
+Public LinkedIn Skills on the Rise reports are contextual references with
+an explicit region and edition. They do not populate skill requirements,
+market demand, or recommendations. The portal makes no background calls
+to these three sources.
+
+Импорт Jooble распознаёт прямые ссылки обеих форм: `/jdp/<id>` и
+`/desc/<id>` на `ua.jooble.org`. В карточке сохраняется исходный путь без
+реферальных параметров; обе формы одного ID считаются одним объявлением.
+Нераспознанные ссылки и дефектные записи не прерывают сборку и учитываются
+отдельными счётчиками `unsupported_jooble_link` и `invalid_jooble_record`.
+Ошибки самого API или входного файла по-прежнему прерывают сборку.
