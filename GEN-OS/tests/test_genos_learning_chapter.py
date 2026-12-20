@@ -130,3 +130,21 @@ class LearningChapterTest(unittest.TestCase):
             self.assertEqual(self.request(URL, {"step": f"step-{i}", **values}, app=closed)[0], "303 See Other")
         self.assertIn("Пройдено глав: 1/3", self.request("/account", app=closed)[2])
         self.assertIn("Войти в GEN-OS", self.request("/account", use_cookie=False, app=closed)[2])
+
+    def test_overview_points_to_real_next_action_and_never_links_locked_chapters(self):
+        state = {key: set() for key in lc.CHAPTERS}
+        page = lc.dashboard(state)
+        self.assertIn(f'class="lc-lane-next" href="{URL}"', page)
+        self.assertNotIn('chapter=retro-experiment', page)
+        self.assertNotIn('chapter=brief-criteria', page)
+        state[lc.ROOT] = {"step-0", "step-1", "step-2", "branch-retro", "branch-brief"}
+        state["brief-criteria"] = {"step-0"}
+        page = lc.dashboard(state)
+        self.assertIn('class="lc-lane-next" href="/learning/chapter?chapter=brief-criteria"', page)
+        self.assertIn("Пройдено глав: 1/3", page)
+        state["retro-experiment"] = {"step-0", "step-1"}
+        state["brief-criteria"].add("step-1")
+        page = lc.dashboard(state)
+        self.assertIn("Маршрут пройден", page)
+        self.assertIn("Пройдено глав: 3/3", page)
+        self.assertEqual(page.count("Материалы есть; отдельного маршрута пока нет."), 2)

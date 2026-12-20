@@ -196,26 +196,68 @@ def cta(chapter, done):
     )
 
 
+def _next_action(state):
+    root_count = core_count(ROOT, state[ROOT])
+    if root_count < len(CHAPTERS[ROOT].stages):
+        return ROOT, url(ROOT), CHAPTERS[ROOT].stages[root_count].title
+    options = []
+    for target, (source, edge) in PREREQUISITES.items():
+        if unlocked(target, state):
+            count = core_count(target, state[target])
+            if count < len(CHAPTERS[target].stages):
+                options.append((0 if count else 1, target, url(target), CHAPTERS[target].title))
+        elif unlocked(source, state) and core_count(source, state[source]) == len(CHAPTERS[source].stages):
+            options.append((2, target, url(source, edge), CHAPTERS[source].branches[edge][0]))
+    if options:
+        _, key, href, label = min(options, key=lambda option: option[0])
+        return key, href, label
+    return "", "/learning?topic=people#chapter-route", "К карте глав"
+
+
 def dashboard(state):
-    done = sum(unlocked(key, state) and core_count(key, state[key]) == len(chapter.stages)
-               for key, chapter in CHAPTERS.items())
-    lines = (
-        ("mind", "Разум", "Мышление, профессиональные навыки и решения.",
-         f'{tr("Пройдено глав")}: {done}/{len(CHAPTERS)}', "/learning?topic=people#chapter-route", "К карте глав"),
-        ("body", "Тело", "Движение и личные привычки, без привязки к профессии.",
-         tr("Материалы есть; отдельного маршрута пока нет."), "/learning?topic=body", "Смотреть материалы"),
-        ("values", "Душа", "Отношения, ответственность и уважение к людям. Светская линия.",
-         tr("Материалы есть; отдельного маршрута пока нет."), "/learning?topic=people", "Смотреть материалы"),
+    next_key, next_href, next_label = _next_action(state)
+    nodes = []
+    done = 0
+    for key, chapter in CHAPTERS.items():
+        ready = unlocked(key, state)
+        count = core_count(key, state[key]) if ready else 0
+        complete = count == len(chapter.stages)
+        done += complete
+        status = "Глава пройдена" if complete else "Глава в работе" if count else "Доступна" if ready else "Закрыта"
+        marker = ' aria-current="step"' if key == next_key else ""
+        css = "done" if complete else "ready" if ready else "locked"
+        nodes.append(f'<li class="{css}"{marker}><span class="lc-track-pin" aria-hidden="true"></span>'
+                     f'<span class="lc-track-label">{tr(chapter.title)}</span><small>{tr(status)}</small></li>')
+    optional = (
+        ("body", "02", "Тело", "Движение и личные привычки, без привязки к профессии.", "body"),
+        ("values", "03", "Душа", "Отношения, ответственность и уважение к людям. Светская линия.", "people"),
     )
-    cards = "".join(
-        f'<article class="lc-line {key}"><h3>{tr(title)}</h3><p>{tr(desc)}</p>'
-        f'<p class="lc-line-state">{status}</p><a href="{href}">{tr(label)} →</a></article>'
-        for key, title, desc, status, href, label in lines
+    lanes = "".join(
+        f'<div class="lc-lane {key}"><div class="lc-lane-title"><span>{number}</span><h3>{tr(title)}</h3></div>'
+        f'<div class="lc-lane-content"><p>{tr(desc)}</p>'
+        f'<small>{tr("Материалы есть; отдельного маршрута пока нет.")}</small>'
+        f'<a class="lc-lane-link" href="/learning?topic={topic}">{tr("Смотреть материалы")} ↗</a></div></div>'
+        for key, number, title, desc, topic in optional
     )
+    next_mark = (f'<span>{tr("Твой следующий шаг")}</span>' if next_key
+                 else f'<span>{tr("Маршрут пройден")}</span>')
     return (
-        '<section class="lc-lines"><p class="eyebrow">GEN–OS / DEVELOPMENT</p>'
-        f'<h2>{tr("Три линии развития")}</h2><p>{tr("У каждой линии свой прогресс. Общей оценки человека нет.")}</p>'
-        f'<div class="lc-lines-grid">{cards}</div></section>'
+        '<section class="lc-lines"><header class="lc-map-header">'
+        '<svg viewBox="0 0 220 142" fill="none" aria-hidden="true"><g stroke="currentColor">'
+        '<path d="M14 70H48C92 70 110 22 159 22H207M48 70h159M48 70c44 0 62 49 111 49h48"/>'
+        '<path d="M14 78h33c48 0 63 49 112 49h48M14 62h33c48 0 63-48 112-48h48" stroke-dasharray="2 5"/>'
+        '<circle cx="14" cy="70" r="4"/><circle cx="207" cy="22" r="4"/><circle cx="207" cy="70" r="4"/>'
+        '<circle cx="207" cy="119" r="4"/></g></svg>'
+        '<p class="eyebrow">GEN–OS / DEVELOPMENT</p>'
+        f'<h1>{tr("Три линии развития")}</h1><p>{tr("У каждой линии свой прогресс. Общей оценки человека нет.")}</p></header>'
+        '<div class="lc-lanes"><div class="lc-lane mind"><div class="lc-lane-title"><span>01</span>'
+        f'<h3>{tr("Разум")}</h3></div><div class="lc-lane-content">'
+        f'<p>{tr("Мышление, профессиональные навыки и решения.")}</p>'
+        f'<small>{tr("Пройдено глав")}: {done}/{len(CHAPTERS)}</small>'
+        f'<ol class="lc-track">{"".join(nodes)}</ol>'
+        f'<a class="lc-lane-next" href="{escape(next_href)}">{next_mark}<strong>{tr(next_label)} →</strong></a>'
+        f'<a class="lc-lane-link" href="/learning?topic=people#chapter-route">{tr("К карте глав")} ↗</a>'
+        f'</div></div>{lanes}</div></section>'
     )
 
 

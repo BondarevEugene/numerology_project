@@ -528,14 +528,14 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
         target = current.url if current else "/route" if last == "support" else TRANSFER_URL
         page = (
             '<section class="panel account-panel"><p class="eyebrow">GEN–OS</p>'
-            f'<h1>{tr("Мой аккаунт")}</h1><p>{escape(identity.login)}</p>'
+            f'<h2>{tr("Мой аккаунт")}</h2><p>{escape(identity.login)}</p>'
             f'<p>{tr("Войди на другом устройстве с тем же ключом, чтобы продолжить.")}</p>'
-            f'<p><a class="route-cta" href="{escape(target)}">{tr("Продолжить маршрут")}</a></p>'
+            f'<p><a href="{escape(target)}">{tr("Продолжить маршрут")}</a></p>'
             f'<p><a href="/history">{tr("История")}</a> · <a href="/opportunities">{tr("Дерево возможностей")}</a></p>'
             f'<form method="post" action="/logout"><button>{tr("Выйти на этом устройстве")}</button></form></section>'
         )
         return "200 OK", page_shell(
-            page + learning_chapter.dashboard(learning_chapter.progress(store, profile))
+            learning_chapter.dashboard(learning_chapter.progress(store, profile)) + page
             + possibilities.rewards(store.attempts(profile)), history_enabled=True), []
     if method != "POST":
         return "405 Method Not Allowed", error_page(translate("Метод не поддерживается.")), []
