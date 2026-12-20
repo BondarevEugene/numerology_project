@@ -1,0 +1,11 @@
+[
+  {"skill":"onet:tool:microsoft excel","area":"","phrases":["Excel","Ексель","таблицы Excel","таблиці Excel"]},
+  {"skill":"onet:tool:python","area":"","phrases":["Python","Пайтон"]},
+  {"skill":"onet:tool:adobe photoshop","area":"","phrases":["Photoshop","Фотошоп"]},
+  {"skill":"onet:skill:2.A.1.b","area":"","phrases":["активное слушание","активне слухання","задавать уточняющие вопросы","ставити уточнювальні запитання"]},
+  {"skill":"onet:skill:2.A.1.d","area":"","phrases":["публичные выступления","публічні виступи","устные презентации","усні презентації"]},
+  {"skill":"onet:skill:2.A.2.a","area":"","phrases":["критическое мышление","критичне мислення"]},
+  {"skill":"onet:skill:2.A.2.a","area":"accounting-reconciliation","phrases":["сверка реестров","звірка реєстрів","проверка расхождений","перевірка розбіжностей"]},
+  {"skill":"onet:tool:inventory management systems","area":"warehouse-control","phrases":["система учёта остатков","система обліку залишків","работа в складской системе","робота у складській системі"]},
+  {"skill":"onet:skill:2.A.2.d","area":"warehouse-control","phrases":["проверка расхождений","перевірка розбіжностей","контроль остатков","контроль залишків"]}
+]

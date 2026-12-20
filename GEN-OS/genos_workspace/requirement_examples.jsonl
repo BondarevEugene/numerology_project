@@ -1,0 +1,8 @@
+{"id":"r01","vacancy_id":"demo-accountant","source":"synthetic","role":"onet:13-2011.00","area":"accounting-reconciliation","text":"Перевірка розбіжностей","priority":"required"}
+{"id":"r02","vacancy_id":"demo-warehouse","source":"synthetic","role":"onet:53-7065.00","area":"warehouse-control","text":"Перевірка розбіжностей","priority":"required"}
+{"id":"r03","vacancy_id":"demo-warehouse","source":"synthetic","role":"onet:53-7065.00","area":"warehouse-control","text":"Робота у складській системі та Excel","priority":"required"}
+{"id":"r04","vacancy_id":"demo-designer","source":"synthetic","role":"onet:27-1024.00","area":"graphic-design","text":"Adobe Photoshop и устные презентации","priority":"preferred"}
+{"id":"r05","vacancy_id":"demo-developer","source":"synthetic","role":"onet:15-1252.00","area":"backend","text":"Python и активное слушание","priority":"unknown"}
+{"id":"r06","vacancy_id":"demo-developer","source":"synthetic","role":"onet:15-1252.00","area":"backend","text":"Python не требуется","priority":"unknown"}
+{"id":"r07","vacancy_id":"demo-no-context","source":"synthetic","role":"onet:13-2011.00","area":"","text":"Перевірка розбіжностей","priority":"unknown"}
+{"id":"r08","vacancy_id":"demo-no-role","source":"synthetic","role":"","area":"backend","text":"Python","priority":"unknown"}

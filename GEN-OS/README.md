@@ -488,6 +488,36 @@ Course material stays with the publisher: no scraping, catalog sync or
 inference of completion from an outbound click. No regulated activity or
 untested exercise is turned into an instruction.
 
+### Vacancy requirement → skill review dictionary
+
+`genos_workspace.requirement_match` builds a separate, offline SQLite review
+snapshot from approved JSONL requirement fragments. It is not the live market
+importer and changes neither demand counts nor the development graph. Example,
+from `GEN-OS` after building the reference database:
+
+```sh
+python -m genos_workspace.requirement_match --catalog-db reference.sqlite3 \
+  --input genos_workspace/requirement_examples.jsonl --output requirement-review.sqlite3
+```
+
+Input: one reviewed/extracted requirement fragment, stable row and vacancy IDs,
+source, canonical ESCO/O*NET occupation ID (blank if unresolved), explicit
+application area, original text, and source priority (required/preferred/unknown).
+The example input is fictional; there is no collection, model call or scraping.
+An authorized occupation crosswalk may be provided with `--crosswalk`.
+
+Use `SELECT original_text,area,status,candidates FROM review_table` for one row
+per requirement, or join the normalized tables for the exact skill ID,
+reference occupation, source, matched phrase and retrieval method. Limit ten
+distinct candidates; never pad weak matches. The assistant suggests lexical
+candidates from source wording, reviewed aliases and word overlap in the
+occupation and explicitly exact crosswalk; it does not infer semantic identity.
+Unknown role, negative wording and no candidates are distinct auditable states.
+Relevance order is not a calibrated probability. Curated aliases are initial
+examples, not production coverage. Do not use any candidate as an accepted
+employer requirement or a competency edge before review. Build to a new file;
+no in-place replacement of production or existing review databases.
+
 ### External salary and skill references
 
 The GEN-OS market view keeps its vacancy sample and ESCO/O*NET skills intact.
