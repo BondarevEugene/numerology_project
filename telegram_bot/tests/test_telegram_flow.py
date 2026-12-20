@@ -237,17 +237,21 @@ def test_genesis_menu_order_and_portal_privacy():
 
     for lang in NAV_LABELS:
         menu = menu_keys(lang, "https://portal.example/")
-        assert [row[0].callback_data for row in menu.inline_keyboard[:4]] == [
-            "menu:create", "menu:pair", "menu:example", "menu:help",
+        assert [row[0].callback_data for row in menu.inline_keyboard[:5]] == [
+            "menu:create", "menu:pair", "menu:example", "menu:practice", "menu:help",
         ]
         assert menu.inline_keyboard[0][0].text.startswith("🧠 ")
         assert menu.inline_keyboard[1][0].text.startswith("🤝 ")
-        assert menu.inline_keyboard[3][1].text.startswith("🌐 ")
+        assert menu.inline_keyboard[4][1].text.startswith("🌐 ")
         cta = menu.inline_keyboard[-1][0]
         assert cta.text.startswith("🧬 GENESIS")
         assert cta.url == "https://portal.example/" and cta.callback_data is None
         reading = actions(Visit("synthetic", 9, lang), url=cta.url)
-        assert reading.inline_keyboard[0][0].callback_data == "num:synthetic:topics"
+        assert reading.inline_keyboard[0][0].callback_data == "num:synthetic:download"
+        assert [r[0].callback_data for r in reading.inline_keyboard[1:5]] == [
+            "mag:synthetic:story", "mag:synthetic:scene", "mag:synthetic:behavior", "mag:synthetic:year",
+        ]
+        assert any(b.callback_data == "num:synthetic:topics" for r in reading.inline_keyboard for b in r)
         assert reading.inline_keyboard[-1][0].url == cta.url
         assert all(button.url is None for row in menu_keys(lang).inline_keyboard for button in row)
 

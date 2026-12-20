@@ -61,3 +61,9 @@ def personal_year(birth: date, report_year: int | None = None) -> tuple[int, tup
     while sums[-1] >= 10:
         sums.append(sum(map(int, str(sums[-1]))))
     return year, tuple(sums)
+
+
+
+def wheel_centres() -> tuple[int, ...]:
+    """Shared PDF/Telegram wheel ordering; phase 1 starts at twelve o’clock."""
+    return tuple(90 - phase * 40 for phase in range(9))

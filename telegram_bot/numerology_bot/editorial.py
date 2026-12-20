@@ -134,7 +134,7 @@ def _root_cert() -> str:
     return str(DISTRO_CA_BUNDLE) if DISTRO_CA_BUNDLE.is_file() else "system"
 
 
-def _reader(dsn: str):
+def readonly_reader(dsn: str, *, query=QUERY):
     if not dsn.startswith(("postgresql://", "postgres://")):
         raise ValueError
     params = conninfo_to_dict(dsn)
@@ -154,7 +154,7 @@ def _reader(dsn: str):
             async with connection:
                 await connection.execute("SET TRANSACTION READ ONLY")
                 await connection.execute("SET LOCAL statement_timeout = '1000ms'")
-                cursor = await connection.execute(QUERY, (number, locale))
+                cursor = await connection.execute(query, (number, locale))
                 return await cursor.fetchone()
         except (Error, OSError) as error:
             raise _ReadFailure("query", _category(error)) from None
@@ -180,7 +180,7 @@ class EditorialCatalog:
         if not dsn:
             return cls()
         try:
-            return cls(_reader(dsn))
+            return cls(readonly_reader(dsn))
         except (ValueError, Error):
             LOG.warning("Editorial database unavailable (stage=config reason=invalid_connection_config); using bundled text")
             return cls()

@@ -153,8 +153,7 @@ def _cycle_page(c, profile, lang, report_year):
 
     cx, cy = W / 2, 522
     outer, inner = 119, 81
-    for phase in range(1, 10):
-        mid = 90 - (phase - 1) * 40
+    for phase, mid in enumerate(cycle.wheel_centres(), start=1):
         start, end = mid - 18, mid + 18
         path = c.beginPath()
         path.arc(cx-outer, cy-outer, cx+outer, cy+outer, startAng=start, extent=36)
