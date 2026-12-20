@@ -121,7 +121,7 @@ class LearningChapterTest(unittest.TestCase):
         page = self.request("/account", app=closed)[2]
         for word in ("Разум", "Тело", "Душа"):
             self.assertIn(f"<h3>{word}</h3>", page)
-        self.assertEqual(page.count("Материалы есть; отдельного маршрута пока нет."), 2)
+        self.assertEqual(page.count("Материалы есть; отдельного маршрута пока нет."), 1)
         self.assertIn("Пройдено глав: 0/3", page)
         for i, values in enumerate(({"answer": "1"}, {"answer": "0"}, {
             "answer": "Один человек предложил иной вариант.",
@@ -147,4 +147,35 @@ class LearningChapterTest(unittest.TestCase):
         page = lc.dashboard(state)
         self.assertIn("Маршрут пройден", page)
         self.assertIn("Пройдено глав: 3/3", page)
-        self.assertEqual(page.count("Материалы есть; отдельного маршрута пока нет."), 2)
+        self.assertEqual(page.count("Материалы есть; отдельного маршрута пока нет."), 1)
+
+    def test_listening_is_independent_and_opens_two_practice_contexts(self):
+        listen = lc.url(lc.VALUES_ROOT)
+        disagree = lc.url(lc.VALUES_ROOT, "disagreement")
+        support = lc.url(lc.VALUES_ROOT, "support")
+        page = self.request(listen)[2]
+        self.assertIn("Сначала услышать", page)
+        self.assertNotIn("От догадки к эксперименту", page)
+        self.assertIn("0/3", page)
+        self.assertEqual(self.request(disagree)[0], "409 Conflict")
+        self.assertEqual(self.request(listen, {"step":"step-0", "answer":"0"})[0], "422 Unprocessable Entity")
+        self.assertEqual(self.request(listen, {"step":"step-0", "answer":"1"})[0], "303 See Other")
+        self.assertEqual(self.request(listen, {"step":"step-1", "answer":"0"})[0], "303 See Other")
+        self.assertEqual(self.request(listen, {"step":"step-2", "answer":"Не знаю", "reflection":"Не знаю"})[0],
+                         "422 Unprocessable Entity")
+        self.assertEqual(self.request(support)[0], "409 Conflict")
+        self.assertEqual(self.request(listen, {"step":"step-2", "answer":"Тебе не хватало ясных ожиданий.",
+                                             "reflection":"Я правильно понял, что прерывания были не главным?"})[0],
+                         "303 See Other")
+        self.assertIn("Открыты две ветки применения", self.request(listen)[2])
+        self.assertEqual(self.request(support)[0], "200 OK")
+        self.assertEqual(self.request(disagree, {"step":"branch-disagreement",
+                                              "answer":"Что ты имел в виду, когда предложил встретиться вечером?"})[0],
+                         "303 See Other")
+        self.assertEqual(self.request(disagree,use_cookie=False)[0],"409 Conflict")
+        self.assertEqual(self.request(RETRO)[0], "409 Conflict")
+        self.assertIn("Спочатку почути", self.request(listen+"&lang=uk")[2])
+        token=self.cookie.split("=",1)[1]
+        dashboard=lc.dashboard(lc.progress(self.store,token))
+        self.assertIn("Глава пройдена · 3/3",dashboard)
+        self.assertIn("Пройдено глав: 0/3",dashboard)

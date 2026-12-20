@@ -83,13 +83,31 @@ CHAPTERS = {
         "Сформулируй проверяемый критерий, прежде чем обсуждать готовность работы.",
         "govuk-clear",
     ),
+    "listening": Chapter(
+        "Сначала услышать",
+        (
+            Stage("Не спешить с советом", "Близкий говорит: «Я весь вечер пытался закончить одно дело, но меня отвлекали». Как ответить, не решая за него?",
+                  ("Тебе надо отключить уведомления.", "Правильно ли я понял: тебе было трудно закончить дело из-за постоянных отвлечений?"), 1, "Сначала проверь, правильно ли ты понял сказанное. Совет можно предложить позже, если он нужен."),
+            Stage("Оставить право уточнить", "Собеседник отвечает: «Отвлечения не главное. Я не мог понять, чего от меня ждали». Что дальше?",
+                  ("Спасибо, что поправил. Что именно было непонятно в ожиданиях?", "Но отвлечения ведь всё равно были. Начни с них."), 0, "Прими поправку. Один открытый вопрос помогает уточнить, а не доказывать своё."),
+            Stage("Попробовать в разговоре", "Разыграй эту сцену или вспомни обычный разговор. Не записывай имён и чужих личных деталей.", ("Как коротко перескажешь услышанное, не добавляя свою догадку?", "Какой вопрос оставит собеседнику возможность тебя поправить?")),
+        ),
+        {
+            "disagreement": ("В споре", "Вы с другом по-разному поняли договорённость о встрече.", "Как проверишь, что имел в виду друг, не начиная с обвинения?"),
+            "support": ("Когда просят поддержки", "Знакомый говорит: «Не знаю, что делать дальше».", "Как спросишь, человеку сейчас полезнее, чтобы его выслушали или помогли подумать над решением?"),
+        },
+        "Потренируйся слышать другого человека, не приписывая ему свои объяснения.",
+        "openlearn-listening",
+    ),
 }
 
 # Each edge unlocks a chapter from one saved activity in its parent, not from a visit.
 ROOT = "facilitation"
+VALUES_ROOT = "listening"
+ROOTS = {ROOT, VALUES_ROOT}
 PREREQUISITES = {"retro-experiment": (ROOT, "retro"), "brief-criteria": (ROOT, "brief")}
 TARGETS = {edge: target for target, edge in PREREQUISITES.items()}
-if (set(PREREQUISITES) != CHAPTERS.keys() - {ROOT} or len(TARGETS) != len(PREREQUISITES)
+if (set(PREREQUISITES) != CHAPTERS.keys() - ROOTS or len(TARGETS) != len(PREREQUISITES)
         or any(source not in CHAPTERS or branch not in CHAPTERS[source].branches
                for source, branch in TARGETS)):
     raise ValueError("Invalid chapter route configuration")
@@ -118,7 +136,7 @@ def progress(store, token):
 
 
 def unlocked(chapter, state):
-    if chapter == ROOT:
+    if chapter in ROOTS:
         return True
     source, edge = PREREQUISITES[chapter]
     return (unlocked(source, state) and core_count(source, state[source]) == len(CHAPTERS[source].stages)
@@ -169,7 +187,7 @@ def route_map(state, current=""):
 
 
 def library_entry(state):
-    return cta(ROOT, state[ROOT]) + route_map(state)
+    return cta(ROOT, state[ROOT]) + route_map(state) + cta(VALUES_ROOT, state[VALUES_ROOT])
 
 
 def core_count(chapter, done):
@@ -218,7 +236,9 @@ def dashboard(state):
     next_key, next_href, next_label = _next_action(state)
     nodes = []
     done = 0
-    for key, chapter in CHAPTERS.items():
+    mind_chapters = (ROOT, *PREREQUISITES)
+    for key in mind_chapters:
+        chapter = CHAPTERS[key]
         ready = unlocked(key, state)
         count = core_count(key, state[key]) if ready else 0
         complete = count == len(chapter.stages)
@@ -228,16 +248,23 @@ def dashboard(state):
         css = "done" if complete else "ready" if ready else "locked"
         nodes.append(f'<li class="{css}"{marker}><span class="lc-track-pin" aria-hidden="true"></span>'
                      f'<span class="lc-track-label">{tr(chapter.title)}</span><small>{tr(status)}</small></li>')
-    optional = (
-        ("body", "02", "Тело", "Движение и личные привычки, без привязки к профессии.", "body"),
-        ("values", "03", "Душа", "Отношения, ответственность и уважение к людям. Светская линия.", "people"),
-    )
-    lanes = "".join(
-        f'<div class="lc-lane {key}"><div class="lc-lane-title"><span>{number}</span><h3>{tr(title)}</h3></div>'
-        f'<div class="lc-lane-content"><p>{tr(desc)}</p>'
+    values_count = core_count(VALUES_ROOT, state[VALUES_ROOT])
+    values_total = len(CHAPTERS[VALUES_ROOT].stages)
+    values_status = status_label(values_count, values_total)
+    values_action = ("Открыть ветки" if values_count == values_total
+                     else "Продолжить главу" if values_count else "Начать главу")
+    lanes = (
+        '<div class="lc-lane body"><div class="lc-lane-title"><span>02</span>'
+        f'<h3>{tr("Тело")}</h3></div><div class="lc-lane-content">'
+        f'<p>{tr("Движение и личные привычки, без привязки к профессии.")}</p>'
         f'<small>{tr("Материалы есть; отдельного маршрута пока нет.")}</small>'
-        f'<a class="lc-lane-link" href="/learning?topic={topic}">{tr("Смотреть материалы")} →</a></div></div>'
-        for key, number, title, desc, topic in optional
+        f'<a class="lc-lane-link" href="/learning?topic=body">{tr("Смотреть материалы")} →</a></div></div>'
+        '<div class="lc-lane values"><div class="lc-lane-title"><span>03</span>'
+        f'<h3>{tr("Душа")}</h3></div><div class="lc-lane-content">'
+        f'<p>{tr("Отношения, ответственность и уважение к людям. Светская линия.")}</p>'
+        f'<small>{tr(values_status)} · {values_count}/{values_total}</small>'
+        f'<a class="lc-lane-link lc-values-link" href="{escape(url(VALUES_ROOT))}">{tr(values_action)}: '
+        f'{tr(CHAPTERS[VALUES_ROOT].title)} →</a></div></div>'
     )
     next_mark = (f'<span>{tr("Твой следующий шаг")}</span>' if next_key
                  else f'<span>{tr("Маршрут пройден")}</span>')
@@ -253,7 +280,7 @@ def dashboard(state):
         '<div class="lc-lanes"><div class="lc-lane mind"><div class="lc-lane-title"><span>01</span>'
         f'<h3>{tr("Разум")}</h3></div><div class="lc-lane-content">'
         f'<p>{tr("Мышление, профессиональные навыки и решения.")}</p>'
-        f'<small>{tr("Пройдено глав")}: {done}/{len(CHAPTERS)}</small>'
+        f'<small>{tr("Пройдено глав")}: {done}/{len(mind_chapters)}</small>'
         '<div class="lc-track-plan"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
         '<path d="M35 50H43V25H48M43 50V75H48"/></svg>'
         f'<ol class="lc-track">{"".join(nodes)}</ol></div>'
@@ -346,7 +373,10 @@ def render(chapter, branch, state, error=""):
         f'<a href="{escape(link)}" hreflang="{language}" target="_blank" rel="noopener noreferrer">'
         f'{tr("Открыть материал")} ↗</a><p>{tr("Переход по ссылке не открывает шаги.")}</p></details>'
         + (f'<h2>{tr("Где применить дальше")}</h2><ul class="lc-branches">{trail}</ul>' if trail else "")
-        + route_map(state, current=chapter) + "</section>"
+        + (f'<a class="lc-back" href="/account">{tr("Вернуться в кабинет")} →</a>'
+           if chapter == VALUES_ROOT and accounts.signed_in()
+           else "" if chapter == VALUES_ROOT else route_map(state, current=chapter))
+        + "</section>"
     )
 
 
