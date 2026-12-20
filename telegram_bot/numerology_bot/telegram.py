@@ -180,6 +180,9 @@ def topic_keys(visit: Visit) -> InlineKeyboardMarkup:
     ])
 
 
+TOPICS_BUTTON = {"uk": "Портрет за темами", "ru": "Портрет по темам", "en": "Portrait by topic"}
+
+
 def actions(visit: Visit, *, expanded: bool = False, url: str | None = None):
     def button(label: str, command: str):
         return _button(label, f"num:{visit.nonce}:{command}")
@@ -187,7 +190,7 @@ def actions(visit: Visit, *, expanded: bool = False, url: str | None = None):
     rows = [
         [button(ui(visit.lang, "brief" if expanded else "details"), "brief" if expanded else "details"),
          button(ui(visit.lang, "pdf"), "download")],
-        [button("◉ " + COPY[visit.lang]["topics"], "topics")],
+        [button("◉ " + TOPICS_BUTTON[visit.lang], "topics")],
         [button(ui(visit.lang, "new"), "reset")],
         *portal_row(visit.lang, url),
     ]
@@ -221,7 +224,7 @@ def recovery_locale(query: CallbackQuery, visit: Visit | None) -> str | None:
         for lang in LANGUAGES:
             known = {ui(lang, k) for k in ("details", "brief", "pdf", "new", "temperament",
                                            "planning", "relationships", "expression", "priorities")}
-            known.add("◉ " + COPY[lang]["topics"])
+            known.update({"◉ " + COPY[lang]["topics"], "◉ " + TOPICS_BUTTON[lang]})
             known.add(COPY[lang]["choose"])
             known.add(COPY[lang]["restart"])
             known.update(f"{icon} {name}" for icon, name in zip(PAIR_ICONS, COPY[lang]["focuses"], strict=True))
