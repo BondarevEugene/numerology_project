@@ -6,7 +6,7 @@ import logging
 import secrets
 import time
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -19,11 +19,13 @@ from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
+    LinkPreviewOptions,
     Message,
     ReplyKeyboardMarkup,
 )
 
-from numerology_bot import cta
+from numerology_bot import cta, cycle
+from numerology_bot.cycle_image import preview as cycle_preview
 from numerology_bot.editorial import Editorial, EditorialCatalog
 from numerology_bot.engine import Profile, calculate, parse_birth_date
 from numerology_bot.explorer import (
@@ -34,7 +36,9 @@ from numerology_bot.explorer import (
     portal_link,
     topic_card,
 )
+from numerology_bot.guide_catalog import Guide, GuideCatalog
 from numerology_bot.i18n import LANGUAGES, ui
+from numerology_bot.magazine import COPY as JOURNAL
 from numerology_bot.monitoring import Metrics
 from numerology_bot.observations import LABELS
 from numerology_bot.pdf_report import render_pdf
@@ -77,6 +81,15 @@ PDF_HINT = {
 
 
 @dataclass(slots=True)
+class Journal:
+    guide: Guide | None = None
+    blocker: int | None = None
+    act: int | None = None
+    view: str = ""
+    year: tuple[int, int] | None = None
+
+
+@dataclass(slots=True)
 class Visit:
     nonce: str
     expiry: float
@@ -87,6 +100,7 @@ class Visit:
     pair_mode: bool = False
     pair_dates: tuple[date, ...] = ()
     editorial: Editorial | None = None
+    journal: Journal = field(default_factory=Journal)
 
 
 class Visits:
@@ -134,6 +148,7 @@ def menu_keys(lang, url=None):
         [_button(NAV_LABELS[lang][2], "menu:create")],
         [_button(NAV_LABELS[lang][7], "menu:pair")],
         [_button(NAV_LABELS[lang][3], "menu:example")],
+        [_button(JOURNAL[lang].behavior, "menu:practice")],
         [_button(NAV_LABELS[lang][5], "menu:help"),
          _button(NAV_LABELS[lang][6], "menu:language")],
         *portal_row(lang, url),
@@ -221,15 +236,20 @@ def actions(visit: Visit, *, expanded: bool = False, url: str | None = None):
 
     lang = visit.lang
     toggle = "brief" if expanded else "details"
+    local = JOURNAL[lang]
+    marker = f"mag:{visit.nonce}:"
     rows = [
-        [button("🗂 " + COPY[lang]["topics"], "topics")],
-        [button(("↩️ " if expanded else "📖 ") + ui(lang, toggle), toggle),
-         button(NAV_LABELS[lang][4], "download")],
+        [button(NAV_LABELS[lang][4], "download")],
+        [_button(local.story, marker + "story")],
+        [_button(local.scene, marker + "scene")],
+        [_button(local.behavior, marker + "behavior")],
+        [_button(local.year, marker + "year")],
+        [button("🗂 " + COPY[lang]["topics"], "topics"), button(ui(lang, toggle), toggle)],
         [button("📅 " + ui(lang, "new"), "reset")],
         *portal_row(lang, url),
     ]
     if expanded:
-        rows.insert(2, [button("📝 " + LABELS[lang]["button"], "observe")])
+        rows.insert(5, [button("📝 " + LABELS[lang]["button"], "observe")])
     return _keyboard(rows)
 
 
@@ -271,6 +291,8 @@ def recovery_locale(query: CallbackQuery, visit: Visit | None) -> str | None:
                                            "planning", "relationships", "expression", "priorities")}
             known.update((*LEGACY_BUTTONS[lang], *LEGACY_NAV[lang], *NAV_LABELS[lang],
                           *NAV_COPY[lang].values(), COPY[lang]["portal"], COPY[lang]["topics"],
+                          JOURNAL[lang].story, JOURNAL[lang].scene, JOURNAL[lang].behavior,
+                          JOURNAL[lang].year, JOURNAL[lang].back, *JOURNAL[lang].blockers, *JOURNAL[lang].actions,
                           COPY[lang]["choose"], COPY[lang]["restart"]))
             known.update(f"{icon} {name}" for icons in (PAIR_ICONS, LEGACY_PAIR_ICONS)
                          for icon, name in zip(icons, COPY[lang]["focuses"], strict=True))
@@ -318,11 +340,41 @@ async def _question(message, visit, url=None):
 
 def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: str = "",
                  stars: StarsPDF | None = None, metrics: Metrics | None = None,
-                 editorial_catalog: EditorialCatalog | None = None) -> Router:
+                 editorial_catalog: EditorialCatalog | None = None,
+                 guide_catalog: GuideCatalog | None = None) -> Router:
     url = portal_link(portal_url)
     router = Router(name="numerology")
     payments = stars or StarsPDF(metrics=metrics)
     catalog = editorial_catalog or EditorialCatalog()
+    guides = guide_catalog or GuideCatalog()
+
+    def journal_keys(visit, rows=(), *, portal=False):
+        lang = visit.lang
+        local = JOURNAL[lang]
+        rest = []
+        if visit.profile:
+            rest.append([_button(NAV_LABELS[lang][4], f"num:{visit.nonce}:download")])
+        rest.append([_button(local.back if visit.profile else ui(lang, "back"), f"mag:{visit.nonce}:back")])
+        return _keyboard([*rows, *(portal_row(lang, url) if portal else []), *rest])
+
+    async def behavior_card(message, visit):
+        local, state = JOURNAL[visit.lang], visit.journal
+        marker = f"mag:{visit.nonce}:"
+        if state.blocker is None:
+            state.view = "block"
+            text = f"{local.behavior} · 1/3\n\n{local.situation}"
+            rows = [[_button(label, marker + f"block{i}")] for i, label in enumerate(local.blockers)]
+        elif state.act is None:
+            state.view = "act"
+            text = f"{local.behavior} · 2/3\n\n{local.past}"
+            rows = [[_button(label, marker + f"act{i}")] for i, label in enumerate(local.actions)]
+        else:
+            state.view = "plan"
+            plan, fact = local.plans[state.blocker]
+            text = (f"{local.behavior} · 3/3\n\n{local.outcomes[state.act]}\n\n"
+                    f"{local.plan}\n{plan}\n\n{local.evidence}\n{fact}\n\n{local.not_assessment}")
+            rows = [[_button(local.changed, marker + "redo")]]
+        await message.edit_text(text, reply_markup=journal_keys(visit, rows, portal=state.view == "plan"))
 
     async def begin_portrait(user_id: int, lang: str, profile: Profile, *, sample=False):
         visit = visits.put(user_id, lang, profile, sample=sample)
@@ -460,7 +512,9 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                 await query.message.edit_text(WELCOME, reply_markup=languages())
                 return
             visit = visits.put(query.from_user.id, lang)
-        if action == "help":
+        if action == "practice":
+            await behavior_card(query.message, visit)
+        elif action == "help":
             await query.message.edit_text(help_text(visit.lang, paid=payments.settings.enabled), reply_markup=help_keys(visit.lang))
         elif action == "back":
             if visit.pair_mode:
@@ -501,6 +555,114 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             await query.message.edit_text(pair_card(first, second, visit.lang, int(action)),
                                           reply_markup=pair_keys(visit, url, result=True))
 
+    @router.callback_query(F.data.startswith("mag:"))
+    async def journal(query: CallbackQuery):
+        if not await accessible_query(query):
+            return
+        message = query.message
+        parts = query.data.split(":")
+        visit = visits.get(query.from_user.id)
+        if len(parts) != 3 or not visit or parts[1] != visit.nonce:
+            if visit and visit.profile:
+                await show_recovery(query, visit)
+            else:
+                lang = recovery_locale(query, visit)
+                await query.answer()
+                await message.edit_text(menu_text(lang) if lang else WELCOME,
+                                        reply_markup=menu_keys(lang, url) if lang else languages())
+            return
+        await query.answer()
+        action = parts[2]
+        local = JOURNAL[visit.lang]
+        marker = f"mag:{visit.nonce}:"
+        popup = visit.journal
+        if action == "back":
+            if visit.profile:
+                await message.edit_text(_present(visit), reply_markup=actions(visit, url=url))
+            else:
+                await message.edit_text(menu_text(visit.lang), reply_markup=menu_keys(visit.lang, url))
+            return
+        if action in {"behavior", "redo", "block0", "block1", "block2", "act0", "act1", "act2", "act3"}:
+            if action == "redo":
+                popup.blocker = popup.act = None
+            elif action.startswith("block"):
+                if popup.view != "block":
+                    return
+                popup.blocker, popup.act = int(action[-1]), None
+            elif action.startswith("act"):
+                if popup.view != "act" or popup.blocker is None:
+                    return
+                popup.act = int(action[-1])
+            await behavior_card(message, visit)
+            return
+        if not visit.profile:
+            return
+        if action in {"story", "scene", "pick0", "pick1", "pick2"}:
+            if popup.guide is None:
+                popup.guide = await guides.get(visit.profile.archetype, visit.lang)
+            if visits.get(query.from_user.id) is not visit:
+                return
+            guide = popup.guide
+            if guide is None:
+                await message.edit_text(local.unavailable, reply_markup=journal_keys(visit))
+                return
+            if action == "story":
+                info = guide.story
+                popup.view = "story"
+                await message.edit_text(
+                    f"{local.story} · {visit.profile.archetype}\n\n{info.name} · {info.dob_display}\n\n"
+                    f"{info.hook}\n\n{info.body}\n\n{info.question}\n\n{local.story_disclaimer}",
+                    reply_markup=journal_keys(visit, [
+                        [InlineKeyboardButton(text=info.source_label, url=info.source_url)],
+                        [_button(local.scene, marker + "scene")],
+                    ]),
+                    link_preview_options=LinkPreviewOptions(is_disabled=True),
+                )
+            elif action == "scene":
+                popup.view = "scene"
+                await message.edit_text(
+                    f"{local.scene}\n\n{guide.scene.question}\n\n{local.dilemma_disclaimer}",
+                    reply_markup=journal_keys(visit, [
+                        [_button(choice.label, marker + f"pick{i}")] for i, choice in enumerate(guide.scene.choices)
+                    ]),
+                )
+            elif popup.view == "scene":
+                popup.view = "feedback"
+                choice = guide.scene.choices[int(action[-1])]
+                await message.edit_text(
+                    f"{local.after}\n\n{choice.label}\n{choice.feedback}\n\n"
+                    f"{local.practice}: {guide.scene.skill}\n{guide.scene.if_then}\n\n"
+                    f"{local.evidence}: {guide.scene.observe}",
+                    reply_markup=journal_keys(visit, [
+                        [_button(local.behavior, marker + "behavior")],
+                        [_button(local.changed, marker + "scene")],
+                    ]),
+                )
+            return
+        if action == "year":
+            popup.view = "year"
+            words = cycle.COPY[visit.lang]
+            year, sums = cycle.personal_year(visit.profile.birth)
+            phase = sums[-1]
+            popup.year = (year, phase)
+            birth = visit.profile.birth
+            formula = f"{birth.day} + {birth.month} + {year} = " + " → ".join(map(str, sums))
+            await message.edit_text(
+                f"{local.year} · {year}\n\n{phase:02d} · {words[5][phase-1]}\n{words[6][phase-1]}\n\n"
+                f"{formula}\n{words[3]}\n\n{words[4]}",
+                reply_markup=journal_keys(visit, [[_button(local.image, marker + "wheel")]]),
+            )
+        elif action == "wheel" and popup.view == "year" and popup.year is not None:
+            year, phase = popup.year
+            try:
+                graphic = await asyncio.to_thread(cycle_preview, visit.lang, year, phase)
+            except (OSError, ValueError):
+                await message.answer(local.image_error)
+                return
+            if visits.get(query.from_user.id) is visit:
+                await message.answer_photo(BufferedInputFile(graphic, "GENESIS-cycle.png"),
+                                           caption=f"{local.year} · {year} · {phase}\n{cycle.COPY[visit.lang][4]}")
+
     @router.callback_query(F.data.startswith("num:"))
     async def navigate(query: CallbackQuery):
         if not await accessible_query(query):
@@ -536,7 +698,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                 await _question(message, visit, url)
         elif action == "reset":
             visits.put(query.from_user.id, visit.lang)
-            await message.edit_text(ui(visit.lang, "ask"))
+            await message.edit_text(ui(visit.lang, "ask"), reply_markup=prompt_keys(visit.lang))
 
     @router.message(F.chat.type == "private", F.text.in_(NAV_LOOKUP))
     async def bottom_action(message: Message):
