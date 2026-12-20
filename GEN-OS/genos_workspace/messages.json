@@ -2408,5 +2408,81 @@
   "Новые возможности": {
     "uk": "Нові можливості",
     "en": "New opportunities"
+  },
+  "Зарплатные ориентиры": {
+    "uk": "Зарплатні орієнтири",
+    "en": "Salary benchmarks"
+  },
+  "Тема сводок на площадках:": {
+    "uk": "Тема зведень на платформах:",
+    "en": "Provider report category:"
+  },
+  "Общие сводки:": {
+    "uk": "Загальні зведення:",
+    "en": "General reports:"
+  },
+  "Украина · выберите профессию и город на сайте источника": {
+    "uk": "Україна · виберіть професію та місто на сайті джерела",
+    "en": "Ukraine · select an occupation and city on the provider’s site"
+  },
+  "Медиана по вакансиям за 3 месяца.": {
+    "uk": "Медіана за вакансіями за 3 місяці.",
+    "en": "Median from job postings over three months."
+  },
+  "Медиана по вакансиям за 30 дней. Смотрите предложения работодателей, не ожидания кандидатов.": {
+    "uk": "Медіана за вакансіями за 30 днів. Дивіться пропозиції роботодавців, а не очікування кандидатів.",
+    "en": "Median from job postings over 30 days. Look at employer offers, not candidate expectations."
+  },
+  "Открыть Work.ua": {
+    "uk": "Відкрити Work.ua",
+    "en": "Open Work.ua"
+  },
+  "Открыть robota.ua": {
+    "uk": "Відкрити robota.ua",
+    "en": "Open robota.ua"
+  },
+  "На сайтах источников видны объём выборки и дата. Мы не складываем выборки и не усредняем медианы.": {
+    "uk": "На сайтах джерел видно обсяг вибірки й дату. Ми не об’єднуємо вибірки та не усереднюємо медіани.",
+    "en": "See each provider’s sample size and date. We do not combine samples or average medians."
+  },
+  "Периоды этих отчётов не зависят от дат выборки GEN‑OS.": {
+    "uk": "Періоди цих звітів не залежать від дат вибірки GEN‑OS.",
+    "en": "These report periods do not change with the GEN‑OS date filters."
+  },
+  "Тренды навыков": {
+    "uk": "Тренди навичок",
+    "en": "Skill trends"
+  },
+  "Публичные отчёты LinkedIn показывают растущие навыки на своих рынках. Это не требования украинских работодателей и не часть оценки навыков GEN‑OS.": {
+    "uk": "Публічні звіти LinkedIn показують навички, популярність яких зростає на відповідних ринках. Це не вимоги українських роботодавців і не частина оцінювання навичок GEN‑OS.",
+    "en": "Public LinkedIn reports show rising skills in the markets they cover. These are not Ukrainian employer requirements or part of GEN‑OS skill assessment."
+  },
+  "2026 · 12 рынков": {
+    "uk": "2026 · 12 ринків",
+    "en": "2026 · 12 markets"
+  },
+  "2026 · Европа": {
+    "uk": "2026 · Європа",
+    "en": "2026 · Europe"
+  },
+  "Открыть международный обзор": {
+    "uk": "Відкрити міжнародний огляд",
+    "en": "Open international report"
+  },
+  "Открыть европейский обзор": {
+    "uk": "Відкрити європейський огляд",
+    "en": "Open European report"
+  },
+  "Бухгалтер": {
+    "uk": "Бухгалтер",
+    "en": "Accountant"
+  },
+  "Графический дизайнер": {
+    "uk": "Графічний дизайнер",
+    "en": "Graphic designer"
+  },
+  "Киев": {
+    "uk": "Київ",
+    "en": "Kyiv"
   }
 }

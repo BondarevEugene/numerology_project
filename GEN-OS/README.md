@@ -471,3 +471,18 @@ ESCO-идентификаторов. Неопределённые и смеша�
 учитываются в раскрытии, но не в медианах. Для сравнения необходимы сумма/две границы,
 валюта и явно указанный период. Статистика показывается по сопоставимым группам
 с минимум пятью объявлениями. Дата обновления у источника не заменяет дату снимка.
+
+### External salary and skill references
+
+The GEN-OS market view keeps its vacancy sample and ESCO/O*NET skills intact.
+Work.ua and robota.ua links show source reports separately: verified Kyiv
+title pages are available for accounting and graphic design, and other
+Ukrainian roles link to provider selectors instead of guessing a category.
+Dates in the GEN-OS filter apply only to its own sample. No provider figures
+are copied, averaged or cached; data reuse or automated refresh requires an
+authorized export or API with suitable terms.
+
+Public LinkedIn Skills on the Rise reports are contextual references with
+an explicit region and edition. They do not populate skill requirements,
+market demand, or recommendations. The portal makes no background calls
+to these three sources.
