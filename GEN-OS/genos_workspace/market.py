@@ -16,6 +16,7 @@ from tempfile import NamedTemporaryFile
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from . import jooble
 from .reference import APP_ID as REFERENCE_ID, _open
 
 MARKET_ID = 0x47454E4D
@@ -103,6 +104,9 @@ class Vacancy:
     requirements: str
     pay: Pay | None
     occupation: str = ""
+    salary_disclosed: bool = False
+    employment: str = ""
+    source_updated: str = ""
 
 
 def listing(row):
@@ -114,7 +118,10 @@ def listing(row):
                    limited(row.get("location", ""), "location", 220, required=False),
                    limited(row.get("requirements", ""), "requirements", 60_000, required=False),
                    pay_range(row.get("salary")),
-                   limited(row.get("occupation", ""), "reviewed occupation", 80, required=False))
+                   limited(row.get("occupation", ""), "reviewed occupation", 80, required=False),
+                   row.get("salary_disclosed") is True,
+                   limited(row.get("employment", ""), "employment", 100, required=False),
+                   limited(row.get("source_updated", ""), "source update date", 10, required=False))
 
 
 def read_feed(path):
@@ -314,6 +321,7 @@ def batches(manifest_path):
     if not config or len(config) > 50:
         raise ValueError("Expected one to fifty configured feeds")
     used = set()
+    jooble_pages = 0
     for row in config:
         if not isinstance(row, dict):
             raise ValueError("Invalid source configuration")
@@ -328,10 +336,30 @@ def batches(manifest_path):
         if observed > date.today():
             raise ValueError("Observation is in the future")
         fmt = row.get("format", "normalized")
-        if fmt not in {"normalized", "lever"}:
+        if fmt not in {"normalized", "lever", "jooble-ua"}:
             raise ValueError("Unknown source format")
         if fmt == "lever" and market != "ZZ":
             raise ValueError("Use market ZZ for Lever; source locations are unverified")
+        if fmt == "jooble-ua":
+            if market != "UA":
+                raise ValueError("The Jooble Ukraine importer only accepts market UA")
+            if "file" in row:
+                if "keywords" in row or row.get("allow_live_import"):
+                    raise ValueError("Choose either a Jooble export or a live import")
+                path = manifest.parent / limited(row.get("file"), "feed file", 300)
+                jobs = jooble.exported(path)
+            else:
+                if row.get("allow_live_import") is not True:
+                    raise ValueError("Confirm that your Jooble terms permit storing and aggregating the data")
+                pages = row.get("pages", 1)
+                if type(pages) is not int or not 1 <= pages <= 3 or jooble_pages + pages > 9:
+                    raise ValueError("Jooble pilot allows up to 3 pages per feed and 9 total per build")
+                jooble_pages += pages
+                jobs = jooble.approved_jobs(row.get("keywords"), row.get("location"), pages)
+            yield source, market, observed.isoformat(), (
+                listing(data) if (data := jooble.normalized(job)) is not None else None for job in jobs
+            ), fmt
+            continue
         if fmt == "lever" and "board" in row:
             jobs = lever_fetch(row["board"], row.get("region", "global"), pages=row.get("pages", 8))
         else:
@@ -357,13 +385,14 @@ def build(path, taxonomy, feeds, walk=None):
         with closing(sqlite3.connect(scratch)) as db, db:
             db.executescript(f"""
                 PRAGMA application_id={MARKET_ID};
-                PRAGMA user_version=1;
+                PRAGMA user_version=2;
                 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
                 CREATE TABLE vacancy (
                     source TEXT NOT NULL, ad_id TEXT NOT NULL, market TEXT NOT NULL, observed TEXT NOT NULL,
                     url TEXT NOT NULL, url_key TEXT NOT NULL, title TEXT NOT NULL, company TEXT NOT NULL, place TEXT NOT NULL,
                     role TEXT NOT NULL, decision TEXT NOT NULL, proposals TEXT NOT NULL, skills TEXT NOT NULL,
                     salary_min REAL, salary_max REAL, currency TEXT, period TEXT, basis TEXT,
+                    salary_disclosed INTEGER NOT NULL, employment TEXT NOT NULL, source_updated TEXT NOT NULL,
                     PRIMARY KEY(source,ad_id), UNIQUE(market,url_key)
                 );
                 CREATE INDEX by_role ON vacancy(market,role,decision,observed);
@@ -377,6 +406,9 @@ def build(path, taxonomy, feeds, walk=None):
             ))
             for source, market, observed, vacancies, fmt in feeds:
                 for item in vacancies:
+                    if item is None and fmt == "jooble-ua":
+                        counts["unverified_location"] += 1
+                        continue
                     pay = item.pay
                     # Lever's location is free-text (possibly several countries). An operator-supplied
                     # board-wide market must not manufacture geography or comparable salary cohorts.
@@ -385,12 +417,13 @@ def build(path, taxonomy, feeds, walk=None):
                     role, decision, candidates = taxonomy.occupation(item)
                     mentioned = taxonomy.observed(role, evidence) if role else []
                     cur = db.execute(
-                        "INSERT INTO vacancy VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                        "INSERT INTO vacancy VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                         "ON CONFLICT DO NOTHING",
                         (source, item.key, market_key, observed, item.url, url_key(item.url), item.title,
                          item.company, item.place, role, decision, json.dumps(candidates),
                          json.dumps(mentioned), pay.minimum if pay else None, pay.maximum if pay else None,
-                         pay.currency if pay else None, pay.period if pay else None, pay.basis if pay else None)
+                         pay.currency if pay else None, pay.period if pay else None, pay.basis if pay else None,
+                         int(bool(pay) or item.salary_disclosed), item.employment, item.source_updated)
                     )
                     counts[decision if cur.rowcount else "duplicate"] += 1
             db.execute("INSERT INTO meta VALUES (?,?)", ("counts", json.dumps(counts)))
@@ -433,11 +466,16 @@ class MarketSnapshot:
             rows = list(db.execute("SELECT * FROM vacancy WHERE role=? AND market=? AND observed BETWEEN ? AND ? "
                                    "ORDER BY observed DESC,source,ad_id", (role,scope,since,until)))
             meta = {k: json.loads(v) for k, v in db.execute("SELECT key,value FROM meta")}
+            has_coverage = db.execute("PRAGMA user_version").fetchone()[0] >= 2
         words = Counter()
         groups = defaultdict(list)
+        disclosed = comparable = 0
         for row in rows:
             words.update(json.loads(row["skills"]))
+            if has_coverage and scope != "ZZ":
+                disclosed += row["salary_disclosed"]
             if row["currency"] and scope != "ZZ":
+                comparable += 1
                 groups[(row["currency"], row["period"], row["basis"], row["decision"])].append((row["salary_min"], row["salary_max"]))
         labels = {item["id"]: item for item in profile["reference_skills"]}
         for related in profile["related"]:
@@ -452,11 +490,14 @@ class MarketSnapshot:
             "suggested": sum(row["decision"] == "suggested" for row in rows),
             "editions": meta["editions"],
             "observed_skills": [{**labels[key], "mentions": n} for key,n in words.most_common() if key in labels],
+            "pay_coverage": {"disclosed": disclosed, "comparable": comparable} if has_coverage and scope != "ZZ" else None,
             "salary": [{"currency": k[0], "period": k[1], "basis": k[2], "match": k[3], "n": len(ranges),
                         "median_min": median(lo for lo,_ in ranges) if len(ranges) >= MIN_PAY_SAMPLE else None,
                         "median_max": median(hi for _,hi in ranges) if len(ranges) >= MIN_PAY_SAMPLE else None}
                        for k,ranges in sorted(groups.items())],
-            "examples": [{k: row[k] for k in ("source","observed","url","title","company","place","decision")}
+            "examples": [{k: row[k] for k in (
+                "source", "observed", "url", "title", "company", "place", "decision", "employment", "source_updated"
+            ) if k in row.keys()}
                          for row in rows[:20]],
         })
         return profile
