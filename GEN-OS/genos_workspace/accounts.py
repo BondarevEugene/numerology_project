@@ -89,6 +89,15 @@ class Accounts:
                     raise ValueError("Login already exists; use explicit key rotation") from exc
         return key
 
+    def bootstrap_digest(self, login, digest):
+        """Create a pilot account once; a restart never restores a rotated/revoked key."""
+        login = _login(login)
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError("Invalid pilot access digest")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("INSERT OR IGNORE INTO pilot_account VALUES(?,?,?)",
+                       (login, _key(token_urlsafe(32)), digest))
+
     def revoke(self, login):
         login = _login(login)
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -194,7 +203,7 @@ def read_form(environ):
     return parse_qs(environ["wsgi.input"].read(length).decode("utf-8"), max_num_fields=4)
 
 
-def sign_in_form(has_guest, error=""):
+def sign_in_form(has_guest, error="", *, closed=False):
     move = (
         f'<label class="account-move"><input type="checkbox" name="move" value="1">'
         f'{tr("Перенести прогресс из этого браузера")}</label>'
@@ -209,5 +218,6 @@ def sign_in_form(has_guest, error=""):
         f'<label>{tr("Логин")}<input name="login" autocomplete="username" autocapitalize="none" maxlength="40" required></label>'
         f'<label>{tr("Ключ доступа")}<input type="password" name="key" autocomplete="current-password" maxlength="43" required></label>'
         f'{move}<button>{tr("Войти")}</button></form>'
-        f'<p><a href="/transfer">{tr("Продолжить без входа")}</a></p></section>'
+        + ("" if closed else f'<p><a href="/transfer">{tr("Продолжить без входа")}</a></p>')
+        + '</section>'
     )
