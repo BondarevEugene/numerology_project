@@ -82,7 +82,7 @@ def report_content(profile: Profile, lang: str = "ru") -> dict:
 def summary(profile: Profile, lang: str = "ru") -> str:
     doc = report_content(profile, lang)
     return (
-        f"◈ {ui(lang, 'portrait')} · {profile.birth:%d.%m.%Y}\n\n"
+        f"🧠 {ui(lang, 'portrait')} · {profile.birth:%d.%m.%Y}\n\n"
         f"{ui(lang, 'archetype')} {profile.archetype}: {doc['title']}\n"
         f"{ui(lang, 'strength')}: {doc['strength']}.\n"
         f"{ui(lang, 'risk')}: {doc['risk']}.\n"
