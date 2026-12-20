@@ -1,0 +1,107 @@
+"""Shared cabinet chrome and same-origin browser assets."""
+from pathlib import Path
+
+from .i18n import current_locale, current_path, relative_switch_links, tr
+
+ROOT = Path(__file__).parent
+STYLE = (ROOT / "cabinet.css").read_text(encoding="utf-8")
+ASSETS = {"/assets/genos-board.js": (ROOT / "vector_board.js").read_bytes()}
+
+SECTIONS = (
+    ("/account", "Обзор", "home"),
+    ("/opportunities", "Дерево возможностей", "branch"),
+    ("/growth", "План развития", "graph"),
+    ("/", "Профессии и навыки", "compass"),
+    ("/practice", "Практика", "layers"),
+    ("/history", "Мой прогресс", "pulse"),
+    ("/route", "Личный маршрут", "route"),
+    ("/transfer", "Смежные профессии", "branch"),
+)
+
+ICONS = {
+    "home": "M3 10l9-7 9 7v10H3Z M9 20v-7h6v7",
+    "graph": "M5 12h5m4-2 4-5m-4 9 4 5M5 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6m7 0a3 3 0 1 0 0 6 3 3 0 1 0 0-6m7-6a2 2 0 1 0 0 4 2 2 0 1 0 0-4m0 14a2 2 0 1 0 0 4 2 2 0 1 0 0-4",
+    "compass": "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18m4 5-2 6-6 2 2-6Z",
+    "layers": "m3 8 9-5 9 5-9 5Z M3 12l9 5 9-5M3 16l9 5 9-5",
+    "pulse": "M3 18V6m0 12h18M6 14l4-4 4 2 6-6",
+    "route": "M5 7h10a4 4 0 0 1 0 8h-3a3 3 0 0 0 0 6h7m-3-3 3 3-3 2M5 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6",
+    "branch": "M5 19V7m0 6h7m0 0 5-6m-5 6 5 6M5 7V4m12 3h3m-3 12h3",
+    "menu": "M4 6h16M4 12h16M4 18h16",
+}
+
+
+def icon(name):
+    return ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"'
+            f' stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[name]}"/></svg>')
+
+
+MARK = ('<svg class="cab-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">'
+        '<path d="m20 3 16 9v16l-16 9-16-9V12Z M4 28l16-9 16 9M20 19V3m0 16v18" stroke="currentColor"/>'
+        '<circle cx="20" cy="19" r="3" fill="currentColor"/></svg>')
+
+
+def link(path, label, glyph, selected):
+    active = ' aria-current="page"' if path == selected else ""
+    return f'<a href="{path}"{active}>{icon(glyph)}<span>{tr(label)}</span></a>'
+
+
+def render(content, *, signed_in, current_account):
+    selected = current_path()
+    title = next((label for path, label, _ in SECTIONS if path == selected), "Рабочее пространство")
+    nav = "".join(link(path, label, glyph, selected) for path, label, glyph in SECTIONS)
+    brand = "/account" if signed_in else "/"
+    return (
+        f'<a class="cab-skip" href="#cab-main">{tr("К рабочей области")}</a>'
+        '<div class="cab-shell"><header class="cab-top">'
+        f'<a class="cab-brand" href="{brand}">{MARK}<span>GEN–OS<small>{tr("Рабочее пространство")}</small></span></a>'
+        f'<div class="cab-crumb"><span>GEN–OS</span><i aria-hidden="true">/</i><strong>{tr(title)}</strong></div>'
+        '<div class="cab-actions"><details class="cab-locale">'
+        f'<summary aria-label="{tr("Язык интерфейса")}">{current_locale().upper()}</summary>'
+        f'<nav class="language-nav" aria-label="{tr("Язык интерфейса")}">{relative_switch_links()}</nav></details>'
+        f'{current_account}</div></header>'
+        '<div class="cab-body"><aside class="cab-sidebar">'
+        f'<details class="cab-navigation"><summary>{icon("menu")}{tr("Разделы кабинета")}</summary>'
+        f'<nav class="cab-nav" aria-label="{tr("Разделы кабинета")}">'
+        f'<p>{tr("РАЗВИТИЕ")}</p>{nav}</nav></details></aside>'
+        f'<main id="cab-main" class="cab-main">{content}</main></div>'
+        '<footer class="cab-footer"><div class="cab-foot-identity">'
+        f'{MARK}<div><strong>GEN–OS</strong><p>{tr("Операционная система развития")}</p>'
+        f'<small>{tr("Маршрут растёт вместе с тобой.")}</small></div></div>'
+        f'<section><h2>{tr("Твой маршрут")}</h2><a href="/opportunities">{tr("Дерево возможностей")}</a>'
+        f'<a href="/growth">{tr("План развития")}</a>'
+        f'<a href="/history">{tr("Мой прогресс")}</a></section>'
+        f'<section><h2>{tr("Справочники навыков")}</h2><a href="/esco">ESCO</a><a href="/digital">DigComp</a></section>'
+        + footer_art()
+        + '<div class="cab-foot-line"><span>GEN–OS / GENESIS</span>'
+        f'<span>{tr("Закрытый пилот")}</span></div></footer></div><script src="/assets/genos-board.js" defer></script>'
+    )
+
+
+def footer_art():
+    """Cell -> connection -> branching chain, drawn as an accessible decorative vector."""
+    sites = ((98, 164, 59), (269, 72, 51), (438, 152, 65), (624, 55, 44), (786, 129, 54))
+    cells = []
+    for i,(x,y,r) in enumerate(sites):
+        cells.append(
+            f'<g transform="translate({x} {y})">'
+            f'<path class="cell-edge" d="M0 {-r} C{r*.53} {-r} {r} {-r*.45} {r} 0'
+            f'C{r} {r*.55} {r*.56} {r} 0 {r}S{-r} {r*.50} {-r} 0S{-r*.55} {-r} 0 {-r}Z"/>'
+            f'<circle r="{r-8}" class="cell-inner"/><circle r="{r*.40}" class="cell-nucleus"/>'
+            '<path class="chromosome" d="M-12-20c0 16 25 21 25 40m0-40c0 16-25 21-25 40'
+            'M6-25c0 14 14 22 16 34m0-37C20-14 6-7 5 2"/>'
+            f'<circle cx="{-r*.64}" cy="{r*.45}" r="3" class="synapse"/>'
+            f'<circle cx="{r*.51}" cy="{-r*.55}" r="{2+i%3}" class="synapse"/>'
+            '</g>'
+        )
+    return (
+        '<svg class="cab-foot-art" viewBox="0 0 900 260" aria-hidden="true" fill="none">'
+        '<path class="neural-wire" d="M0 216Q66 215 98 164T269 72Q340 23 438 152T624 55Q689 44 786 129T900 82'
+        'M0 247 98 164 203 244 438 152 558 217 786 129 887 218M44 30 98 164 200 18 269 72 366 15'
+        'M269 72 366 15 438 152 509 27 624 55 721 15 786 129M558 217 624 55 786 129 805 18'
+        'M98 164 33 110 5 137m198 107 43-59 91 7m221 25-79 23m242-225 23 34 61-31"/>'
+        '<path class="neural-wire accent" d="M0 216Q66 215 98 164T269 72Q340 23 438 152T624 55Q689 44 786 129T900 82"/>'
+        '<g class="synapse"><circle cx="203" cy="244" r="4"/><circle cx="366" cy="15" r="3"/>'
+        '<circle cx="558" cy="217" r="5"/><circle cx="721" cy="15" r="3"/><circle cx="805" cy="18" r="4"/>'
+        '<circle cx="887" cy="218" r="3"/><circle cx="44" cy="30" r="3"/></g>'
+        + "".join(cells) + '</svg>'
+    )

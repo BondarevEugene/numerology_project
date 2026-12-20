@@ -205,6 +205,74 @@ class ReferenceImportTest(unittest.TestCase):
         cls.catalog = cls.reference.onet_catalog()
         cls.app = staticmethod(create_app(cls.catalog, ProgressStore(cls.progress), cls.reference))
 
+    def test_closed_hosted_pilot_gates_content_and_persists_across_restart(self):
+        from hashlib import sha256
+        from secrets import token_urlsafe
+        from tempfile import TemporaryDirectory
+
+        from genos_workspace.accounts import Accounts
+        from genos_workspace.pilot import create_pilot
+        from genos_workspace.progress import ProgressStore
+
+        with TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            key = token_urlsafe(32)
+            digest = sha256(key.encode("ascii")).hexdigest()
+            origin = "https://genos.example"
+            app = create_pilot(self.path, data, origin, "pilot-owner", digest)
+
+            def request(path, *, query="", fields=None, cookie="", host="genos.example",
+                        request_origin=origin):
+                env = {}
+                setup_testing_defaults(env)
+                body = urlencode(fields or {}, doseq=True).encode()
+                env.update(PATH_INFO=path, QUERY_STRING=query, HTTP_HOST=host, HTTP_ORIGIN=request_origin,
+                           HTTP_COOKIE=cookie, REQUEST_METHOD="POST" if fields is not None else "GET",
+                           CONTENT_TYPE="application/x-www-form-urlencoded", CONTENT_LENGTH=str(len(body)))
+                env["wsgi.input"] = io.BytesIO(body)
+                resp = []
+                body = b"".join(app(env, lambda status, headers: resp.append((status, dict(headers))))).decode()
+                return (*resp[0], body)
+
+            self.assertEqual(request("/healthz", host="healthcheck.railway.app")[2], "ok")
+            self.assertEqual(request("/account", host="unknown.example")[0], "404 Not Found")
+            self.assertNotIn("Продолжить без входа", request("/account")[2])
+            for protected in ("/", "/history", "/transfer", "/practice", "/esco", "/digital", "/skill-route", "/assets/genos-board.js"):
+                anon = request(protected)
+                self.assertEqual(anon[0], "303 See Other")
+                self.assertTrue(anon[1]["Location"].startswith("/account?"))
+            creds = {"login": "pilot-owner", "key": key}
+            self.assertEqual(request("/account", fields=creds, request_origin="null")[0], "403 Forbidden")
+            status, headers, _ = request("/account", fields=creds)
+            self.assertEqual(status, "303 See Other")
+            self.assertIn("Secure", headers["Set-Cookie"])
+            self.assertTrue(headers["Set-Cookie"].startswith("__Host-genos_session="))
+            cookie = headers["Set-Cookie"].split(";")[0]
+            _, page_headers, page = request("/account", cookie=cookie)
+            self.assertIn("script-src 'self'", page_headers["Content-Security-Policy"])
+            self.assertIn('class="cab-sidebar"', page)
+            self.assertIn('class="cab-footer"', page)
+            self.assertIn('<script src="/assets/genos-board.js" defer></script>', page)
+            code, asset_headers, asset = request("/assets/genos-board.js", cookie=cookie)
+            self.assertEqual(code, "200 OK")
+            self.assertTrue(asset_headers["Content-Type"].startswith("text/javascript"))
+            self.assertIn("showModal", asset)
+            self.assertEqual(request("/skill-route", query="track=design3d",
+                                     fields={"start": "guided"}, cookie=cookie)[0], "303 See Other")
+            app = create_pilot(self.path, data, origin, "pilot-owner", digest)
+            self.assertIn('value="guided" aria-pressed="true"',
+                          request("/skill-route", query="track=design3d", cookie=cookie)[2])
+            auth = Accounts(ProgressStore(data / "progress.sqlite3"), origin)
+            auth.revoke("pilot-owner")
+            app = create_pilot(self.path, data, origin, "pilot-owner", digest)
+            self.assertEqual(request("/account", fields=creds)[0], "401 Unauthorized")
+            self.assertEqual(request("/skill-route", query="track=design3d", cookie=cookie)[0],
+                             "303 See Other")
+            with self.assertRaises(ValueError):
+                create_pilot(self.path, data / "absent", origin, "pilot-owner", digest)
+            with self.assertRaises(ValueError):
+                create_pilot(self.path, data, "http://127.0.0.1:8080", "pilot-owner", digest)
+
     def test_actual_reference_import_and_repeat(self):
         import sqlite3
         from contextlib import closing

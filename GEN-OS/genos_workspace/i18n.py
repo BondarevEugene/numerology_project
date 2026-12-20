@@ -12,15 +12,21 @@ COOKIE = "genos_lang"
 PATHS = {"/account": (), "/": ("role", "from_growth", "market", "since", "until"), "/history": (), "/route": (), "/transfer": (), "/design-route": (), "/skill-route": ("track",), "/practice": ("case", "attempt"),
          "/tasks": ("role", "offset"), "/esco": ("q",), "/digital": ("competence",)}
 PATHS["/growth"] = ("role", "market", "since", "until", "vector")
+PATHS["/opportunities"] = ("role", "skill")
 PATHS["/market"] = ("market", "since", "until", "role")
 MESSAGES = json.loads(Path(__file__).with_name("messages.json").read_text(encoding="utf-8"))
 EDITORIAL = json.loads(Path(__file__).with_name("editorial.json").read_text(encoding="utf-8"))
 _LOCALE = ContextVar("genos_locale", default="ru")
+_PATH = ContextVar("genos_path", default="/")
 _LINKS = ContextVar("genos_locale_links", default={})
 
 
 def current_locale():
     return _LOCALE.get()
+
+
+def current_path():
+    return _PATH.get()
 
 
 def translate(message):
@@ -88,6 +94,7 @@ def localize_request(app):
         selected = requested if requested in LANGUAGES else None
         locale = selected or saved or _accepted(environ.get("HTTP_ACCEPT_LANGUAGE", ""))
         path = environ.get("PATH_INFO", "/")
+        path_token = _PATH.set(path)
         path = path if path in PATHS else "/"
         kept = {key: bag[key][0][:120] for key in PATHS[path] if key in bag}
         lang_token = _LOCALE.set(locale)
@@ -106,4 +113,5 @@ def localize_request(app):
         finally:
             _LOCALE.reset(lang_token)
             _LINKS.reset(links_token)
+            _PATH.reset(path_token)
     return localized

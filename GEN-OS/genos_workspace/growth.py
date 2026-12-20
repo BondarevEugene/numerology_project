@@ -170,6 +170,8 @@ def render(plan, action, records=(), *, vector_mode="balance"):
     hero = (
         f'<section class="personal-hero transfer-hero"><p class="eyebrow">GEN–OS / {tr("РАЗВИТИЕ")}</p>'
         f'<h1>{tr("Мой план развития")}</h1><p>{escape(plan.profession.title)}</p>'
+        f'<p><a class="route-cta" href="/opportunities?{escape(urlencode({"role":role}))}">'
+        f'{tr("Открыть дерево возможностей")}</a></p>'
         '<span class="route-ornament personal-ornament" aria-hidden="true"></span></section>'
     )
     if not plan.profession.skills:

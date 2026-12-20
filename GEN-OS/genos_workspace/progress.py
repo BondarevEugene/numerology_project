@@ -142,6 +142,27 @@ class ProgressStore:
             )
         return token
 
+    def prefixed_choices(self, token, prefix):
+        if not token:
+            return {}
+        with closing(sqlite3.connect(self.path)) as db:
+            return {route[len(prefix):]: direction for route, direction in db.execute(
+                "SELECT route_key,direction FROM route_choice WHERE profile=? AND route_key GLOB ?",
+                (_key(token), prefix + "*"),
+            )}
+
+    def save_badge_once(self, token, case, evidence):
+        """Append one award per profile and versioned exercise, even on concurrent submits."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            token, profile = self._profile_for_write(db, token)
+            if not db.execute(
+                "SELECT 1 FROM practice_attempt WHERE profile=? AND case_key=? LIMIT 1", (profile, case),
+            ).fetchone():
+                db.execute("INSERT INTO practice_attempt(profile,case_key,created,answers) VALUES(?,?,?,?)",
+                           (profile, case, datetime.now(UTC).isoformat(timespec="seconds"), json.dumps([evidence])))
+        return token
+
     @staticmethod
     def _profile_for_write(db, token):
         if isinstance(token, AccountProfile):

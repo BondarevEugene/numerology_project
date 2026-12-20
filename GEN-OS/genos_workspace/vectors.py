@@ -270,4 +270,6 @@ def render(plan, vector, methods, action):
     )
     from . import vector_board
 
-    return top + vector_board.render(plan, vector, methods, action) + "".join(parts) + note + "</section>"
+    return (top + vector_board.render(plan, vector, methods, action)
+            + f'<details class="vector-text" open><summary>{tr("Текстовая схема")}</summary>'
+            + "".join(parts) + "</details>" + note + "</section>")

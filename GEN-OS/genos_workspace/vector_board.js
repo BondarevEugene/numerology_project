@@ -1,8 +1,20 @@
 (() => {
   "use strict";
-  const root = document.querySelector(".vector-board");
+  const menu = document.querySelector(".cab-navigation");
+  if (menu) {
+    const wide = matchMedia("(min-width: 860px)");
+    const syncMenu = () => {
+      menu.open = wide.matches;
+      menu.classList.toggle("is-docked", wide.matches);
+    };
+    syncMenu();
+    wide.addEventListener("change", syncMenu);
+  }
+  const dialog = document.querySelector(".vector-board");
+  const inline = document.querySelector(".board-inline");
+  const root = dialog?.querySelector(".board-surface");
   const launch = document.querySelector(".board-launch");
-  if (!root || !launch || typeof root.showModal !== "function") return;
+  if (!root || !launch || !inline || typeof dialog.showModal !== "function") return;
   const view = root.querySelector(".board-view");
   const stage = root.querySelector(".board-stage");
   const cards = Array.from(root.querySelectorAll("[data-node]"));
@@ -57,7 +69,12 @@
   const stepZoom = dir => zoom(scale * dir, view.clientWidth / 2, view.clientHeight / 2);
   const clearInspector = () => {
     inspector.hidden = true;
-    if (selected) selected.classList.remove("is-selected");
+    root.classList.remove("has-selection");
+    for (const wire of root.querySelectorAll(".is-related")) wire.classList.remove("is-related");
+    if (selected) {
+      selected.classList.remove("is-selected");
+      selected.setAttribute("aria-pressed", "false");
+    }
     selected = null;
   };
   const local = e => {
@@ -68,34 +85,97 @@
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 
   for (const card of cards) {
+    card.setAttribute("aria-pressed", "false");
     card.addEventListener("click", () => {
       if (interacted || !panels.has(card.dataset.node)) return;
       clearInspector();
       selected = card;
       selected.classList.add("is-selected");
       detail.replaceChildren(panels.get(card.dataset.node).content.cloneNode(true));
+      setFormMode();
+      selected.setAttribute("aria-pressed", "true");
       inspector.hidden = false;
+      root.classList.add("has-selection");
+      for (const wire of root.querySelectorAll(".board-wire")) {
+        if (wire.dataset.from === card.dataset.node || wire.dataset.to === card.dataset.node) wire.classList.add("is-related");
+      }
+      if (getComputedStyle(inspector).position === "absolute") {
+        const viewBox = view.getBoundingClientRect();
+        const available = Math.max(80, inspector.getBoundingClientRect().top - viewBox.top);
+        x = view.clientWidth / 2 - number(card, "x") * scale;
+        y = available / 2 - number(card, "y") * scale;
+        paint();
+      }
+      inspector.querySelector(".board-inspector-close").focus({preventScroll:true});
+      if (root.closest(".op-map") && matchMedia("(max-width: 859px)").matches) {
+        inspector.scrollIntoView({block:"nearest"});
+      }
     });
   }
-  root.querySelector(".board-inspector-close").addEventListener("click", clearInspector);
-  launch.hidden = false;
+  const setFormMode = () => {
+    const field = detail.querySelector('input[name="board"]');
+    if (field) field.value = dialog.open ? "1" : "inline";
+  };
+  const closeInspector = () => {
+    const previous = selected;
+    clearInspector();
+    (previous || view).focus({preventScroll:true});
+  };
+  root.querySelector(".board-inspector-close").addEventListener("click", closeInspector);
+  root.addEventListener("keydown", e => {
+    if (e.key === "Escape" && selected) { e.preventDefault(); closeInspector(); }
+  });
+  inline.hidden = false;
+  inline.append(root);
+  inline.closest(".vector-panel")?.querySelector(".vector-text")?.removeAttribute("open");
+  const refresh = () => view.clientWidth < 600 ? current() : fit();
   const open = () => {
-    if (root.open) return;
-    root.showModal();
-    requestAnimationFrame(() => {
-      view.clientWidth < 640 ? current() : fit();
-      view.focus();
-    });
+    if (dialog.open) return;
+    dialog.append(root);
+    dialog.showModal();
+    setFormMode();
+    requestAnimationFrame(() => { refresh(); view.focus({preventScroll:true}); });
   };
   launch.addEventListener("click", open);
-  root.addEventListener("close", () => { points.clear(); clearInspector(); launch.focus(); });
+  root.addEventListener("click", e => {
+    const link = e.target.closest('a[href^="#op-branch-"]');
+    if (link && dialog.open) {
+      const section = document.getElementById(link.hash.slice(1));
+      dialog.close();
+      if (section) setTimeout(() => section.scrollIntoView(), 70);
+    }
+  });
+  dialog.addEventListener("close", () => {
+    points.clear();
+    inline.append(root);
+    setFormMode();
+    requestAnimationFrame(() => { refresh(); root.querySelector('[data-control="expand"]').focus(); });
+  });
+  requestAnimationFrame(() => {
+    refresh();
+    const selected = inline.closest(".op-map")?.querySelector(".board-card.is-focused");
+    if (selected) { current(); selected.click(); }
+  });
+  if ("ResizeObserver" in window) {
+    let previousWidth = 0, previousHeight = 0;
+    new ResizeObserver(() => {
+      const w = view.clientWidth, h = view.clientHeight;
+      if (previousWidth && previousHeight && w && h) {
+        x += (w - previousWidth) / 2;
+        y += (h - previousHeight) / 2;
+        paint();
+      }
+      previousWidth = w; previousHeight = h;
+    }).observe(view);
+  }
   for (const button of root.querySelectorAll("[data-control]")) {
     button.addEventListener("click", () => {
-      const actions = {out:() => stepZoom(0.8), in:() => stepZoom(1.25), fit, current, close:() => root.close()};
+      const actions = {out:() => stepZoom(0.8), in:() => stepZoom(1.25), fit, current, expand:open, close:() => dialog.close()};
       actions[button.dataset.control]();
     });
   }
   view.addEventListener("wheel", e => {
+    if (!dialog.open && !e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     const at = local(e);
     zoom(scale * Math.exp(-e.deltaY * 0.002), at.x, at.y);
