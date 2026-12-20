@@ -48,14 +48,19 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
         def actor(i):
             return {"id": i, "is_bot": False, "first_name": "Tester"}
 
-        async def incoming(text=None, *, callback=None, sender=20, group=False):
+        async def incoming(text=None, *, callback=None, sender=20, group=False, markup=None, language_code=None):
             nonlocal seq
             seq += 1
             surface = {"message_id": 4, "date": 1700000000,
                        "chat": {"type": "group" if group else "private", "id": -100 if group else sender},
                        "from": actor(sender), "text": text or "menu"}
+            if markup:
+                surface["reply_markup"] = markup.model_dump(exclude_none=True)
             if callback:
-                payload = {"callback_query": {"id": str(seq), "from": actor(sender),
+                user = actor(sender)
+                if language_code:
+                    user["language_code"] = language_code
+                payload = {"callback_query": {"id": str(seq), "from": user,
                             "chat_instance": "fake", "data": callback, "message": surface}}
             else:
                 payload = {"message": surface}
@@ -102,6 +107,7 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             await incoming("14.09.1992")
             assert "Портрет за датою" in session.calls[-1].text
             nonce = visits.get(20).nonce
+            portrait_markup = session.calls[-1].reply_markup
             assert session.calls[-1].reply_markup.inline_keyboard[-1][0].url == "https://portal.example/"
             await incoming(callback=f"num:{nonce}:topics")
             assert "Дослідити портрет" in session.calls[-1].text
@@ -122,8 +128,28 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             assert result.document.data.startswith(b"%PDF-")
             assert result.reply_markup.inline_keyboard[0][0].url == "https://portal.example/"
             now[0] += 900
-            await incoming(callback=f"num:{nonce}:download")
-            assert isinstance(session.calls[-1], AnswerCallbackQuery) and session.calls[-1].show_alert
+            await incoming(callback=f"num:{nonce}:topics", markup=portrait_markup, language_code="en")
+            prompt = session.calls[-1]
+            assert isinstance(prompt, SendMessage) and "більше не доступний" in prompt.text
+            assert visits.get(20) is None
+            button = prompt.reply_markup.inline_keyboard[0][0]
+            assert button.text == "Ввести дату знову" and button.callback_data == "recover:portrait:uk"
+            await incoming(callback=button.callback_data)
+            assert "Введи дату народження" in session.calls[-1].text
+            await incoming("14.09.1992")
+            new_nonce = visits.get(20).nonce
+            assert new_nonce != nonce
+            await incoming(callback=f"num:{new_nonce}:topics")
+            assert "Дослідити портрет" in session.calls[-1].text
+
+            await incoming(callback="language:ru")
+            await incoming("17.07.1988")
+            portrait_markup = session.calls[-1].reply_markup
+            old = visits.get(20).nonce
+            await incoming("↻ Старт")  # Simulates loss of active state.
+            await incoming(callback=f"num:{old}:topics", markup=portrait_markup, language_code="uk")
+            assert session.calls[-1].text == "Этого портрета больше нет в памяти бота."
+            assert session.calls[-1].reply_markup.inline_keyboard[0][0].text == "Ввести дату снова"
             assert visits.get(20) is None
 
             await incoming("◇ Сумісність дат")
@@ -148,6 +174,13 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             await incoming("/forget")
             assert visits.get(20) is None
             await incoming(callback=f"pair:{pair_nonce}:0")
+            assert session.calls[-1].text.endswith("Choose a language")
+            assert session.calls[-1].reply_markup.inline_keyboard[0][0].callback_data == "recover:pair:uk"
+            await incoming(callback="recover:pair:uk")
+            assert visits.get(20).pair_mode
+            assert not visits.get(20).pair_dates
+            assert "1/3" in session.calls[-1].text
+            await incoming(callback=f"num:{old}:topics", sender=21, markup=portrait_markup)
             assert isinstance(session.calls[-1], AnswerCallbackQuery) and session.calls[-1].show_alert
         finally:
             await bot.session.close()
