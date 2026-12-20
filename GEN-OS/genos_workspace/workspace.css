@@ -581,3 +581,13 @@ html:has(.vector-board[open]) { overflow:hidden; }
 .account-form input:not([type=checkbox]){width:100%;min-width:0;font:inherit;padding:10px 12px;color:#f3eee5;background:#171417;border:1px solid #605058;border-radius:6px}
 .account-form label.account-move{display:flex;align-items:start;gap:8px}
 .account-nav{white-space:nowrap}
+
+.market-source-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem;
+  list-style:none; margin:.8rem 0; padding:0; }
+.market-source-card { display:grid; grid-template-rows:auto 1fr auto; gap:.45rem;
+  min-width:0; padding:.85rem; background:#121113; border:1px solid var(--line);
+  border-inline-start:3px solid #548868; border-radius:.45rem; overflow-wrap:anywhere; }
+.market-source-card p { margin:0; color:var(--muted); }
+.market-source-card a { display:inline-flex; min-height:44px; align-items:center; gap:.35em;
+  justify-self:start; text-decoration:underline; text-underline-offset:.22em; }
+@media(max-width:520px) { .market-source-cards { grid-template-columns:minmax(0,1fr); } }

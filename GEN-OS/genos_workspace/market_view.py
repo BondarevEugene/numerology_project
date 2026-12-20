@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlencode
 
 from .i18n import current_locale, tr
 from .market import MARKET
+from .market_sources import salary_sources, skill_trends
 
 DECISIONS = {"reviewed": "Проверено вручную", "suggested": "Совпало по названию",
              "ambiguous": "Есть несколько вариантов", "unmapped": "Профессия не определена"}
@@ -72,7 +73,7 @@ def render(snapshot, query, *, growth_enabled=False):
             f'<section class="panel"><h2>{tr("Профессии в этой выборке")}</h2>'
             + (f'<ol class="market-list">{results}</ol>' if results else
                f'<p>{tr("Для выбранного рынка и периода ещё нет сопоставленных вакансий.")}</p>')
-            + '</section>' + notes
+            + '</section>' + notes + salary_sources(scope) + skill_trends()
         )
 
     data = snapshot.detail(role, scope, since, until)
@@ -129,8 +130,10 @@ def render(snapshot, query, *, growth_enabled=False):
         f'<p class="muted">{tr("Медианы нижних и верхних границ по сопоставимым объявлениям. Не оценка всей профессии.")}</p>'
         + coverage + (f'<ul class="market-list">{salary_rows}</ul>' if salary_rows else
            f'<p>{tr("Нет сопоставимых раскрытых зарплат.")}</p>')
-        + f'</section></div><section class="panel"><h2>{tr("Ориентиры справочников")}</h2>'
+        + '</section></div>' + salary_sources(scope, role)
+        + f'<section class="panel"><h2>{tr("Ориентиры справочников")}</h2>'
         f'<details><summary>{tr("Навыки из справочника")}</summary><ul>{standards}</ul></details>'
         + (f'<details><summary>ESCO ↔ O*NET</summary><ul>{related}</ul></details>' if related else "")
-        + f'</section><section class="panel"><h2>{tr("Примеры вакансий")}</h2><ul class="market-list">{listing}</ul></section>'
+        + '</section>' + skill_trends()
+        + f'<section class="panel"><h2>{tr("Примеры вакансий")}</h2><ul class="market-list">{listing}</ul></section>'
     )
