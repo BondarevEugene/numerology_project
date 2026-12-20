@@ -37,31 +37,38 @@ from numerology_bot.observations import LABELS
 from numerology_bot.pdf_report import render_pdf
 from numerology_bot.report import details, summary
 
-WELCOME = "◈ NUMEROLOGY\n\nОбери мову · Выбери язык · Choose a language"
+WELCOME = "🧬 GENESIS\n\nОбери мову · Выбери язык · Choose a language"
 CLOSED = "Пілот закритий · Пилот закрыт · Private pilot"
 EXAMPLE = date(1992, 9, 14)
 
 NAV_ACTIONS = ("start", "home", "create", "example", "pdf", "help", "language", "pair")
-NAV_LABELS = {
+LEGACY_NAV = {
     "uk": ("↻ Старт", "⌂ Головне меню", "✦ Створити портрет", "◉ Приклад", "↓ PDF", "❔ Допомога", "🌐 Мова"),
     "ru": ("↻ Старт", "⌂ Главное меню", "✦ Создать портрет", "◉ Пример", "↓ PDF", "❔ Помощь", "🌐 Язык"),
     "en": ("↻ Start", "⌂ Main menu", "✦ Create portrait", "◉ Example", "↓ PDF", "❔ Help", "🌐 Language"),
 }
-NAV_LABELS = {lang: (*labels, "◇ " + COPY[lang]["pair"]) for lang, labels in NAV_LABELS.items()}
+LEGACY_NAV = {lang: (*labels, "◇ " + COPY[lang]["pair"]) for lang, labels in LEGACY_NAV.items()}
+NAV_LABELS = {
+    lang: ("🔄 " + old[0].split(" ", 1)[1], "🏠 " + old[1].split(" ", 1)[1],
+           "🧠 " + ui(lang, "create"), "🧪 " + old[3].split(" ", 1)[1],
+           "📄 " + ui(lang, "pdf"), "❔ " + ui(lang, "help"), old[6], "🤝 " + COPY[lang]["pair"])
+    for lang, old in LEGACY_NAV.items()
+}
 NAV_LOOKUP = {
     label: (lang, action)
-    for lang, labels in NAV_LABELS.items()
+    for table in (LEGACY_NAV, NAV_LABELS)
+    for lang, labels in table.items()
     for action, label in zip(NAV_ACTIONS, labels, strict=True)
 }
 NAV_HINT = {
-    "uk": "⌂ Додому можна повернутися з будь-якого кроку.",
-    "ru": "⌂ В главное меню можно вернуться с любого шага.",
-    "en": "⌂ You can return to the main menu from any step.",
+    "uk": "🏠 Додому можна повернутися з будь-якого кроку.",
+    "ru": "🏠 В главное меню можно вернуться с любого шага.",
+    "en": "🏠 You can return to the main menu from any step.",
 }
 PDF_HINT = {
-    "uk": "Спочатку створи портрет або відкрий приклад.",
-    "ru": "Сначала создай портрет или открой пример.",
-    "en": "Create a portrait or open the example first.",
+    "uk": "Спочатку відкрий розбір психотипу або приклад.",
+    "ru": "Сначала открой разбор психотипа или пример.",
+    "en": "Open a psychotype reading or the example first.",
 }
 
 
@@ -117,13 +124,14 @@ def languages():
     return _keyboard([[_button(label, f"language:{key}")] for key, label in LANGUAGES.items()])
 
 
-def menu_keys(lang):
+def menu_keys(lang, url=None):
     return _keyboard([
-        [_button("✦ " + ui(lang, "create"), "menu:create")],
-        [_button("◇ " + COPY[lang]["pair"], "menu:pair")],
+        [_button(NAV_LABELS[lang][2], "menu:create")],
+        [_button(NAV_LABELS[lang][7], "menu:pair")],
         [_button(NAV_LABELS[lang][3], "menu:example")],
-        [_button("❔ " + ui(lang, "help"), "menu:help"),
-         _button("🌐 " + ui(lang, "language"), "menu:language")],
+        [_button(NAV_LABELS[lang][5], "menu:help"),
+         _button(NAV_LABELS[lang][6], "menu:language")],
+        *portal_row(lang, url),
     ])
 
 
@@ -136,7 +144,7 @@ def bottom_keys(lang: str) -> ReplyKeyboardMarkup:
 
 
 def menu_text(lang: str) -> str:
-    return f"◈ NUMEROLOGY\n\n{COPY[lang]['welcome']}"
+    return f"🧬 {ui(lang, 'menu')}\n\n{COPY[lang]['welcome']}\n\n{ui(lang, 'notice')}"
 
 
 def help_text(lang: str) -> str:
@@ -145,13 +153,17 @@ def help_text(lang: str) -> str:
 
 def help_keys(lang: str) -> InlineKeyboardMarkup:
     return _keyboard([[
-        _button(ui(lang, "example"), "menu:example"),
-        _button(ui(lang, "back"), "menu:back"),
+        _button(NAV_LABELS[lang][3], "menu:example"),
+        _button(NAV_LABELS[lang][1], "menu:back"),
     ]])
 
 
+def prompt_keys(lang):
+    return _keyboard([[_button(NAV_LABELS[lang][1], "menu:back")]])
+
+
 def portal_row(lang: str, url: str | None) -> list:
-    return [[InlineKeyboardButton(text="↗ " + COPY[lang]["portal"], url=url)]] if url else []
+    return [[InlineKeyboardButton(text="🧬 " + COPY[lang]["portal"], url=url)]] if url else []
 
 
 def pair_keys(visit: Visit, url: str | None, *, result=False) -> InlineKeyboardMarkup:
@@ -159,14 +171,15 @@ def pair_keys(visit: Visit, url: str | None, *, result=False) -> InlineKeyboardM
     marker = f"pair:{visit.nonce}:"
     if result:
         return _keyboard([
-            [_button(local["choose"], marker + "choose")],
-            [_button(local["restart"], "menu:pair"), _button(ui(visit.lang, "back"), "menu:back")],
+            [_button("🗂 " + local["choose"], marker + "choose")],
+            [_button("🔄 " + local["restart"], "menu:pair")],
+            [_button(NAV_LABELS[visit.lang][1], "menu:back")],
             *portal_row(visit.lang, url),
         ])
     return _keyboard([
         *[[_button(f"{icon} {label}", marker + str(i))]
           for i, (icon, label) in enumerate(zip(PAIR_ICONS, local["focuses"], strict=True))],
-        [_button(ui(visit.lang, "back"), "menu:back")],
+        [_button(NAV_LABELS[visit.lang][1], "menu:back")],
     ])
 
 
@@ -176,37 +189,65 @@ def topic_keys(visit: Visit) -> InlineKeyboardMarkup:
     return _keyboard([
         *[[_button(f"{icon} {ui(visit.lang, key)}", marker + f"topic{i}")]
           for i, (icon, key) in enumerate(zip(TOPIC_ICONS, keys, strict=True))],
-        [_button(ui(visit.lang, "back"), marker + "brief")],
+        [_button("↩️ " + NAV_COPY[visit.lang]["result"], marker + "brief")],
     ])
+
+
+def topic_navigation(visit: Visit) -> InlineKeyboardMarkup:
+    lang = visit.lang
+    marker = f"num:{visit.nonce}:"
+    return _keyboard([
+        [_button("🗂 " + NAV_COPY[lang]["topics"], marker + "topics")],
+        [_button("↩️ " + NAV_COPY[lang]["result"], marker + "brief")],
+    ])
+
+
+NAV_COPY = {
+    "ru": {"topics": "К списку тем", "result": "К психотипу"},
+    "uk": {"topics": "До списку тем", "result": "До психотипу"},
+    "en": {"topics": "Back to topics", "result": "Back to psychotype"},
+}
 
 
 def actions(visit: Visit, *, expanded: bool = False, url: str | None = None):
     def button(label: str, command: str):
         return _button(label, f"num:{visit.nonce}:{command}")
 
+    lang = visit.lang
+    toggle = "brief" if expanded else "details"
     rows = [
-        [button(ui(visit.lang, "brief" if expanded else "details"), "brief" if expanded else "details"),
-         button(ui(visit.lang, "pdf"), "download")],
-        [button("◉ " + COPY[visit.lang]["topics"], "topics")],
-        [button(ui(visit.lang, "new"), "reset")],
-        *portal_row(visit.lang, url),
+        [button("🗂 " + COPY[lang]["topics"], "topics")],
+        [button(("↩️ " if expanded else "📖 ") + ui(lang, toggle), toggle),
+         button(NAV_LABELS[lang][4], "download")],
+        [button("📅 " + ui(lang, "new"), "reset")],
+        *portal_row(lang, url),
     ]
     if expanded:
-        rows.insert(1, [button(LABELS[visit.lang]["button"], "observe")])
+        rows.insert(2, [button("📝 " + LABELS[lang]["button"], "observe")])
     return _keyboard(rows)
 
 
 RECOVERY = {
-    "uk": ("Цей портрет більше не доступний у пам’яті бота.",
+    "uk": ("Цього розбору психотипу більше немає в пам’яті бота.",
            "Цей розбір сумісності більше не доступний у пам’яті бота.",
            "Ввести дату знову", "Ввести обидві дати знову"),
-    "ru": ("Этого портрета больше нет в памяти бота.",
+    "ru": ("Этого разбора психотипа больше нет в памяти бота.",
            "Этого разбора совместимости больше нет в памяти бота.",
            "Ввести дату снова", "Ввести обе даты снова"),
-    "en": ("This portrait is no longer in the bot’s memory.",
+    "en": ("This psychotype reading is no longer in the bot’s memory.",
            "This compatibility reading is no longer in the bot’s memory.",
            "Enter the date again", "Enter both dates again"),
 }
+
+
+# Labels from messages already sent before the navigation refresh.
+LEGACY_BUTTONS = {
+    "uk": {"◉ Дослідити портрет", "Створити портрет"},
+    "ru": {"◉ Изучить портрет", "Создать портрет"},
+    "en": {"◉ Explore the portrait", "Create a portrait"},
+}
+LEGACY_TOPIC_ICONS = ("◉", "⚑", "◇", "✦", "◎")
+LEGACY_PAIR_ICONS = ("◉", "◇", "⚑")
 
 
 def recovery_locale(query: CallbackQuery, visit: Visit | None) -> str | None:
@@ -217,21 +258,28 @@ def recovery_locale(query: CallbackQuery, visit: Visit | None) -> str | None:
     markup = query.message.reply_markup if isinstance(query.message, Message) else None
     if markup:
         labels = {button.text for row in markup.inline_keyboard for button in row}
-        candidates = []
+        candidates = {}
+        labels_plain = {label.split(" ", 1)[-1] for label in labels if " " in label}
         for lang in LANGUAGES:
             known = {ui(lang, k) for k in ("details", "brief", "pdf", "new", "temperament",
                                            "planning", "relationships", "expression", "priorities")}
-            known.add("◉ " + COPY[lang]["topics"])
-            known.add(COPY[lang]["choose"])
-            known.add(COPY[lang]["restart"])
-            known.update(f"{icon} {name}" for icon, name in zip(PAIR_ICONS, COPY[lang]["focuses"], strict=True))
-            known.update(f"{icon} {ui(lang, key)}" for icon, key in zip(
-                TOPIC_ICONS, ("temperament", "planning", "relationships", "expression", "priorities"), strict=True,
-            ))
-            if labels & known:
-                candidates.append(lang)
-        if len(candidates) == 1:
-            return candidates[0]
+            known.update((*LEGACY_BUTTONS[lang], *LEGACY_NAV[lang], *NAV_LABELS[lang],
+                          *NAV_COPY[lang].values(), COPY[lang]["portal"], COPY[lang]["topics"],
+                          COPY[lang]["choose"], COPY[lang]["restart"]))
+            known.update(f"{icon} {name}" for icons in (PAIR_ICONS, LEGACY_PAIR_ICONS)
+                         for icon, name in zip(icons, COPY[lang]["focuses"], strict=True))
+            known.update(f"{icon} {ui(lang, key)}" for icons in (TOPIC_ICONS, LEGACY_TOPIC_ICONS)
+                         for icon, key in zip(
+                             icons, ("temperament", "planning", "relationships", "expression", "priorities"),
+                             strict=True,
+                         ))
+            # Emojis are presentation only. A unique localized label remains identifiable either way.
+            known.update((ui(lang, "create"), ui(lang, "help"), ui(lang, "language")))
+            for label in (labels | labels_plain) & known:
+                candidates.setdefault(label, set()).add(lang)
+        unique = {next(iter(matched)) for matched in candidates.values() if len(matched) == 1}
+        if len(unique) == 1:
+            return unique.pop()
     locale = (query.from_user.language_code or "").lower().replace("_", "-").split("-", 1)[0]
     return locale if locale in LANGUAGES else None
 
@@ -291,18 +339,18 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores, sample=visit.sample)
         if visits.get(user_id) is visit:
             await message.answer_document(
-                BufferedInputFile(data, filename="Numerology-portrait.pdf"),
+                BufferedInputFile(data, filename="GENESIS-psychotype.pdf"),
                 reply_markup=_keyboard(portal_row(visit.lang, url)) if url else None,
             )
 
     async def show_home(message: Message, lang: str):
-        await message.answer(menu_text(lang), reply_markup=menu_keys(lang))
+        await message.answer(menu_text(lang), reply_markup=menu_keys(lang, url))
 
     async def begin_pair(user_id, lang, emit):
         state = visits.put(user_id, lang)
         state.pair_mode = True
         await emit(COPY[lang]["first"], reply_markup=_keyboard([[
-            _button(ui(lang, "back"), "menu:back"),
+            _button(NAV_LABELS[lang][1], "menu:back"),
         ]]))
 
     async def show_recovery(query: CallbackQuery, visit: Visit | None, *, pair=False):
@@ -352,7 +400,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             return
         visits.put(query.from_user.id, lang)
         await query.answer()
-        await query.message.edit_text(menu_text(lang), reply_markup=menu_keys(lang))
+        await query.message.edit_text(menu_text(lang), reply_markup=menu_keys(lang, url))
         await query.message.answer(NAV_HINT[lang], reply_markup=bottom_keys(lang))
 
     @router.callback_query(F.data.startswith("menu:"))
@@ -362,15 +410,22 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         await query.answer()
         visit = visits.get(query.from_user.id)
         action = query.data.removeprefix("menu:")
-        if not visit or action == "language":
+        if action == "language":
             visits.forget(query.from_user.id)
             await query.message.edit_text(WELCOME, reply_markup=languages())
-        elif action == "help":
+            return
+        if not visit:
+            lang = recovery_locale(query, None)
+            if not lang:
+                await query.message.edit_text(WELCOME, reply_markup=languages())
+                return
+            visit = visits.put(query.from_user.id, lang)
+        if action == "help":
             await query.message.edit_text(help_text(visit.lang), reply_markup=help_keys(visit.lang))
         elif action == "back":
             if visit.pair_mode:
                 visits.put(query.from_user.id, visit.lang)
-            await query.message.edit_text(menu_text(visit.lang), reply_markup=menu_keys(visit.lang))
+            await query.message.edit_text(menu_text(visit.lang), reply_markup=menu_keys(visit.lang, url))
         elif action == "pair":
             await begin_pair(query.from_user.id, visit.lang, query.message.edit_text)
         elif action == "example":
@@ -378,7 +433,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             await query.message.edit_text(_present(sample), reply_markup=actions(sample, url=url))
         elif action == "create":
             visits.put(query.from_user.id, visit.lang)
-            await query.message.edit_text(ui(visit.lang, "ask"))
+            await query.message.edit_text(ui(visit.lang, "ask"), reply_markup=prompt_keys(visit.lang))
 
     @router.message(Command("forget"), F.chat.type == "private")
     async def forget(message: Message):
@@ -424,11 +479,11 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                                     reply_markup=actions(visit, expanded=expanded, url=url))
         elif action == "topics":
             local = COPY[visit.lang]
-            await message.edit_text(f"◉ {local['topics']}\n\n{local['prompt']}",
+            await message.edit_text(f"🗂 {local['topics']}\n\n{local['prompt']}",
                                     reply_markup=topic_keys(visit))
         elif action in {"topic0", "topic1", "topic2", "topic3", "topic4"}:
             await message.edit_text(topic_card(visit.profile, visit.lang, int(action[-1])),
-                                    reply_markup=topic_keys(visit))
+                                    reply_markup=topic_navigation(visit))
         elif action == "observe":
             await _question(message, visit, url)
         elif action == "answer" and len(parts) == 5:
@@ -474,7 +529,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             await message.answer(_present(sample), reply_markup=actions(sample, url=url))
         elif action == "create":
             visits.put(user_id, lang)
-            await message.answer(ui(lang, "ask"))
+            await message.answer(ui(lang, "ask"), reply_markup=prompt_keys(lang))
 
     @router.message(F.chat.type == "private", F.text)
     async def date_input(message: Message):
@@ -495,7 +550,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             if len(current.pair_dates) == 0:
                 current.pair_dates = (birth,)
                 await message.answer(local["second"], reply_markup=_keyboard([[
-                    _button(ui(current.lang, "back"), "menu:back"),
+                    _button(NAV_LABELS[current.lang][1], "menu:back"),
                 ]]))
             else:
                 if len(current.pair_dates) == 1:

@@ -77,14 +77,14 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             ]
             await incoming(callback="language:uk")
             assert isinstance(session.calls[-2], EditMessageText)
-            assert "Створити портрет" in str(session.calls[-2].reply_markup)
+            assert "Дізнатися психотип" in str(session.calls[-2].reply_markup)
             keyboard = session.calls[-1].reply_markup
             assert isinstance(keyboard, ReplyKeyboardMarkup) and keyboard.is_persistent
             assert [button.text for row in keyboard.keyboard for button in row] == [NAV_LABELS["uk"][1]]
             await incoming("↓ PDF")
             assert "Спочатку" in session.calls[-1].text
             await incoming("⌂ Головне меню")
-            assert "Створити портрет" in str(session.calls[-1].reply_markup)
+            assert "Дізнатися психотип" in str(session.calls[-1].reply_markup)
             await incoming("❔ Допомога")
             assert "menu:example" in str(session.calls[-1].reply_markup)
             await incoming("◉ Приклад")
@@ -105,16 +105,21 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             await incoming("31.04.2000")
             assert "Перевір дату" in session.calls[-1].text
             await incoming("14.09.1992")
-            assert "Портрет за датою" in session.calls[-1].text
+            assert "Психотип за датою" in session.calls[-1].text
             nonce = visits.get(20).nonce
             portrait_markup = session.calls[-1].reply_markup
             assert session.calls[-1].reply_markup.inline_keyboard[-1][0].url == "https://portal.example/"
             await incoming(callback=f"num:{nonce}:topics")
-            assert "Дослідити портрет" in session.calls[-1].text
+            assert "Розбір за темами" in session.calls[-1].text
             for i in range(5):
                 await incoming(callback=f"num:{nonce}:topic{i}")
                 assert f"{i + 1}/5" in session.calls[-1].text
                 assert "Що спробувати" in session.calls[-1].text
+                topic_rows = session.calls[-1].reply_markup.inline_keyboard
+                assert [row[0].callback_data for row in topic_rows] == [
+                    f"num:{nonce}:topics", f"num:{nonce}:brief",
+                ]
+                await incoming(callback=topic_rows[0][0].callback_data)
             await incoming(callback=f"num:{nonce}:details")
             assert "Самоспостереження" in str(session.calls[-1].reply_markup)
             await incoming(callback=f"num:{nonce}:observe")
@@ -130,7 +135,7 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             now[0] += 900
             await incoming(callback=f"num:{nonce}:topics", markup=portrait_markup, language_code="en")
             prompt = session.calls[-1]
-            assert isinstance(prompt, SendMessage) and "більше не доступний" in prompt.text
+            assert isinstance(prompt, SendMessage) and "більше немає" in prompt.text
             assert visits.get(20) is None
             button = prompt.reply_markup.inline_keyboard[0][0]
             assert button.text == "Ввести дату знову" and button.callback_data == "recover:portrait:uk"
@@ -140,15 +145,16 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             new_nonce = visits.get(20).nonce
             assert new_nonce != nonce
             await incoming(callback=f"num:{new_nonce}:topics")
-            assert "Дослідити портрет" in session.calls[-1].text
+            assert "Розбір за темами" in session.calls[-1].text
 
             await incoming(callback="language:ru")
             await incoming("17.07.1988")
-            portrait_markup = session.calls[-1].reply_markup
+            portrait_markup = session.calls[-1].reply_markup.model_copy(deep=True)
             old = visits.get(20).nonce
+            portrait_markup.inline_keyboard[0][0].text = "◉ Изучить портрет"
             await incoming("↻ Старт")  # Simulates loss of active state.
             await incoming(callback=f"num:{old}:topics", markup=portrait_markup, language_code="uk")
-            assert session.calls[-1].text == "Этого портрета больше нет в памяти бота."
+            assert session.calls[-1].text == "Этого разбора психотипа больше нет в памяти бота."
             assert session.calls[-1].reply_markup.inline_keyboard[0][0].text == "Ввести дату снова"
             assert visits.get(20) is None
 
@@ -195,6 +201,26 @@ def test_bottom_keyboards_cover_every_language():
         assert markup.resize_keyboard and markup.is_persistent
         assert tuple(button.text for row in markup.keyboard for button in row) == (labels[1],)
 
+
+
+def test_genesis_menu_order_and_portal_privacy():
+    from numerology_bot.telegram import Visit, actions, menu_keys
+
+    for lang in NAV_LABELS:
+        menu = menu_keys(lang, "https://portal.example/")
+        assert [row[0].callback_data for row in menu.inline_keyboard[:4]] == [
+            "menu:create", "menu:pair", "menu:example", "menu:help",
+        ]
+        assert menu.inline_keyboard[0][0].text.startswith("🧠 ")
+        assert menu.inline_keyboard[1][0].text.startswith("🤝 ")
+        assert menu.inline_keyboard[3][1].text.startswith("🌐 ")
+        cta = menu.inline_keyboard[-1][0]
+        assert cta.text.startswith("🧬 GENESIS")
+        assert cta.url == "https://portal.example/" and cta.callback_data is None
+        reading = actions(Visit("synthetic", 9, lang), url=cta.url)
+        assert reading.inline_keyboard[0][0].callback_data == "num:synthetic:topics"
+        assert reading.inline_keyboard[-1][0].url == cta.url
+        assert all(button.url is None for row in menu_keys(lang).inline_keyboard for button in row)
 
 
 def test_portal_link_requires_bounded_https_without_credentials():

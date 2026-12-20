@@ -87,12 +87,27 @@ def _seal(c, x, y, number):
     c.drawCentredString(x, y - 16, str(number))
 
 
+def _chromosome(c, x, y):
+    """Small vector mark rather than an unsupported color emoji in an embedded font."""
+    c.saveState()
+    c.setStrokeColor(MINT)
+    c.setLineWidth(1.25)
+    for shift in (0, 2.4):
+        pair = c.beginPath()
+        pair.moveTo(x + shift, y + 13)
+        pair.curveTo(x + shift + 1, y + 7, x + shift + 9, y + 6, x + shift + 10, y)
+        pair.moveTo(x + shift + 10, y + 13)
+        pair.curveTo(x + shift + 9, y + 7, x + shift + 1, y + 6, x + shift, y)
+        c.drawPath(pair)
+    c.restoreState()
+
+
 def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), *, sample: bool = False) -> bytes:
     _fonts()
     doc = report_content(profile, lang)
     out = BytesIO()
     c = Canvas(out, pagesize=A4, pageCompression=1)
-    c.setTitle(ui(lang, "portrait") + " · Numerology")
+    c.setTitle(ui(lang, "portrait") + " · GENESIS")
     c.setAuthor("OmniFactory")
     c.setSubject("Genesis")
     _page(c, lang, 1)
@@ -107,7 +122,8 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
     c.setStrokeColor(BRASS)
     c.line(64, 509, 320, 509)
     caption = ui(lang, "example").upper() if sample else "GENESIS  /  01"
-    _line(c, caption, 64, 490, color=MINT, size=8, font="Bold")
+    _chromosome(c, 64, 486)
+    _line(c, caption, 84, 490, color=MINT, size=8, font="Bold")
 
     card_width = (W - 96) / 2
     for index, key in enumerate(("strength", "risk")):

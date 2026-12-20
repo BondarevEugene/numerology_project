@@ -8,7 +8,7 @@ from numerology_bot.report import report_content
 
 COPY = {
     "ru": {
-        "welcome": "Два способа начать: изучить свою матрицу или сопоставить две даты.",
+        "welcome": "Посмотри психотип по дате или сравни две даты.",
         "pair": "Совместимость дат",
         "first": "◈ Совместимость · 1/3\n\nВведи первую дату: ДД.ММ.ГГГГ.",
         "second": ("◈ Совместимость · 2/3\n\nВведи вторую дату: ДД.ММ.ГГГГ. "
@@ -17,9 +17,9 @@ COPY = {
         "focuses": ("Общение", "Близость и границы", "Совместные планы"),
         "choose": "Выбрать другую тему",
         "restart": "Сравнить другие даты",
-        "topics": "Изучить портрет",
+        "topics": "Разбор по темам",
         "prompt": "Открой любую тему. Можно начать с той, где сейчас больше всего вопросов.",
-        "portal": "Построить мой маршрут",
+        "portal": "GENESIS · Портал развития",
         "a": "Первая дата",
         "b": "Вторая дата",
         "same": "В этой теме числовые категории совпали. Это повод проверить, сходятся ли ваши ожидания.",
@@ -40,7 +40,7 @@ COPY = {
         "try": "Что попробовать",
     },
     "uk": {
-        "welcome": "Два способи почати: дослідити свою матрицю або зіставити дві дати.",
+        "welcome": "Переглянь психотип за датою або порівняй дві дати.",
         "pair": "Сумісність дат",
         "first": "◈ Сумісність · 1/3\n\nВведи першу дату: ДД.ММ.РРРР.",
         "second": ("◈ Сумісність · 2/3\n\nВведи другу дату: ДД.ММ.РРРР. "
@@ -49,9 +49,9 @@ COPY = {
         "focuses": ("Спілкування", "Близькість і межі", "Спільні плани"),
         "choose": "Обрати іншу тему",
         "restart": "Порівняти інші дати",
-        "topics": "Дослідити портрет",
+        "topics": "Розбір за темами",
         "prompt": "Відкрий будь-яку тему. Почни з тієї, де зараз найбільше запитань.",
-        "portal": "Побудувати мій маршрут",
+        "portal": "GENESIS · Портал розвитку",
         "a": "Перша дата",
         "b": "Друга дата",
         "same": "У цій темі числові категорії збіглися. Перевірте, чи збігаються ваші очікування.",
@@ -72,7 +72,7 @@ COPY = {
         "try": "Що спробувати",
     },
     "en": {
-        "welcome": "Two ways to begin: explore your own chart or compare two birth dates.",
+        "welcome": "Explore a birth-date psychotype or compare two dates.",
         "pair": "Date compatibility",
         "first": "◈ Compatibility · 1/3\n\nEnter the first date: DD.MM.YYYY.",
         "second": ("◈ Compatibility · 2/3\n\nEnter the second date: DD.MM.YYYY. "
@@ -81,9 +81,9 @@ COPY = {
         "focuses": ("Communication", "Closeness and boundaries", "Shared plans"),
         "choose": "Choose another topic",
         "restart": "Compare other dates",
-        "topics": "Explore the portrait",
+        "topics": "Explore by topic",
         "prompt": "Open any topic. Start with the one you have the most questions about.",
-        "portal": "Build my roadmap",
+        "portal": "GENESIS · Growth portal",
         "a": "First date",
         "b": "Second date",
         "same": "The numerical categories match here. Check whether your real expectations match, too.",
@@ -105,8 +105,8 @@ COPY = {
     },
 }
 
-TOPIC_ICONS = ("◉", "⚑", "◇", "✦", "◎")
-PAIR_ICONS = ("◉", "◇", "⚑")
+TOPIC_ICONS = ("🌡️", "🧭", "🤝", "🎨", "🎯")
+PAIR_ICONS = ("💬", "🤝", "🗓️")
 
 
 def portal_link(raw: str) -> str | None:
