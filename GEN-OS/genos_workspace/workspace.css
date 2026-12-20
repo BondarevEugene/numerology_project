@@ -708,15 +708,21 @@ html:has(.vector-board[open]) { overflow:hidden; }
 .lc-lane-content > small,.lc-track small { color:var(--lane-muted); font-size:.76rem; }
 .lc-lane a { display:inline-flex; align-items:center; min-height:44px; }
 .lc-lines .lc-lane-link { color:#e2caa8; font-size:.83rem; text-underline-offset:.2em; }
-.lc-track { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); list-style:none; padding:0; margin:1.15rem 0 .85rem; }
-.lc-track li { position:relative; display:grid; align-content:start; gap:.3rem; padding:.95rem .5rem .25rem 0;
-  font-size:.84rem; line-height:1.25; }
-.lc-track li:not(:last-child)::before { content:""; position:absolute; inset:.27rem 0 auto; border-top:1px solid #6a715f; }
-.lc-track-pin { position:absolute; top:0; left:0; width:.55rem; height:.55rem; border-radius:50%;
-  border:1px solid #a1aa98; background:#131a16; }
+.lc-track-plan { position:relative; margin:1rem 0 .85rem; }
+.lc-track-plan svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.lc-track-plan svg path { stroke:#838d75; stroke-width:1; fill:none; vector-effect:non-scaling-stroke; }
+.lc-track { position:relative; display:grid; grid-template-columns:48% 52%; grid-template-rows:1fr 1fr;
+  list-style:none; padding:0; margin:0; }
+.lc-track li { position:relative; display:grid; align-content:center; gap:.2rem; margin-left:.6rem;
+  padding:.35rem 0 .35rem .75rem; font-size:.84rem; line-height:1.25; }
+.lc-track li:first-child { grid-row:1/3; margin-left:0; padding:.35rem max(28%,1rem) .35rem 0; }
+.lc-track-pin { position:absolute; top:50%; transform:translate(-50%,-50%); left:-.6rem;
+  width:.55rem; height:.55rem; border-radius:50%; border:1px solid #a1aa98; background:#131a16; }
+.lc-track li:first-child .lc-track-pin { left:72.916%; }
 .lc-track .done .lc-track-pin { background:var(--lane-key); border-color:var(--lane-key); }
-.lc-track [aria-current] .lc-track-pin { width:.65rem; height:.65rem; top:-.05rem; background:#8fc680; border-color:#8fc680; }
+.lc-track [aria-current] .lc-track-pin { width:.65rem; height:.65rem; background:#8fc680; border-color:#8fc680; }
 .lc-track .locked .lc-track-label { color:#bdc6b9; }
+.lc-lane:not(.mind) .lc-lane-content > small { display:block; }
 .lc-lines .lc-lane-next { display:inline-grid; gap:.12rem; padding:.5rem .95rem; background:#dfc5a1;
   color:#1c1a16; border-radius:.35rem; text-decoration:none; line-height:1.25; margin-inline-end:.65rem; }
 .lc-lane-next span { font-size:.7rem; font-weight:650; }

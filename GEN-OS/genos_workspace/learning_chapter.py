@@ -236,7 +236,7 @@ def dashboard(state):
         f'<div class="lc-lane {key}"><div class="lc-lane-title"><span>{number}</span><h3>{tr(title)}</h3></div>'
         f'<div class="lc-lane-content"><p>{tr(desc)}</p>'
         f'<small>{tr("Материалы есть; отдельного маршрута пока нет.")}</small>'
-        f'<a class="lc-lane-link" href="/learning?topic={topic}">{tr("Смотреть материалы")} ↗</a></div></div>'
+        f'<a class="lc-lane-link" href="/learning?topic={topic}">{tr("Смотреть материалы")} →</a></div></div>'
         for key, number, title, desc, topic in optional
     )
     next_mark = (f'<span>{tr("Твой следующий шаг")}</span>' if next_key
@@ -254,9 +254,11 @@ def dashboard(state):
         f'<h3>{tr("Разум")}</h3></div><div class="lc-lane-content">'
         f'<p>{tr("Мышление, профессиональные навыки и решения.")}</p>'
         f'<small>{tr("Пройдено глав")}: {done}/{len(CHAPTERS)}</small>'
-        f'<ol class="lc-track">{"".join(nodes)}</ol>'
+        '<div class="lc-track-plan"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
+        '<path d="M35 50H43V25H48M43 50V75H48"/></svg>'
+        f'<ol class="lc-track">{"".join(nodes)}</ol></div>'
         f'<a class="lc-lane-next" href="{escape(next_href)}">{next_mark}<strong>{tr(next_label)} →</strong></a>'
-        f'<a class="lc-lane-link" href="/learning?topic=people#chapter-route">{tr("К карте глав")} ↗</a>'
+        f'<a class="lc-lane-link" href="/learning?topic=people#chapter-route">{tr("К карте глав")} →</a>'
         f'</div></div>{lanes}</div></section>'
     )
 
