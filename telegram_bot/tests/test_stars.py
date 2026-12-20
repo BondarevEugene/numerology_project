@@ -15,6 +15,7 @@ from cryptography.fernet import Fernet
 from test_telegram_flow import RecordingSession
 
 from numerology_bot.engine import calculate
+from numerology_bot.monitoring import Metrics
 from numerology_bot.stars import (
     MIN_AMOUNT,
     QUOTE_TTL,
@@ -112,7 +113,7 @@ def test_off_default_reuses_free_path_and_official_disabled_is_free(tmp_path):
     asyncio.run(scenario())
 
 
-def test_aiogram_purchase_restart_resend_and_price_change(tmp_path):
+def test_aiogram_purchase_restart_resend_and_price_change(tmp_path, monkeypatch):
     class PaymentsSession(RecordingSession):
         async def make_request(self, bot, method, timeout=None):
             if isinstance(method, AnswerPreCheckoutQuery):
@@ -132,7 +133,9 @@ def test_aiogram_purchase_restart_resend_and_price_change(tmp_path):
         visits=Visits()
         visit=visits.put(20,"ru",calculate(date(1992,9,14)))
         dp=Dispatcher()
-        dp.include_router(build_router(frozenset({20}),visits,stars=StarsPDF(settings,store,fetch=fetch)))
+        metrics = Metrics()
+        dp.include_router(build_router(frozenset({20}),visits,stars=StarsPDF(settings,store,fetch=fetch,metrics=metrics),
+                                       metrics=metrics))
         seq=0
         def actor(user=20):
             return {"id":user,"is_bot":False,"first_name":"Test","language_code":"ru"}
@@ -188,13 +191,15 @@ def test_aiogram_purchase_restart_resend_and_price_change(tmp_path):
             resumed=Dispatcher()
             stopped=replace(settings,enabled=False)
             resumed.include_router(build_router(frozenset({21}),Visits(),
-                                                  stars=StarsPDF(stopped,Orders(path,key),fetch=fetch)))
+                                                  stars=StarsPDF(stopped,Orders(path,key),fetch=fetch,
+                                                                 metrics=metrics),metrics=metrics))
             payload={"currency":"XTR","total_amount":11,"invoice_payload":invoice.payload,
                      "telegram_payment_charge_id":"charge-fake","provider_payment_charge_id":""}
             await incoming(resumed,message=message(successful_payment=payload))
             pdf=session.calls[-1]
             assert isinstance(pdf,SendDocument) and pdf.document.data.startswith(b"%PDF-")
             assert invoice.payload in pdf.caption
+            assert (metrics.pdf_delivered, metrics.pdf_failed) == (1, 0)
             send_count=sum(isinstance(x,SendDocument) for x in session.calls)
             await incoming(resumed,message=message(successful_payment=payload))
             assert sum(isinstance(x,SendDocument) for x in session.calls)==send_count
@@ -202,6 +207,18 @@ def test_aiogram_purchase_restart_resend_and_price_change(tmp_path):
             assert isinstance(session.calls[-1],SendDocument)
             await incoming(resumed,message=message(21,text="/mypdf " + invoice.payload))
             assert isinstance(session.calls[-1],SendMessage)
+            assert (metrics.pdf_delivered, metrics.pdf_failed) == (2, 0)
+            original_send = session.make_request
+            with monkeypatch.context() as patch:
+                async def interrupted(bot, method, timeout=None):
+                    if isinstance(method, SendDocument):
+                        raise OSError("fixture")
+                    return await original_send(bot, method, timeout)
+                patch.setattr(session, "make_request", interrupted)
+                await incoming(resumed,message=message(text="/mypdf " + invoice.payload))
+            assert (metrics.pdf_delivered, metrics.pdf_failed) == (2, 1)
+            await incoming(resumed,message=message(text="/mypdf " + invoice.payload))
+            assert (metrics.pdf_delivered, metrics.pdf_failed) == (3, 1)
             await incoming(resumed,message=message(text="/paysupport"))
             assert session.calls[-1].reply_markup.inline_keyboard[0][0].url == SUPPORT
             assert isinstance(session.calls[-1],SendMessage)

@@ -19,6 +19,7 @@ from aiogram.types import (
     PreCheckoutQuery,
 )
 
+from numerology_bot.monitoring import Metrics
 from numerology_bot.stars import CURRENCY, Orders, Settings, read_quote
 
 COPY = {
@@ -101,10 +102,11 @@ def _link(title, url):
 
 
 class StarsPDF:
-    def __init__(self, settings=None, store: Orders | None = None, *, fetch=read_quote):
+    def __init__(self, settings=None, store: Orders | None = None, *, fetch=read_quote, metrics: Metrics | None = None):
         self.settings = settings or Settings()
         self.store = store
         self.fetch = fetch
+        self.metrics = metrics
         self.delivery_lock = asyncio.Lock()
         self.log = logging.getLogger("numerology.stars")
 
@@ -286,8 +288,15 @@ class StarsPDF:
                 await message.answer(caption + "\n\n" + words["delivery_failed"],
                                      reply_markup=self.support_keyboard(lang))
                 return
-            await message.answer_document(BufferedInputFile(data, filename="GENESIS-portrait.pdf"),
-                                          caption=caption, reply_markup=self.support_keyboard(lang))
+            try:
+                await message.answer_document(BufferedInputFile(data, filename="GENESIS-portrait.pdf"),
+                                              caption=caption, reply_markup=self.support_keyboard(lang))
+            except Exception:
+                if self.metrics:
+                    self.metrics.pdf_failed += 1
+                raise
+            if self.metrics:
+                self.metrics.pdf_delivered += 1
             await asyncio.to_thread(self.store.mark_delivered, user, order.id)
         except (OSError, sqlite3.Error, TelegramAPIError) as exc:
             self.log.warning("PDF delivery interrupted (%s)", type(exc).__name__)

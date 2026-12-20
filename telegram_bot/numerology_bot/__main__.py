@@ -9,6 +9,7 @@ from contextlib import suppress
 from aiogram import Bot, Dispatcher
 from aiogram.exceptions import TelegramConflictError
 
+from numerology_bot.monitoring import Metrics, MonitorSettings, run_monitor
 from numerology_bot.stars import Orders, Settings
 from numerology_bot.stars_flow import StarsPDF
 from numerology_bot.telegram import Visits, build_router
@@ -61,7 +62,11 @@ async def run():
     except (OSError, ValueError, sqlite3.Error) as error:
         LOG.error("Payment storage is unavailable (%s)", type(error).__name__)
         orders = None
-    router.include_router(build_router(allowed, visits, portal_url=url, stars=StarsPDF(settings, orders)))
+    monitor_settings = MonitorSettings.from_env()
+    metrics = Metrics() if monitor_settings else None
+    router.include_router(build_router(
+        allowed, visits, portal_url=url, stars=StarsPDF(settings, orders, metrics=metrics), metrics=metrics,
+    ))
     async with Bot(token) as bot:
         # Never delete an existing webhook or its updates. A reused token must
         # not take another deployment offline.
@@ -69,13 +74,20 @@ async def run():
         if info.url:
             raise SetupError("This token already uses a webhook. Use a new dedicated bot.")
         clean = asyncio.create_task(clean_expired(visits, orders))
+        monitor = None
+        if monitor_settings and metrics:
+            bot.session.middleware.register(metrics.observe_polling)
+            monitor = asyncio.create_task(run_monitor(bot, monitor_settings, metrics))
         try:
             await router.start_polling(bot, allowed_updates=router.resolve_used_update_types(),
                                        close_bot_session=False, handle_as_tasks=False)
         finally:
-            clean.cancel()
-            with suppress(asyncio.CancelledError):
-                await clean
+            tasks = (clean, monitor) if monitor else (clean,)
+            for task in tasks:
+                task.cancel()
+            for task in tasks:
+                with suppress(asyncio.CancelledError):
+                    await task
 
 
 if __name__ == "__main__":
