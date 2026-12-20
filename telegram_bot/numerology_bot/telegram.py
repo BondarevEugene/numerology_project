@@ -37,6 +37,7 @@ from numerology_bot.i18n import LANGUAGES, ui
 from numerology_bot.observations import LABELS
 from numerology_bot.pdf_report import render_pdf
 from numerology_bot.report import details, summary
+from numerology_bot.stars_flow import MESSAGES, StarsPDF
 
 WELCOME = "🧬 GENESIS\n\nОбери мову · Выбери язык · Choose a language"
 CLOSED = "Пілот закритий · Пилот закрыт · Private pilot"
@@ -148,8 +149,9 @@ def menu_text(lang: str) -> str:
     return f"🧬 {ui(lang, 'menu')}\n\n{COPY[lang]['welcome']}\n\n{ui(lang, 'notice')}"
 
 
-def help_text(lang: str) -> str:
-    return ui(lang, "guide") + "\n\n" + ui(lang, "notice")
+def help_text(lang: str, *, paid: bool = False) -> str:
+    result = ui(lang, "guide") + "\n\n" + ui(lang, "notice")
+    return result + "\n\n" + MESSAGES[lang]["retention"] if paid else result
 
 
 def help_keys(lang: str) -> InlineKeyboardMarkup:
@@ -311,9 +313,11 @@ async def _question(message, visit, url=None):
     )
 
 
-def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: str = "") -> Router:
+def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: str = "",
+                 stars: StarsPDF | None = None) -> Router:
     url = portal_link(portal_url)
     router = Router(name="numerology")
+    payments = stars or StarsPDF()
 
     @router.errors()
     async def report_error(error: ErrorEvent):
@@ -322,6 +326,8 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
 
     def permits(user_id: int | None) -> bool:
         return user_id is not None and (allowed is None or user_id in allowed)
+
+    payments.attach(router, permits=permits)
 
     async def access(message: Message) -> bool:
         if not message.from_user or not permits(message.from_user.id):
@@ -337,8 +343,18 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         return True
 
     async def send_pdf(message: Message, user_id: int, visit: Visit):
-        data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores, sample=visit.sample, portal_url=url)
-        if visits.get(user_id) is visit:
+        paid, amount = await payments.mode()
+        if paid is None:
+            await message.answer(MESSAGES[visit.lang]["unavailable"],
+                                 reply_markup=payments.support_keyboard(visit.lang))
+            return
+        data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores,
+                                       sample=visit.sample, portal_url=url)
+        if visits.get(user_id) is not visit:
+            return
+        if paid:
+            await payments.offer(message, visit, amount, data)
+        else:
             await message.answer_document(
                 BufferedInputFile(data, filename="GENESIS-portrait.pdf"),
                 caption=cta.INVITE[visit.lang] + "\n\n" + cta.SEPARATE[visit.lang] if url else None,
@@ -423,7 +439,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                 return
             visit = visits.put(query.from_user.id, lang)
         if action == "help":
-            await query.message.edit_text(help_text(visit.lang), reply_markup=help_keys(visit.lang))
+            await query.message.edit_text(help_text(visit.lang, paid=payments.settings.enabled), reply_markup=help_keys(visit.lang))
         elif action == "back":
             if visit.pair_mode:
                 visits.put(query.from_user.id, visit.lang)
@@ -525,7 +541,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         elif action == "pair":
             await begin_pair(user_id, lang, message.answer)
         elif action == "help":
-            await message.answer(help_text(lang), reply_markup=help_keys(lang))
+            await message.answer(help_text(lang, paid=payments.settings.enabled), reply_markup=help_keys(lang))
         elif action == "example":
             sample = visits.put(user_id, lang, calculate(EXAMPLE), sample=True)
             await message.answer(_present(sample), reply_markup=actions(sample, url=url))
