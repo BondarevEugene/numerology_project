@@ -1,8 +1,20 @@
 (() => {
   "use strict";
-  const root = document.querySelector(".vector-board");
+  const menu = document.querySelector(".cab-navigation");
+  if (menu) {
+    const wide = matchMedia("(min-width: 860px)");
+    const syncMenu = () => {
+      menu.open = wide.matches;
+      menu.classList.toggle("is-docked", wide.matches);
+    };
+    syncMenu();
+    wide.addEventListener("change", syncMenu);
+  }
+  const dialog = document.querySelector(".vector-board");
+  const inline = document.querySelector(".board-inline");
+  const root = dialog?.querySelector(".board-surface");
   const launch = document.querySelector(".board-launch");
-  if (!root || !launch || typeof root.showModal !== "function") return;
+  if (!root || !launch || !inline || typeof dialog.showModal !== "function") return;
   const view = root.querySelector(".board-view");
   const stage = root.querySelector(".board-stage");
   const cards = Array.from(root.querySelectorAll("[data-node]"));
@@ -57,7 +69,11 @@
   const stepZoom = dir => zoom(scale * dir, view.clientWidth / 2, view.clientHeight / 2);
   const clearInspector = () => {
     inspector.hidden = true;
-    if (selected) selected.classList.remove("is-selected");
+    root.classList.remove("has-selection");
+    if (selected) {
+      selected.classList.remove("is-selected");
+      selected.setAttribute("aria-pressed", "false");
+    }
     selected = null;
   };
   const local = e => {
@@ -68,34 +84,72 @@
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 
   for (const card of cards) {
+    card.setAttribute("aria-pressed", "false");
     card.addEventListener("click", () => {
       if (interacted || !panels.has(card.dataset.node)) return;
       clearInspector();
       selected = card;
       selected.classList.add("is-selected");
       detail.replaceChildren(panels.get(card.dataset.node).content.cloneNode(true));
+      setFormMode();
+      selected.setAttribute("aria-pressed", "true");
       inspector.hidden = false;
+      root.classList.add("has-selection");
+      inspector.querySelector(".board-inspector-close").focus({preventScroll:true});
     });
   }
-  root.querySelector(".board-inspector-close").addEventListener("click", clearInspector);
-  launch.hidden = false;
+  const setFormMode = () => {
+    const field = detail.querySelector('input[name="board"]');
+    if (field) field.value = dialog.open ? "1" : "inline";
+  };
+  const closeInspector = () => {
+    const previous = selected;
+    clearInspector();
+    (previous || view).focus({preventScroll:true});
+  };
+  root.querySelector(".board-inspector-close").addEventListener("click", closeInspector);
+  root.addEventListener("keydown", e => {
+    if (e.key === "Escape" && selected) { e.preventDefault(); closeInspector(); }
+  });
+  inline.hidden = false;
+  inline.append(root);
+  inline.closest(".vector-panel")?.querySelector(".vector-text")?.removeAttribute("open");
+  const refresh = () => view.clientWidth < 600 ? current() : fit();
   const open = () => {
-    if (root.open) return;
-    root.showModal();
-    requestAnimationFrame(() => {
-      view.clientWidth < 640 ? current() : fit();
-      view.focus();
-    });
+    if (dialog.open) return;
+    dialog.append(root);
+    dialog.showModal();
+    setFormMode();
+    requestAnimationFrame(() => { refresh(); view.focus({preventScroll:true}); });
   };
   launch.addEventListener("click", open);
-  root.addEventListener("close", () => { points.clear(); clearInspector(); launch.focus(); });
+  dialog.addEventListener("close", () => {
+    points.clear();
+    inline.append(root);
+    setFormMode();
+    requestAnimationFrame(() => { refresh(); root.querySelector('[data-control="expand"]').focus(); });
+  });
+  requestAnimationFrame(refresh);
+  if ("ResizeObserver" in window) {
+    let previousWidth = 0, previousHeight = 0;
+    new ResizeObserver(() => {
+      const w = view.clientWidth, h = view.clientHeight;
+      if (previousWidth && previousHeight && w && h) {
+        x += (w - previousWidth) / 2;
+        y += (h - previousHeight) / 2;
+        paint();
+      }
+      previousWidth = w; previousHeight = h;
+    }).observe(view);
+  }
   for (const button of root.querySelectorAll("[data-control]")) {
     button.addEventListener("click", () => {
-      const actions = {out:() => stepZoom(0.8), in:() => stepZoom(1.25), fit, current, close:() => root.close()};
+      const actions = {out:() => stepZoom(0.8), in:() => stepZoom(1.25), fit, current, expand:open, close:() => dialog.close()};
       actions[button.dataset.control]();
     });
   }
   view.addEventListener("wheel", e => {
+    if (!dialog.open && !e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     const at = local(e);
     zoom(scale * Math.exp(-e.deltaY * 0.002), at.x, at.y);

@@ -2,13 +2,11 @@
 
 from dataclasses import dataclass
 from html import escape
-from pathlib import Path
 from urllib.parse import urlencode
 
 from .i18n import tr
 
 CARD_W, CARD_H, DX, DY = 244, 102, 330, 112
-SCRIPT = Path(__file__).with_name("vector_board.js").read_text(encoding="utf-8")
 
 
 @dataclass(frozen=True)
@@ -88,26 +86,30 @@ def render(plan, vector, methods, action):
         f'width="{CARD_W}" height="{CARD_H}" rx="15"/>' for n in nodes
     )
     return (
-        f'<p><button hidden class="board-launch" type="button" aria-haspopup="dialog">'
+        f'<div class="board-inline" hidden></div><p class="board-fallback-launch"><button hidden class="board-launch" type="button" aria-haspopup="dialog">'
         f'{tr("Открыть рабочую доску")}</button></p>'
         '<dialog class="vector-board" id="vector-board" aria-labelledby="board-title">'
-        '<header class="board-toolbar"><div><p class="eyebrow">GEN–OS / GRAPH</p>'
+        '<div class="board-surface"><header class="board-toolbar"><div><p class="eyebrow">GEN–OS / GRAPH</p>'
         f'<h2 id="board-title">{tr("Рабочая доска")}</h2></div><div class="board-controls">'
         f'<button type="button" data-control="out" aria-label="{tr("Уменьшить")}">−</button>'
         f'<output class="board-scale" aria-label="{tr("Масштаб")}">100%</output>'
         f'<button type="button" data-control="in" aria-label="{tr("Увеличить")}">+</button>'
         f'<button type="button" data-control="fit">{tr("Весь граф")}</button>'
         f'<button type="button" data-control="current">{tr("К текущему шагу")}</button>'
+        f'<button type="button" data-control="expand" aria-label="{tr("Во весь экран")}">⤢</button>'
         f'<button type="button" data-control="close" aria-label="{tr("Закрыть доску")}">×</button></div></header>'
-        f'<p class="board-help">{tr("Перетяни фон, чтобы двигаться. Масштаб: щипок, колесо или + / −. Узел открывает подробности.")}</p>'
+        f'<p class="board-help">{tr("Перетяни фон, чтобы двигаться. Масштаб: щипок или + / −. Узел открывает подробности.")}</p>'
+        '<div class="board-body"><div class="board-canvas">'
         f'<div class="board-view" tabindex="0" aria-label="{tr("Поле графа")}">'
         '<div class="board-stage"><svg class="board-lines" aria-hidden="true" focusable="false">'
         + "".join(wires) + '</svg>' + "".join(buttons) + '</div></div>'
         + f'<button class="board-mini" type="button" data-control="fit" aria-label="{tr("Миникарта: показать весь граф")}">'
         + f'<svg viewBox="{mini_left} {mini_top} {mini_width} {mini_height}" aria-hidden="true">'
-        + marks + '<rect class="mini-window" vector-effect="non-scaling-stroke"/></svg></button>'
+        + marks + '<rect class="mini-window" vector-effect="non-scaling-stroke"/></svg></button></div>'
         f'<aside class="board-inspector" hidden aria-label="{tr("Подробности узла")}">'
         f'<button type="button" class="board-inspector-close" aria-label="{tr("Скрыть подробности")}">×</button>'
-        '<div class="board-detail"></div></aside>' + "".join(panels) + '</dialog>'
-        '<script>' + SCRIPT + '</script>'
+        f'<div class="board-detail"></div></aside><div class="board-empty" aria-hidden="true">'
+        f'<p class="eyebrow">{tr("Подробности узла")}</p><h3>{tr("Выбери узел на карте")}</h3>'
+        f'<p>{tr("Здесь появятся пояснения и доступные действия.")}</p></div></div>'
+        + "".join(panels) + '</div></dialog>'
     )

@@ -149,6 +149,13 @@ class GrowthTest(unittest.TestCase):
         status, headers, _ = self.request("/growth",query,values={"focus":PYTHON,"board":"1"},cookie=first)
         self.assertEqual(status,"303 See Other")
         self.assertTrue(headers["Location"].endswith("#vector-board"))
+        inline_status, inline_headers, _ = self.request(
+            "/growth", query, values={"focus": PYTHON, "board": "inline"}, cookie=first,
+        )
+        self.assertEqual(inline_status, "303 See Other")
+        self.assertTrue(inline_headers["Location"].endswith("#skill-vector"))
+        self.assertIn('class="board-inline"',page)
+        self.assertIn('class="board-body"',page)
         self.assertIn('board-card hard is-current is-focused',self.request("/growth",query,cookie=first)[2])
         self.assertEqual(self.request("/growth",query,values={"focus":PYTHON,"board":"2"},cookie=first)[0],
                          "400 Bad Request")

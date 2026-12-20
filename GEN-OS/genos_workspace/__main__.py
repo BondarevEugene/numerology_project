@@ -9,6 +9,7 @@ from wsgiref.simple_server import make_server
 from . import accounts, growth, market_view
 from .market import MarketSnapshot
 from .catalog import ARCHIVE, SOURCE
+from . import cabinet
 from .i18n import current_locale, localize_request, relative_switch_links, source_text, tr, translate
 from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
@@ -21,20 +22,20 @@ from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8")
 def page_shell(content, *, history_enabled=False):
-    history_link = (
-        f'<nav class="portal-links" aria-label="{tr('Разделы кабинета')}"><a href="/practice">{tr('Практика')}</a>'
-        f'<a href="/history">{tr('История')}</a><a href="/growth">{tr("Мой план развития")}</a>'
-        f'<a href="/route">{tr("Личный маршрут")}</a>'
-        f'<a href="{TRANSFER_URL}">{tr("Навыки в разных профессиях")}</a></nav>' if history_enabled else ""
-    )
+    if history_enabled or accounts.signed_in():
+        chrome = cabinet.render(content, signed_in=accounts.signed_in(), current_account=accounts.navigation())
+    else:
+        chrome = (
+            '<main class="cab-entry"><header class="brand"><a class="brand-title" href="/">GEN–OS</a>'
+            f'<small>{tr("Кабинет развития")}</small>{accounts.navigation()}</header>'
+            f'<nav class="language-nav" aria-label="{tr("Язык интерфейса")}">{relative_switch_links()}</nav>'
+            f'{content}</main>'
+        )
     return (
         f'<!doctype html><html lang="{current_locale()}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f'<title>GEN-OS · {tr('Кабинет развития')}</title><style>{STYLE}</style></head><body>'
-        '<main><header class="brand"><a class="brand-title" href="/">GEN–OS</a>'
-        f'<small>{tr('ЛИЧНЫЙ КАБИНЕТ')}<br>{tr('ЛОКАЛЬНЫЙ ПРОТОТИП')}</small>{history_link}{accounts.navigation()}</header>'
-        f'<nav class="language-nav" aria-label="{tr("Язык")}">{relative_switch_links()}</nav>'
-        f'{content}</main></body></html>'
+        f'<title>GEN-OS · {tr("Кабинет развития")}</title><style>{STYLE}{cabinet.STYLE}</style></head>'
+        f'<body>{chrome}</body></html>'
     )
 
 
@@ -593,14 +594,16 @@ def serve_growth(catalog, reference, snapshot, store, token, environ, method):
             if not 8 <= len(result) <= 600:
                 return "422 Unprocessable Entity", error_page(translate("Опиши результат: от 8 до 600 символов.")), []
             profile = store.save_attempt(token, growth.evidence_key(plan.focus), [result])
-        elif set(form) in ({"focus"}, {"focus", "board"}) and form.get("board", ["1"]) == ["1"]:
+        elif set(form) in ({"focus"}, {"focus", "board"}) and form.get("board", ["1"]) in (["1"], ["inline"]):
             focus = form["focus"][0]
             if focus not in {skill.key for skill in plan.missing}:
                 return "409 Conflict", error_page(translate("Этот навык сейчас нельзя выбрать.")), []
             profile = store.save_route_choices(token, {growth.focus_key(role): focus, growth.LAST: action})
         else:
             raise ValueError("Invalid growth action")
-        anchor = "#vector-board" if form.get("board") == ["1"] else "#growth-focus"
+        anchor = {"1": "#vector-board", "inline": "#skill-vector"}.get(
+            form.get("board", [""])[0], "#growth-focus",
+        )
         headers = [("Location", action + anchor)]
         if profile != token:
             headers.append(("Set-Cookie", profile_cookie(profile)))
@@ -637,6 +640,11 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                 extra_headers = [("Location", "/account?" + urlencode({"lang": current_locale()}))]
             else:
                 status, page = "401 Unauthorized", error_page(translate("Войти в GEN-OS"))
+        elif path in cabinet.ASSETS and method in {"GET", "HEAD"}:
+            asset = cabinet.ASSETS[path]
+            start_response("200 OK", [("Content-Type", "text/javascript; charset=utf-8"),
+                         ("Content-Length", str(len(asset))), ("Cache-Control", "no-store")])
+            return [asset if method == "GET" else b""]
         elif path == growth.PATH and store:
             status, page, extra_headers = serve_growth(catalog, reference, market, store, token, environ, method)
         elif path == "/market" and market:

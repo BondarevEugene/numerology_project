@@ -179,7 +179,7 @@ class Accounts:
                         ("X-Frame-Options", "DENY"),
                         ("X-Content-Type-Options", "nosniff"),
                         ("Content-Security-Policy",
-                         "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; "
+                         "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; "
                          "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),
                     ])
                 return app(environ, headers)
