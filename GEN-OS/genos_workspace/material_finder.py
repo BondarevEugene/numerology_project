@@ -1,7 +1,7 @@
 """Local, explainable discovery over reviewed learning metadata, without scraping."""
 
+from collections import defaultdict
 import json
-from collections import Counter
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
@@ -20,6 +20,53 @@ FILLER = set("what which work learn material course guide able can from this tha
              "вміти потрібно знайти який які який".split())
 CONTROL = compile(r"[\x00-\x1f\x7f]")
 MAX_EXPORT = 4 * 1024 * 1024
+PATTERN_WORD = compile(r"[^\W_]+(?:[+#]+)?\*?")
+PATTERN = compile(r"[^\s*]+\*?(?: [^\s*]+\*?){0,7}")
+
+
+@dataclass(frozen=True)
+class Rule:
+    actions: tuple[tuple[str, ...], ...]
+    targets: tuple[tuple[str, ...], ...]
+    exclude: tuple[tuple[str, ...], ...]
+    context: tuple[tuple[str, ...], ...]
+
+
+def _rule(data):
+    if not isinstance(data, dict) or set(data) != set(Rule.__annotations__):
+        raise ValueError("Expected actions, targets, exclude and context")
+    parsed = {}
+    for key, raw in data.items():
+        if (not isinstance(raw, list) or len(raw) > 48 or
+                not raw and key in {"actions", "targets"}):
+            raise ValueError("Invalid search rule group")
+        items = []
+        for pattern in raw:
+            if not isinstance(pattern, str) or len(pattern) > 140:
+                raise ValueError("Invalid search pattern")
+            pattern = normalize("NFKC", pattern).casefold()
+            parts = pattern.split(" ")
+            if (not PATTERN.fullmatch(pattern)
+                    or any(not PATTERN_WORD.fullmatch(p) or (p.endswith("*") and len(p) < 4) for p in parts)):
+                raise ValueError("Invalid phrase or prefix")
+            items.append(tuple(parts))
+        if len(set(items)) != len(items):
+            raise ValueError("Duplicate search pattern")
+        parsed[key] = tuple(items)
+    return Rule(**parsed)
+
+
+def _span(source, patterns):
+    best = ()
+    for parts in patterns:
+        for start in range(len(source) - len(parts) + 1):
+            segment = source[start:start+len(parts)]
+            if all(actual.startswith(key[:-1]) if key.endswith("*") else actual == key
+                   for actual, key in zip(segment, parts)):
+                if (len(segment), sum(map(len, segment))) > (len(best), sum(map(len, best))):
+                    best = segment
+                break
+    return best
 
 
 @dataclass(frozen=True)
@@ -30,6 +77,7 @@ class Entry:
     use: str
     depth: str
     tags: tuple[str, ...] = ()
+    rule: Rule | None = None
 
 
 @dataclass(frozen=True)
@@ -37,6 +85,7 @@ class Finding:
     entry: Entry
     shared: tuple[str, ...]
     editorial: bool = False
+    exact_title: bool = False
 
 
 def _terms(text):
@@ -44,17 +93,8 @@ def _terms(text):
                                if len(word) >= 3 and word not in STOP and word not in FILLER))
 
 
-def _fold(word):
-    # Tolerate small inflections without indexing every separate word form.
-    return word[:5] if len(word) >= 6 else word
-
-
 def _messages(text):
     return text, *MESSAGES.get(text, {}).values()
-
-
-def _features(fields):
-    return frozenset(_fold(w) for field in fields for variant in _messages(field) for w in _terms(variant))
 
 
 def _identity(resource):
@@ -67,44 +107,66 @@ class Index:
         if len(entries) != len(self.entries):
             raise ValueError("Duplicate learning resource ID")
         self.reviewed = reviewed or {}
-        self.features = {}
-        self.frequency = Counter()
+        self.titles = defaultdict(set)
+        self.object_words = defaultdict(set)
+        self.object_prefixes = defaultdict(set)
+        self.prefix_lengths = set()
         seen = set()
         for entry in entries:
             links = _identity(entry.resource)
             if links & seen:
                 raise ValueError("Duplicate publisher link")
             seen.update(links)
-            anchor = _features((entry.resource.title, entry.skill, *entry.tags))
-            support = _features((entry.use,))
-            self.features[entry.key] = anchor, support
-            self.frequency.update(anchor | support)
+            for title in _messages(entry.resource.title):
+                self.titles[words(title)].add(entry.key)
+            if entry.rule:
+                for phrase in entry.rule.targets:
+                    head = phrase[0]
+                    if head.endswith("*"):
+                        self.object_prefixes[head[:-1]].add(entry.key)
+                        self.prefix_lengths.add(len(head) - 1)
+                    else:
+                        self.object_words[head].add(entry.key)
+
+    def _candidates(self, query, exact):
+        keys = set(exact)
+        for term in set(query):
+            keys.update(self.object_words.get(term, ()))
+            for size in self.prefix_lengths:
+                if size <= len(term):
+                    keys.update(self.object_prefixes.get(term[:size], ()))
+        return keys
 
     def search(self, skill, context="", *, reference=""):
-        if NEGATION.search(" ".join(words(skill))):
+        query = words(skill)
+        if NEGATION.search(" ".join(query)) or not query:
             return ()
-        query = {_fold(w): w for w in _terms(skill) }
-        focus = set(query)
-        scope = {_fold(w) for w in _terms(context)} - focus
+        scope = words(context)
         permitted = tuple(dict.fromkeys(self.reviewed.get(reference, ())))
         results = [Finding(self.entries[key], (), True) for key in permitted]
-        if len(results) >= MAX_MATCHES or len(focus) < 2:
+        if len(results) >= MAX_MATCHES or len(_terms(skill)) < 2:
             return tuple(results[:MAX_MATCHES])
         ranked = []
-        for key, (anchor, support) in self.features.items():
-            if key in permitted:
+        exact_titles = self.titles.get(query, ())
+        for key in self._candidates(query, exact_titles) - set(permitted):
+            entry = self.entries[key]
+            rule = entry.rule
+            if rule and _span(query, rule.exclude):
                 continue
-            hit = focus & (anchor | support)
-            # Context breaks ties; it never creates a match by itself.
-            if len(hit) < 2 or not (focus & anchor) or len(hit) * 5 < len(focus) * 2:
+            exact = key in exact_titles
+            action = _span(query, rule.actions) if rule else ()
+            target = _span(query, rule.targets) if rule else ()
+            if not (exact or action and target):
                 continue
-            rank = sum((2 if token in anchor else 1) / self.frequency[token] for token in hit)
-            depth = self.entries[key].depth == "section"
-            language = current_locale() in self.entries[key].resource.links
-            ranked.append((rank, len(hit), len(scope & (anchor | support)), depth, language, key,
-                           tuple(query[token] for token in query if token in hit)))
-        ranked.sort(key=lambda row: (*(-value for value in row[:5]), row[5]))
-        results.extend(Finding(self.entries[key], shared) for _, _, _, _, _, key, shared in ranked)
+            if action == target and len(target) == 1 and not exact:
+                continue
+            context_hit = bool(rule and (_span(query, rule.context) or _span(scope, rule.context)))
+            evidence = tuple(dict.fromkeys((" ".join(action), " ".join(target)))) if action and target else ()
+            rank = (exact, len(target), len(action), context_hit,
+                    entry.depth == "section", current_locale() in entry.resource.links)
+            ranked.append((rank, key, Finding(entry, evidence, exact_title=exact and not evidence)))
+        ranked.sort(key=lambda row: (*(-value for value in row[0]), row[1]))
+        results.extend(finding for _, _, finding in ranked)
         return tuple(results[:MAX_MATCHES])
 
 
@@ -116,12 +178,15 @@ def load_export(path):
         raise ValueError("Material export is too large")
     data = json.loads(raw)
     if (not isinstance(data, dict) or set(data) != {"version", "entries"}
-            or type(data["version"]) is not int or data["version"] != 1
+            or type(data["version"]) is not int or data["version"] not in (1, 2)
             or not isinstance(data["entries"], list) or len(data["entries"]) > 5000):
         raise ValueError("Invalid material export")
     result = []
+    fields = {"key", "resource", "skill", "apply", "depth", "tags"}
+    if data["version"] == 2:
+        fields.add("match")
     for row in data["entries"]:
-        if (not isinstance(row, dict) or set(row) != {"key", "resource", "skill", "apply", "depth", "tags"}
+        if (not isinstance(row, dict) or set(row) != fields
                 or not isinstance(row["key"], str) or not learning.KEY.fullmatch(row["key"])
                 or row["depth"] not in ("section", "overview") or not isinstance(row["tags"], list)
                 or len(row["tags"]) > 12):
@@ -129,15 +194,21 @@ def load_export(path):
         key = row["key"]
         resource = learning._resources({key: row["resource"]})[key]
         result.append(Entry(key, resource, learning._text(row["skill"]), learning._text(row["apply"]),
-                            row["depth"], tuple(learning._text(tag) for tag in row["tags"])))
+                            row["depth"], tuple(learning._text(tag) for tag in row["tags"]),
+                            _rule(row["match"]) if "match" in row else None))
     return tuple(result)
 
 
 def default_index(extra=()):
+    data = json.loads(Path(__file__).with_name("material_match_rules.json").read_text(encoding="utf-8"))
+    if set(data) != {"version", "rules"} or data["version"] != 1 or not data["rules"].keys() <= learning.LIBRARY.keys():
+        raise ValueError("Invalid built-in learning match rules")
+    rules = {key: _rule(row) for key, row in data["rules"].items()}
     # Existing editorial library stays the single source for the checked resources.
     entries = [
         Entry(key, item.resource, item.skill, item.apply,
-              "section" if item.resource.kind in {"lesson", "chapter", "video"} else "overview")
+              "section" if item.resource.kind in {"lesson", "chapter", "video"} else "overview",
+              rule=rules.get(key))
         for key, (_, item) in learning.LIBRARY.items()
     ]
     reviewed = {key: tuple(m.key for m in link.materials) for key, link in learning.SKILL_LINKS.items()}
@@ -217,9 +288,12 @@ def render(index, catalog, reference, raw):
         resource = entry.resource
         language, href = resource.source
         kind = tr(learning.KINDS[resource.kind])
-        tag = ("Подобрано редактором" if item.editorial else "Кандидат по совпадению слов")
+        tag = ("Подобрано редактором" if item.editorial else
+               "Точное название из каталога" if item.exact_title else "Совпало по задаче и предмету")
         depth = "Конкретный раздел" if entry.depth == "section" else "Общий материал"
-        reason = (f'<p>{tr("Совпало в запросе")}: {escape(", ".join(item.shared))}.</p>' if item.shared else "")
+        reason = (f'<div class="find-evidence"><span>{tr("В запросе опознаны")}</span>'
+                  + "".join(f'<strong>{escape(phrase)}</strong>' for phrase in item.shared) + '</div>'
+                  if item.shared else "")
         cards.append(
             f'<article class="find-result" data-resource="{escape(entry.key)}">'
             f'<p class="eyebrow">{tr(tag)} · {tr(depth)}</p><h2>{tr(resource.title)}</h2>'
@@ -233,7 +307,9 @@ def render(index, catalog, reference, raw):
         suggested = " ".join(part for part in (query, context, translate("учебное руководство или практика")) if part)
         gap = (f'<div class="find-gap"><h2>{tr("Подходящего материала пока нет")}</h2>'
                f'<p>{tr("В проверенных источниках нет достаточно близкого совпадения. Это не значит, что материала нигде нет.")}</p>'
-               f'<label>{tr("Запрос для самостоятельного поиска")}<input readonly value="{escape(suggested)}"></label></div>')
+               f'<p>{tr("Одинаковые слова могут означать разные задачи. Уточни, с чем работаешь и что хочешь сделать.")}</p>'
+               f'<label>{tr("Запрос для самостоятельного поиска")}<textarea readonly rows="2">'
+               f'{escape(suggested)}</textarea></label></div>')
     return "200 OK", (
         '<section class="panel find-panel"><p class="eyebrow">GEN–OS / LEARNING FINDER</p>'
         f'<h1>{tr("Найти учебный материал")}</h1>{scope}'

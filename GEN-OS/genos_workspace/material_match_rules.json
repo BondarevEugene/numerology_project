@@ -1,0 +1,621 @@
+{
+  "version": 1,
+  "rules": {
+    "openstax-bank-reconciliation": {
+      "actions": [
+        "reconcil*",
+        "compare",
+        "звір*",
+        "свер*",
+        "расхожд*",
+        "розбіж*"
+      ],
+      "targets": [
+        "bank statement",
+        "bank balance",
+        "bank reconcil*",
+        "банковск* выписк*",
+        "банківськ* виписк*",
+        "банковск* остаток",
+        "банківськ* залишок",
+        "сверка банка"
+      ],
+      "exclude": [
+        "malware",
+        "virus*",
+        "вірус*",
+        "вирус*"
+      ],
+      "context": [
+        "accountant*",
+        "accounting",
+        "bookkeeping",
+        "бухгалтер*",
+        "облік",
+        "учёт"
+      ]
+    },
+    "openstax-adjusting-entries": {
+      "actions": [
+        "adjust*",
+        "record adjusting",
+        "провед*",
+        "провод*",
+        "коригувальн*",
+        "корректирующ*"
+      ],
+      "targets": [
+        "adjusting entr*",
+        "adjusting journal entr*",
+        "adjust journal entr*",
+        "коригувальн* провод*",
+        "корректирующ* провод*",
+        "коригувальн* запис*",
+        "корректировочн* провод*"
+      ],
+      "exclude": [
+        "pay invoice",
+        "оплат* счета",
+        "оплат* рахун*"
+      ],
+      "context": [
+        "accountant*",
+        "accounting",
+        "bookkeeping",
+        "бухгалтер*",
+        "облік",
+        "учёт"
+      ]
+    },
+    "openlearn-bookkeeping": {
+      "actions": [
+        "record*",
+        "post",
+        "double entry",
+        "запис*",
+        "відображ*",
+        "двойная запись",
+        "подвійний запис"
+      ],
+      "targets": [
+        "double entry",
+        "ledger account*",
+        "бухгалтерск* операц*",
+        "бухгалтерськ* операц*",
+        "главн* книг*",
+        "головн* книг*"
+      ],
+      "exclude": [
+        "tax owed",
+        "forecast*",
+        "прогноз*",
+        "adjusting entr*",
+        "adjusting journal entr*",
+        "коригувальн*",
+        "корректирующ*"
+      ],
+      "context": [
+        "accounting",
+        "accountant*",
+        "бухгалтер*",
+        "облік",
+        "учёт"
+      ]
+    },
+    "ms-excel-countif": {
+      "actions": [
+        "count*",
+        "tally",
+        "matching entries",
+        "порах*",
+        "підрах*",
+        "подсчит*",
+        "посчит*",
+        "совпаден*",
+        "збіг*",
+        "countif",
+        "счётесли",
+        "лічильник"
+      ],
+      "targets": [
+        "excel",
+        "spreadsheet*",
+        "таблиц*",
+        "таблиць*",
+        "countif",
+        "счётесли"
+      ],
+      "exclude": [
+        "pay invoice",
+        "payment*",
+        "estimate tax",
+        "оплат* счета",
+        "оплат* рахун*",
+        "bank statement",
+        "банковск* выписк*",
+        "банківськ* виписк*"
+      ],
+      "context": [
+        "stock",
+        "inventory",
+        "склад*",
+        "запас*"
+      ]
+    },
+    "adobe-preflight": {
+      "actions": [
+        "check*",
+        "preflight",
+        "prepress",
+        "verify",
+        "провер*",
+        "перевір*",
+        "префлайт",
+        "предпечат*",
+        "переддрукар*",
+        "підгот*",
+        "подгот*"
+      ],
+      "targets": [
+        "preflight",
+        "print ready pdf",
+        "pdf before print*",
+        "pdf for print*",
+        "предпечат*",
+        "переддрукар*",
+        "pdf перед печат*",
+        "pdf перед друк*",
+        "pdf до друк*",
+        "pdf для печат*"
+      ],
+      "exclude": [
+        "virus*",
+        "malware",
+        "security",
+        "encrypt*",
+        "вирус*",
+        "вірус*",
+        "банковск* выписк*",
+        "банківськ* виписк*"
+      ],
+      "context": [
+        "graphic designer*",
+        "print*",
+        "дизайн*",
+        "полиграф*",
+        "поліграф*"
+      ]
+    },
+    "blender-packed": {
+      "actions": [
+        "pack*",
+        "embed*",
+        "bundle",
+        "упаков*",
+        "упак*",
+        "запак*",
+        "вбудув*"
+      ],
+      "targets": [
+        "blender",
+        "blend file",
+        "файл blend",
+        "сцен* blender"
+      ],
+      "exclude": [
+        "render speed",
+        "ускор* рендер*"
+      ],
+      "context": [
+        "3d design*",
+        "дизайн*"
+      ]
+    },
+    "mozilla-report": {
+      "actions": [
+        "report*",
+        "reproduc*",
+        "describe",
+        "write",
+        "опис*",
+        "задокумент*",
+        "відтвор*",
+        "воспроизв*"
+      ],
+      "targets": [
+        "bug report",
+        "bug reproduc*",
+        "software defect",
+        "баг*",
+        "дефект* программ*",
+        "програмн* помил*"
+      ],
+      "exclude": [
+        "tax report",
+        "audit report",
+        "бухгалтерск* отч*"
+      ],
+      "context": []
+    },
+    "govuk-clear": {
+      "actions": [
+        "write",
+        "rewrite",
+        "clarif*",
+        "plain language",
+        "писа*",
+        "перепис*",
+        "зрозуміл*",
+        "упрост*",
+        "спрост*"
+      ],
+      "targets": [
+        "plain language",
+        "work message*",
+        "сделать текст понятн*",
+        "зробити текст зрозуміл*",
+        "рабоч* сообщен*",
+        "робоч* повідомлен*"
+      ],
+      "exclude": [],
+      "context": []
+    },
+    "openlearn-written": {
+      "actions": [
+        "write",
+        "draft",
+        "rewrite",
+        "напис*",
+        "скласт*",
+        "писа*"
+      ],
+      "targets": [
+        "work email*",
+        "business email*",
+        "рабоч* письм*",
+        "робоч* лист*",
+        "ділов* лист*",
+        "делов* письм*"
+      ],
+      "exclude": [],
+      "context": []
+    },
+    "prometheus-thinking": {
+      "actions": [
+        "recogniz*",
+        "identify",
+        "detect",
+        "notice",
+        "spot",
+        "розпізн*",
+        "вияв*",
+        "распозн*",
+        "замет*",
+        "критическ*",
+        "критичн*"
+      ],
+      "targets": [
+        "cognitive bias*",
+        "когнитивн* искаж*",
+        "когнітивн* хиб*",
+        "критическ* мышлен*",
+        "критичн* мислен*"
+      ],
+      "exclude": [],
+      "context": []
+    },
+    "openlearn-fact": {
+      "actions": [
+        "distinguish",
+        "separate",
+        "compare",
+        "identify",
+        "отлич*",
+        "отдел*",
+        "відрізн*",
+        "відокрем*"
+      ],
+      "targets": [
+        "fact from opinion",
+        "fact or opinion",
+        "факт от мнения",
+        "факты от мнений",
+        "факт від думки",
+        "факти від суджень"
+      ],
+      "exclude": [],
+      "context": []
+    },
+    "openstax-listening": {
+      "actions": [
+        "compare",
+        "choose",
+        "select",
+        "сравн*",
+        "порівн*",
+        "выб*",
+        "обра*"
+      ],
+      "targets": [
+        "communication channel*",
+        "канал* коммуникац*",
+        "канал* спілкуван*"
+      ],
+      "exclude": [],
+      "context": []
+    },
+    "openlearn-listening": {
+      "actions": [
+        "listen*",
+        "paraphras*",
+        "practic*",
+        "практик*",
+        "слуша*",
+        "слуха*",
+        "пересказ*",
+        "перека*"
+      ],
+      "targets": [
+        "active listening",
+        "активн* слушан*",
+        "активн* слухан*"
+      ],
+      "exclude": [],
+      "context": []
+    },
+    "ls-facilitation": {
+      "actions": [
+        "facilitat*",
+        "collect",
+        "gather",
+        "собра*",
+        "зібра*",
+        "фасилітац*",
+        "фасилитац*"
+      ],
+      "targets": [
+        "group ideas",
+        "team ideas",
+        "group discuss*",
+        "командн* обсужден*",
+        "групов* обговорен*",
+        "ідей групи",
+        "идеи группы",
+        "идеи в группе"
+      ],
+      "exclude": [],
+      "context": []
+    },
+    "nhs-walking": {
+      "actions": [
+        "habit*",
+        "start",
+        "build",
+        "привыч*",
+        "звич*",
+        "почат*",
+        "нача*"
+      ],
+      "targets": [
+        "walking",
+        "walk*",
+        "ходьб*",
+        "прогулян*"
+      ],
+      "exclude": [
+        "chest pain",
+        "injury",
+        "rehab*",
+        "травм*",
+        "реабілітац*",
+        "реабилитац*"
+      ],
+      "context": []
+    },
+    "openstax-action-potential": {
+      "actions": [
+        "identify",
+        "interpret",
+        "read",
+        "compare",
+        "phase*",
+        "визнач*",
+        "распозн*",
+        "прочит*",
+        "розрізн*",
+        "деполяризац*",
+        "реполяризац*",
+        "graph",
+        "trace",
+        "график*",
+        "графік*"
+      ],
+      "targets": [
+        "action potential",
+        "потенциал* действ*",
+        "потенціал* дії"
+      ],
+      "exclude": [
+        "cardiac",
+        "ecg",
+        "ekg",
+        "сердечн*",
+        "серцев*",
+        "экг",
+        "екг"
+      ],
+      "context": [
+        "neuroscience",
+        "neuron*",
+        "нейробиол*",
+        "нейробіол*"
+      ]
+    },
+    "mit-neuro-recitations": {
+      "actions": [
+        "compare",
+        "explain",
+        "read",
+        "interpret",
+        "сравн*",
+        "порівн*",
+        "объясн*",
+        "поясн*",
+        "розрізн*"
+      ],
+      "targets": [
+        "resting potential",
+        "membrane potential",
+        "потенциал* покоя",
+        "потенціал* спокою",
+        "мембранн* потенціал*"
+      ],
+      "exclude": [
+        "cardiac",
+        "ecg",
+        "ekg",
+        "сердечн*",
+        "серцев*",
+        "экг",
+        "екг"
+      ],
+      "context": [
+        "neuroscience",
+        "neuron*",
+        "нейробиол*",
+        "нейробіол*"
+      ]
+    },
+    "mit-neuro-problems": {
+      "actions": [
+        "solve",
+        "practic*",
+        "problem*",
+        "упражнен*",
+        "задач*",
+        "вправ*"
+      ],
+      "targets": [
+        "neurophysiol*",
+        "action potential",
+        "нейрофизиол*",
+        "нейрофізіол*",
+        "потенциал* действ*",
+        "потенціал* дії"
+      ],
+      "exclude": [
+        "cardiac",
+        "ecg",
+        "ekg",
+        "сердечн*",
+        "серцев*",
+        "экг",
+        "екг"
+      ],
+      "context": [
+        "neuroscience",
+        "neuron*",
+        "нейробиол*",
+        "нейробіол*"
+      ]
+    },
+    "fluke-auto-glossary": {
+      "actions": [
+        "trace",
+        "identify",
+        "read",
+        "terminolog*",
+        "прослед*",
+        "простеж*",
+        "прочит*",
+        "позначен*"
+      ],
+      "targets": [
+        "car wiring diagram",
+        "vehicle wiring diagram",
+        "auto wiring",
+        "vehicle electrical circuit",
+        "automotive electrical circuit",
+        "электросхем* автомобил*",
+        "електросхем* авто*",
+        "цеп* автомобильн* ламп*"
+      ],
+      "exclude": [
+        "voltage drop",
+        "тормоз*",
+        "гальм*",
+        "brake*",
+        "airbag*"
+      ],
+      "context": [
+        "automotive",
+        "автомехан*",
+        "автоелектр*",
+        "автоэлектр*"
+      ]
+    },
+    "fluke-auto-voltage-drop": {
+      "actions": [
+        "diagnos*",
+        "check*",
+        "measure*",
+        "troubleshoot*",
+        "диагност*",
+        "діагност*",
+        "измер*",
+        "вимір*",
+        "провер*",
+        "перевір*"
+      ],
+      "targets": [
+        "voltage drop",
+        "паден* напряж*",
+        "падін* напруг*"
+      ],
+      "exclude": [
+        "brake*",
+        "тормоз*",
+        "гальм*",
+        "airbag*"
+      ],
+      "context": [
+        "automotive",
+        "vehicle",
+        "car",
+        "автомоб*",
+        "автомехан*",
+        "автоелектр*",
+        "автоэлектр*"
+      ]
+    },
+    "openstax-series-circuits": {
+      "actions": [
+        "compare",
+        "distinguish",
+        "calculate",
+        "сравн*",
+        "порівн*",
+        "розрізн*",
+        "различ*",
+        "рассчит*",
+        "розрах*"
+      ],
+      "targets": [
+        "series circuit",
+        "parallel circuit",
+        "series and parallel",
+        "последовательн* цеп*",
+        "параллельн* цеп*",
+        "послідовн* кол*",
+        "паралельн* кол*"
+      ],
+      "exclude": [
+        "brake*",
+        "тормоз*",
+        "гальм*",
+        "airbag*"
+      ],
+      "context": []
+    }
+  }
+}
