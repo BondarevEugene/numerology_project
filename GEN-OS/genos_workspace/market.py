@@ -59,6 +59,11 @@ def public_url(value):
 
 def url_key(value):
     parts = urlsplit(value)
+    if parts.scheme == "https" and parts.netloc.casefold() == "ua.jooble.org":
+        job = jooble.JOB_PATH.fullmatch(parts.path)
+        if job:
+            # jdp and desc can both refer to the same provider posting.
+            return f"ua.jooble.org/jdp/{job['id']}?"
     # A query can contain a job ID. Strip only parameters known to be tracking.
     from urllib.parse import parse_qsl
     query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
@@ -315,6 +320,17 @@ class Taxonomy:
         return sorted(found)
 
 
+def jooble_rows(jobs):
+    for row in jobs:
+        try:
+            data = jooble.normalized(row)
+            yield listing(data) if data is not None else "unverified_location"
+        except jooble.UnsupportedLink:
+            yield "unsupported_jooble_link"
+        except ValueError:
+            yield "invalid_jooble_record"
+
+
 def batches(manifest_path):
     manifest = Path(manifest_path)
     config = read_feed(manifest)
@@ -356,9 +372,7 @@ def batches(manifest_path):
                     raise ValueError("Jooble pilot allows up to 3 pages per feed and 9 total per build")
                 jooble_pages += pages
                 jobs = jooble.approved_jobs(row.get("keywords"), row.get("location"), pages)
-            yield source, market, observed.isoformat(), (
-                listing(data) if (data := jooble.normalized(job)) is not None else None for job in jobs
-            ), fmt
+            yield source, market, observed.isoformat(), jooble_rows(jobs), fmt
             continue
         if fmt == "lever" and "board" in row:
             jobs = lever_fetch(row["board"], row.get("region", "global"), pages=row.get("pages", 8))
@@ -406,8 +420,8 @@ def build(path, taxonomy, feeds, walk=None):
             ))
             for source, market, observed, vacancies, fmt in feeds:
                 for item in vacancies:
-                    if item is None and fmt == "jooble-ua":
-                        counts["unverified_location"] += 1
+                    if fmt == "jooble-ua" and isinstance(item, str):
+                        counts[item] += 1
                         continue
                     pay = item.pay
                     # Lever's location is free-text (possibly several countries). An operator-supplied

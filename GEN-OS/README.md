@@ -486,3 +486,10 @@ Public LinkedIn Skills on the Rise reports are contextual references with
 an explicit region and edition. They do not populate skill requirements,
 market demand, or recommendations. The portal makes no background calls
 to these three sources.
+
+Импорт Jooble распознаёт прямые ссылки обеих форм: `/jdp/<id>` и
+`/desc/<id>` на `ua.jooble.org`. В карточке сохраняется исходный путь без
+реферальных параметров; обе формы одного ID считаются одним объявлением.
+Нераспознанные ссылки и дефектные записи не прерывают сборку и учитываются
+отдельными счётчиками `unsupported_jooble_link` и `invalid_jooble_record`.
+Ошибки самого API или входного файла по-прежнему прерывают сборку.

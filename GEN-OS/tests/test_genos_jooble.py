@@ -42,8 +42,15 @@ class JoobleTest(unittest.TestCase):
         row = jooble.normalized(example(-1))
         self.assertEqual(row["url"], "https://ua.jooble.org/jdp/-1")
         self.assertEqual(row["source_updated"], "2026-02-18")
+        for path in ("/desc/-1/?rgn=1#fragment", "/jdp/-1?elckey=ref"):
+            with self.subTest(path=path):
+                row = jooble.normalized(example(-1, link="https://ua.jooble.org" + path))
+                self.assertEqual(row["url"], "https://ua.jooble.org" + path.split("?")[0].rstrip("/"))
         for url in ("https://jooble.org/jdp/123", "http://ua.jooble.org/jdp/123",
-                    "https://me@ua.jooble.org/jdp/123", "https://ua.jooble.org/search?q=1"):
+                    "https://me@ua.jooble.org/jdp/123", "https://ua.jooble.org/search?q=1",
+                    "https://ua.jooble.org.evil.test/desc/123", "https://ua.jooble.org:443/desc/1",
+                    "https://ua.jooble.org/desc/%2F123", "https://ua.jooble.org/desc/123/redirect",
+                    "https://ua.jooble.org/desc/1\n2", "https://ua.jooble.org/desc/123?x=\\"):
             with self.assertRaises(ValueError):
                 jooble.normalized(example(1, link=url))
 
@@ -109,18 +116,22 @@ class JoobleTest(unittest.TestCase):
                 db.executemany("INSERT INTO onet_profession VALUES (?,?,?)", [(r,t,t) for r,t in roles])
             ads = [example(idx*20+i+1, name) for idx, (_, name) in enumerate(roles) for i in range(5)]
             ads += [example(80, salary="50,000 UAH"), example(81, salary="Договірна"),
-                    example(82, location="Warsaw"), ads[0]]
+                    example(82, location="Warsaw"), ads[0],
+                    example(83, link="https://ua.jooble.org/desc/1?ref=alternate"),
+                    example(84, link="https://ua.jooble.org/search?q=1"), example(85, title=""),
+                    example(86, salary="50 000 грн", link="https://ua.jooble.org/desc/86")]
             (root / "ads.json").write_text(json.dumps({"jobs": ads}), encoding="utf-8")
             manifest = root / "manifest.json"
             manifest.write_text(json.dumps([{"source":"jooble-ua-test","format":"jooble-ua",
                 "market":"UA","file":"ads.json","observed":today}]), encoding="utf-8")
-            self.assertEqual(build(market, Taxonomy(catalog), batches(manifest)), {"suggested":17,"duplicate":1,"unverified_location":1})
+            self.assertEqual(build(market, Taxonomy(catalog), batches(manifest)), {"suggested":18,"duplicate":2,"unverified_location":1,
+                "unsupported_jooble_link":1,"invalid_jooble_record":1})
             snapshot = MarketSnapshot(market)
             overview = snapshot.overview("UA", today, today)
             self.assertEqual(len(overview["roles"]), 3)
             for index, (code, _) in enumerate(roles):
                 detail = snapshot.detail("onet:"+code, "UA", today, today)
-                self.assertEqual(detail["pay_coverage"], {"disclosed":6 if index == 0 else 5, "comparable":5})
+                self.assertEqual(detail["pay_coverage"], {"disclosed":7 if index == 0 else 5, "comparable":5})
                 pay = detail["salary"][0]
                 self.assertEqual((pay["n"], pay["median_min"], pay["median_max"]), (5,40000,50000))
                 self.assertEqual(detail["examples"][0]["employment"], "Повна зайнятість")
@@ -131,7 +142,9 @@ class JoobleTest(unittest.TestCase):
             environ.update(PATH_INFO="/market", QUERY_STRING="role=onet%3A15-1252.00&lang=uk")
             body = b"".join(application(environ, lambda *_: None)).decode()
             self.assertIn("Суму вказали:", body)
-            self.assertIn("6 / 7", body)
+            self.assertIn("7 / 8", body)
+            self.assertIn("https://ua.jooble.org/desc/86", body)
+            self.assertNotIn("https://ua.jooble.org/search", body)
             self.assertIn("Повна зайнятість", body)
             self.assertIn("40,000", body)
             self.assertNotIn("DO_NOT_STORE_TEXT", body)

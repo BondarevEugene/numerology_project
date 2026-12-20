@@ -12,6 +12,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 BASE = "https://ua.jooble.org/api/"
 KEY_ENV = "GENOS_JOOBLE_UA_KEY"
+JOB_PATH = re.compile(r"/(?:jdp|desc)/(?P<id>-?[0-9]{1,40})/?")
 MAX_BYTES = 4 * 1024 * 1024
 MAX_JOBS = 10_000
 
@@ -94,6 +95,25 @@ def exported(path):
     return _jobs(json.loads(content))
 
 
+class UnsupportedLink(ValueError):
+    """A Jooble result did not provide a recognized direct vacancy URL."""
+
+
+def vacancy_path(link):
+    # urlsplit tolerates several controls, so refuse them before parsing.
+    if not isinstance(link, str) or len(link) > 4096 or any(
+        ch.isspace() or ord(ch) < 32 or ord(ch) == 127 or ch == chr(92) for ch in link
+    ):
+        raise UnsupportedLink("Invalid Jooble vacancy link")
+    try:
+        parts = urlsplit(link)
+    except ValueError:
+        raise UnsupportedLink("Invalid Jooble vacancy link") from None
+    if parts.scheme != "https" or parts.netloc.casefold() != "ua.jooble.org" or not JOB_PATH.fullmatch(parts.path):
+        raise UnsupportedLink("Expected a direct Ukrainian Jooble vacancy link")
+    return parts.path.rstrip("/")
+
+
 def normalized(row):
     if not isinstance(row, dict):
         raise ValueError("Invalid Jooble job")
@@ -103,15 +123,8 @@ def normalized(row):
     key = row.get("id")
     if isinstance(key, bool) or not isinstance(key, (str, int)) or not re.fullmatch(r"-?[0-9]{1,32}", str(key)):
         raise ValueError("Invalid Jooble vacancy ID")
-    link = row.get("link")
-    if not isinstance(link, str):
-        raise ValueError("Invalid Jooble vacancy link")
-    parts = urlsplit(link)
-    if (parts.scheme != "https" or parts.netloc.casefold() != "ua.jooble.org"
-            or not re.fullmatch(r"/jdp/-?[0-9]{1,40}/?", parts.path)):
-        raise ValueError("Expected a direct Ukrainian Jooble vacancy link")
-    # Destination is the vacancy, without transient referral parameters.
-    link = f"https://ua.jooble.org{parts.path.rstrip('/')}"
+    # Keep the actual direct route returned by Jooble; discard referral parameters.
+    link = "https://ua.jooble.org" + vacancy_path(row.get("link"))
     disclosed, pay = salary(row.get("salary"))
     updated = row.get("updated")
     if isinstance(updated, str):
