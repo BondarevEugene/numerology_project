@@ -574,9 +574,14 @@ def serve_growth(catalog, reference, snapshot, store, token, environ, method):
         market, sample = growth.describe_sample(snapshot, role, query)
         plan = growth.build_plan(profession, history, store.route_choice(token, growth.focus_key(role)), market, sample)
         action = growth.link(role, sample)
+        vector_mode = growth.vectors.selected_mode(
+            parse_qs(query[:2048], max_num_fields=6).get("vector", ["balance"])[0], plan.advertisements
+        )
         if method == "GET":
             records = store.attempts(token) if plan.assessed else ()
-            return "200 OK", page_shell(growth.render(plan, escape(action), records), history_enabled=True), []
+            return "200 OK", page_shell(growth.render(plan, action, records, vector_mode=vector_mode),
+                                        history_enabled=True), []
+        action += "&" + urlencode({"vector": vector_mode})
         length = int(environ.get("CONTENT_LENGTH") or 0)
         if not 0 < length <= 10_000:
             raise ValueError("Invalid growth form")
@@ -588,14 +593,15 @@ def serve_growth(catalog, reference, snapshot, store, token, environ, method):
             if not 8 <= len(result) <= 600:
                 return "422 Unprocessable Entity", error_page(translate("Опиши результат: от 8 до 600 символов.")), []
             profile = store.save_attempt(token, growth.evidence_key(plan.focus), [result])
-        elif set(form) == {"focus"}:
+        elif set(form) in ({"focus"}, {"focus", "board"}) and form.get("board", ["1"]) == ["1"]:
             focus = form["focus"][0]
             if focus not in {skill.key for skill in plan.missing}:
                 return "409 Conflict", error_page(translate("Этот навык сейчас нельзя выбрать.")), []
             profile = store.save_route_choices(token, {growth.focus_key(role): focus, growth.LAST: action})
         else:
             raise ValueError("Invalid growth action")
-        headers = [("Location", action + "#growth-focus")]
+        anchor = "#vector-board" if form.get("board") == ["1"] else "#growth-focus"
+        headers = [("Location", action + anchor)]
         if profile != token:
             headers.append(("Set-Cookie", profile_cookie(profile)))
         return "303 See Other", "", headers

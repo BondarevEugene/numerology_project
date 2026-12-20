@@ -36,6 +36,7 @@
     "onet:tool:structure query language sql": "filter-with-sql",
     "esco:skill:598de5b0-5b58-4ea7-8058-a4bc4d18c742": "filter-with-sql",
     "onet:tool:microsoft excel": "filter-a-sheet",
-    "onet:skill:2.A.1.b": "listen-and-confirm"
+    "onet:skill:2.A.1.b": "listen-and-confirm",
+    "esco:skill:a17286c5-238d-4f0b-bc24-29e9121345de": "listen-and-confirm"
   }
 }
