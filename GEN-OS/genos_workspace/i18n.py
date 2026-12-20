@@ -13,6 +13,7 @@ PATHS = {"/account": (), "/": ("role", "from_growth", "market", "since", "until"
          "/tasks": ("role", "offset"), "/esco": ("q",), "/digital": ("competence",)}
 PATHS["/growth"] = ("role", "market", "since", "until", "vector")
 PATHS["/opportunities"] = ("role", "skill", "scenario")
+PATHS["/work-practice"] = ("case", "attempt")
 PATHS["/market"] = ("market", "since", "until", "role")
 MESSAGES = json.loads(Path(__file__).with_name("messages.json").read_text(encoding="utf-8"))
 EDITORIAL = json.loads(Path(__file__).with_name("editorial.json").read_text(encoding="utf-8"))

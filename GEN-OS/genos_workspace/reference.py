@@ -6,7 +6,9 @@ from itertools import chain
 import re
 import sqlite3
 import tempfile
+from collections import defaultdict
 from contextlib import closing
+from functools import cached_property
 from hashlib import file_digest
 from pathlib import Path, PurePosixPath
 from xml.etree.ElementTree import iterparse
@@ -270,6 +272,45 @@ class Reference:
             return [dict(zip(columns, json.loads(payload), strict=True)) for payload, in db.execute(
                 sql + " ORDER BY ordinal LIMIT ? OFFSET ?", (*args, limit, offset)
             )]
+
+    @staticmethod
+    def _records(db, dataset, role=None):
+        columns_row = db.execute("SELECT columns_json FROM onet_columns WHERE dataset=?", (dataset,)).fetchone()
+        if not columns_row:
+            return
+        columns = json.loads(columns_row[0])
+        sql, args = "SELECT payload FROM onet_record WHERE dataset=?", (dataset,)
+        if role is not None:
+            sql += " AND role=?"
+            args += (role,)
+        for payload, in db.execute(sql, args):
+            yield dict(zip(columns, json.loads(payload), strict=True))
+
+    @cached_property
+    def activity_index(self):
+        """DWA → generalized activity, and source labels; no inference from wording."""
+        with closing(_open(self.path)) as db:
+            by_dwa = {r["DWA Element ID"]: r["GWA Element ID"]
+                      for r in self._records(db, "GWAs to IWAs to DWAs")}
+            used = set(by_dwa.values())
+            names = {r["Element ID"]: r["Element Name"] for r in self._records(db, "Content Model Reference")
+                     if r["Element ID"] in used}
+        return by_dwa, names
+
+    def task_activity_codes(self, role=None):
+        by_dwa, _ = self.activity_index
+        result = defaultdict(set)
+        with closing(_open(self.path)) as db:
+            for row in self._records(db, "Tasks to DWAs", role):
+                if code := by_dwa.get(row["DWA Element ID"]):
+                    result[row[ROLE], row["Task ID"]].add(code)
+        return {k: tuple(sorted(v)) for k, v in result.items()}
+
+    def activity_coverage(self):
+        linked = self.task_activity_codes()
+        with closing(_open(self.path)) as db:
+            tasks = {(r[ROLE], r["Task ID"]) for r in self._records(db, "Task Statements")}
+        return len(tasks), len(tasks & linked.keys()), len(self.activity_index[1])
 
     def esco_search(self, query, locale="uk"):
         search = query.strip().casefold()

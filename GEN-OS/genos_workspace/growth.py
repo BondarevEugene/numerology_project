@@ -11,6 +11,7 @@ from .catalog import Profession
 from .i18n import tr
 from .learning import _url
 from .market_view import fields as market_fields
+from . import work_practice
 
 PATH = "/growth"
 LAST = "growth-last-target-v1"
@@ -221,10 +222,12 @@ def render(plan, action, records=(), *, vector_mode="balance"):
         f'<p class="muted">{tr("Первый приоритетный навык, для которого уже есть готовая практика.")}</p>'
         if not selected and ready and candidate != plan.missing[0] else ""
     )
+    related_study = work_practice.skill_resources(role, candidate.key)
     focus = (
         f'<section class="panel growth-focus" id="growth-focus"><p class="eyebrow">'
         f'{tr("ТВОЙ ФОКУС" if selected else "С ЧЕГО НАЧАТЬ")}</p><h2>{escape(candidate.name)}</h2>{evidence}{why}'
-        + _method(METHODS.get(candidate.key))
+        + (_method(METHODS.get(candidate.key)) if not related_study or candidate.key in METHODS else "")
+        + related_study
         + (_work_log(tuple(r for r in records if r.case == evidence_key(selected.key)), action, selected.key)
            if selected else
            f'<form method="post" action="{action}"><button name="focus" value="{escape(candidate.key)}">'

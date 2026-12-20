@@ -785,7 +785,9 @@ class LearningResourcesTest(unittest.TestCase):
         from genos_workspace.learning import RECOMMENDATIONS, load
         from genos_workspace.practice import CASES
 
-        self.assertTrue(RECOMMENDATIONS.keys() <= CASES.keys())
+        from genos_workspace.work_practice import CASES as WORK_CASES
+
+        self.assertTrue(RECOMMENDATIONS.keys() <= CASES.keys() | WORK_CASES.keys())
         config = self.path.with_suffix(".json")
         for bad in ("javascript:alert(1)", "//example.org/page",
                     "https://official.example@other.example/page", "https://example.org/\\page"):
