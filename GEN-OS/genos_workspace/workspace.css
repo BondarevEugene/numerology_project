@@ -603,3 +603,9 @@ html:has(.vector-board[open]) { overflow:hidden; }
 .trial-reveal { margin-block-start:1rem; padding:.9rem;
   border-inline-start:2px solid #65a37a; background:#111714; }
 .trial-reveal h3 { margin-block-start:0; }
+.trial-card { padding:clamp(.9rem,3vw,1.25rem); background:#101713; }
+.trial-saved { scroll-margin-top:5rem; }
+.cab-shell .trial-card a.route-cta, .cab-shell .trial-reveal a.route-cta {
+  color:#14251b; background:#a4d9be; }
+.cab-shell .trial-card a.route-cta:hover, .cab-shell .trial-reveal a.route-cta:hover {
+  color:#14251b; background:#c9eed9; }

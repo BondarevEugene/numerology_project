@@ -145,7 +145,8 @@ def parse_attempt(fields):
     return answers, ""
 
 
-def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *, context_html="", return_link="", trial_action="", trial_result=""):
+def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *,
+                  context_html="", return_link="", trial_action="", trial_result=""):
     parts = case_parts(case)
     transfer = case.key in CASE_INDEX
     track = TRACKS[CASE_INDEX[case.key][0]] if transfer else None
@@ -164,9 +165,10 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *
             for (_, _, prompt, _), answer in zip(parts, latest.answers, strict=True)
         )
         result = (
-            '<section id="practice-result" tabindex="-1" class="panel" aria-labelledby="practice-saved">'
+            f'<section id="practice-result" tabindex="-1" class="panel{" trial-saved" if trial_action else ""}"'
+            ' aria-labelledby="practice-saved">'
             f'<p class="eyebrow">{tr('РЕЗУЛЬТАТ ПРАКТИКИ')}</p><h2 id="practice-saved">{tr('Попытка сохранена')}</h2>'
-            f'<dl class="practice-record">{saved}</dl>'
+            f'{trial_result}<dl class="practice-record">{saved}</dl>'
             f'<p class="muted">{tr('Это запись практики и твоя самопроверка, не оценка уровня навыка.')}</p>'
             + (f'<p class="chapter-milestone"><span aria-hidden="true">◇</span>{tr(route_outcome)}</p>'
                if route_outcome else "")
@@ -174,7 +176,7 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *
             + (f' <a class="route-cta" href="/route">{tr("Вернуться к личному маршруту")}</a>'
                if case.role == "15-1232.00" else
                f' <a class="route-cta" href="{TRANSFER_URL}">{tr("Вернуться к двум маршрутам")}</a>'
-               if track else "") + return_link + trial_result + '</section>'
+               if track else "") + return_link + '</section>'
         )
     body = []
     for i, (key, line, prompt, criterion) in enumerate(parts):
@@ -209,8 +211,7 @@ def exercise_page(case, answers=(), error="", latest=None, route_outcome=None, *
         + (f'<details><summary>{tr("Посмотреть пример ответа")}</summary><ol>{samples}</ol></details>'
            if case.examples else '')
         + (learning.panel(case.key) if not trial_action else "")
-        + 
-        f'<form id="practice-form" class="practice-form" method="post" action="{escape(trial_action or case_url(case.key), quote=True)}">{alert}'
+        + f'<form id="practice-form" class="practice-form" method="post" action="{escape(trial_action or case_url(case.key), quote=True)}">{alert}'
         f'{"".join(body)}<fieldset><legend>{tr('Самопроверка')}</legend>{checkboxes}</fieldset>'
         f'<p class="muted">{tr('Сохраняется в аккаунте. Автоматической оценки ответа нет.' if signed_in() else 'Сохраняется в локальном журнале. Автоматической оценки ответа нет.')}</p>'
         f'<button>{tr('Сохранить попытку')}</button></form>'
