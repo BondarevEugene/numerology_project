@@ -17,7 +17,7 @@ from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
     DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
 )
-from . import skill_route, work_practice
+from . import skill_lab, skill_route, work_practice
 from .progress import ProgressStore, browser_token, profile_cookie
 from .transfer import CASE_INDEX, TRANSFER_URL, TrackState, overview
 from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
@@ -534,9 +534,11 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
             f'<p><a href="/history">{tr("История")}</a> · <a href="/opportunities">{tr("Дерево возможностей")}</a></p>'
             f'<form method="post" action="/logout"><button>{tr("Выйти на этом устройстве")}</button></form></section>'
         )
+        attempts = store.attempts(profile)
         return "200 OK", page_shell(
-            learning_chapter.dashboard(learning_chapter.progress(store, profile)) + page
-            + possibilities.rewards(store.attempts(profile)), history_enabled=True), []
+            skill_lab.dashboard(attempts)
+            + learning_chapter.dashboard(learning_chapter.progress(store, profile)) + page
+            + possibilities.rewards(attempts), history_enabled=True), []
     if method != "POST":
         return "405 Method Not Allowed", error_page(translate("Метод не поддерживается.")), []
     if identity:
@@ -746,10 +748,11 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
             status, page, extra_headers = serve_opportunities(catalog, reference, store, token, environ, method)
         elif path == growth.PATH and store:
             status, page, extra_headers = serve_growth(catalog, reference, market, store, token, environ, method)
-        elif path == learning_chapter.PATH and store:
+        elif path in {learning_chapter.PATH, skill_lab.PATH} and store:
             try:
                 origin = auth.origin if auth else application_uri(environ).rstrip("/")
-                status, body, extra_headers = learning_chapter.serve(
+                serve_learning = skill_lab.serve if path == skill_lab.PATH else learning_chapter.serve
+                status, body, extra_headers = serve_learning(
                     store, token, environ, method,
                     allowed_origin=environ.get("HTTP_ORIGIN") == origin)
                 page = page_shell(body, history_enabled=True) if body else ""
@@ -760,7 +763,8 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                 status, page = "405 Method Not Allowed", error_page(tr("Метод не поддерживается."))
             else:
                 try:
-                    entry = learning_chapter.library_entry(learning_chapter.progress(store, token)) if store else ""
+                    entry = (learning_chapter.library_entry(learning_chapter.progress(store, token))
+                             + skill_lab.library_entry()) if store else ""
                     page = page_shell(learning.catalogue(environ.get("QUERY_STRING", ""), chapter_entry=entry),
                                       history_enabled=store is not None)
                 except ValueError:
