@@ -1,5 +1,6 @@
 """Russian editorial adaptation of the legacy interpretation, not an assessment."""
 from numerology_bot import translations
+from numerology_bot.editorial import Editorial
 from numerology_bot.engine import Profile
 from numerology_bot.i18n import ui
 
@@ -57,8 +58,12 @@ GROWTH = {
 }
 
 
-def report_content(profile: Profile, lang: str = "ru") -> dict:
+def report_content(profile: Profile, lang: str = "ru", *, editorial: Editorial | None = None) -> dict:
     title, strength, risk, action = (ARCHETYPES if lang == "ru" else translations.ARCHETYPES[lang])[profile.archetype]
+    describing = ""
+    if editorial and (editorial.number, editorial.locale) == (profile.archetype, lang):
+        title, strength, risk, action = editorial.title, editorial.action_power, editorial.shadow_side, editorial.growth_point
+        describing = editorial.describing
     if lang == "ru":
         lines = {"temperament": TEMPERAMENTS, "vector": VECTORS, "relationships": RELATIONSHIPS,
                  "expression": EXPRESSION, "priorities": PRIORITIES,
@@ -69,6 +74,7 @@ def report_content(profile: Profile, lang: str = "ru") -> dict:
     growth = [text for n, text in lines["growth"].items() if not profile.count(n)]
     return {
         "title": title, "strength": strength, "risk": risk, "temperament": temperament, "step": action,
+        "describing": describing,
         "sections": [
             ("temperament", reflection), ("planning", lines["vector"][profile.vector]),
             ("relationships", lines["relationships"][profile.relationships]),
@@ -79,23 +85,27 @@ def report_content(profile: Profile, lang: str = "ru") -> dict:
     }
 
 
-def summary(profile: Profile, lang: str = "ru") -> str:
-    doc = report_content(profile, lang)
+def summary(profile: Profile, lang: str = "ru", *, editorial: Editorial | None = None) -> str:
+    doc = report_content(profile, lang, editorial=editorial)
+    describing = doc["describing"]
+    description = f"\n{describing}\n" if describing else ""
     return (
         f"🧠 {ui(lang, 'portrait')} · {profile.birth:%d.%m.%Y}\n\n"
         f"{ui(lang, 'archetype')} {profile.archetype}: {doc['title']}\n"
-        f"{ui(lang, 'strength')}: {doc['strength']}.\n"
-        f"{ui(lang, 'risk')}: {doc['risk']}.\n"
+        f"{description}{ui(lang, 'strength')}: {doc['strength'].rstrip('.')}.\n"
+        f"{ui(lang, 'risk')}: {doc['risk'].rstrip('.')}.\n"
         f"{ui(lang, 'temperament')}: {doc['temperament']}.\n\n"
         f"{ui(lang, 'notice')}"
     )
 
 
-def details(profile: Profile, lang: str = "ru") -> str:
-    doc = report_content(profile, lang)
+def details(profile: Profile, lang: str = "ru", *, editorial: Editorial | None = None) -> str:
+    doc = report_content(profile, lang, editorial=editorial)
     rows = ["    ".join(str(n) * profile.count(n) or "—" for n in row)
             for row in ((1, 4, 7), (2, 5, 8), (3, 6, 9))]
     parts = ["◈ " + ui(lang, "reflection"), ""]
+    if doc["describing"]:
+        parts.extend((doc["title"], doc["describing"], ""))
     for key, text in doc["sections"]:
         parts.extend((ui(lang, key), text, ""))
     parts.extend((ui(lang, "risk"), *doc["growth"], "", ui(lang, "practice"), doc["step"], "",

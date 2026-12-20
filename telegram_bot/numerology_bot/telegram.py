@@ -24,6 +24,7 @@ from aiogram.types import (
 )
 
 from numerology_bot import cta
+from numerology_bot.editorial import Editorial, EditorialCatalog
 from numerology_bot.engine import Profile, calculate, parse_birth_date
 from numerology_bot.explorer import (
     COPY,
@@ -85,6 +86,7 @@ class Visit:
     sample: bool = False
     pair_mode: bool = False
     pair_dates: tuple[date, ...] = ()
+    editorial: Editorial | None = None
 
 
 class Visits:
@@ -294,7 +296,7 @@ def today():
 
 def _present(visit):
     title = ui(visit.lang, "example") + "\n\n" if visit.sample else ""
-    return title + summary(visit.profile, visit.lang)
+    return title + summary(visit.profile, visit.lang, editorial=visit.editorial)
 
 
 async def _question(message, visit, url=None):
@@ -315,10 +317,17 @@ async def _question(message, visit, url=None):
 
 
 def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: str = "",
-                 stars: StarsPDF | None = None, metrics: Metrics | None = None) -> Router:
+                 stars: StarsPDF | None = None, metrics: Metrics | None = None,
+                 editorial_catalog: EditorialCatalog | None = None) -> Router:
     url = portal_link(portal_url)
     router = Router(name="numerology")
     payments = stars or StarsPDF(metrics=metrics)
+    catalog = editorial_catalog or EditorialCatalog()
+
+    async def begin_portrait(user_id: int, lang: str, profile: Profile, *, sample=False):
+        visit = visits.put(user_id, lang, profile, sample=sample)
+        visit.editorial = await catalog.get(profile.archetype, lang)
+        return visit if visits.get(user_id) is visit else None
 
     @router.errors()
     async def report_error(error: ErrorEvent):
@@ -351,7 +360,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             return
         try:
             data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores,
-                                           sample=visit.sample, portal_url=url)
+                                           sample=visit.sample, portal_url=url, editorial=visit.editorial)
         except Exception:
             if metrics:
                 metrics.pdf_failed += 1
@@ -460,7 +469,9 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         elif action == "pair":
             await begin_pair(query.from_user.id, visit.lang, query.message.edit_text)
         elif action == "example":
-            sample = visits.put(query.from_user.id, visit.lang, calculate(EXAMPLE), sample=True)
+            sample = await begin_portrait(query.from_user.id, visit.lang, calculate(EXAMPLE), sample=True)
+            if sample is None:
+                return
             await query.message.edit_text(_present(sample), reply_markup=actions(sample, url=url))
         elif action == "create":
             visits.put(query.from_user.id, visit.lang)
@@ -506,7 +517,8 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             await send_pdf(message, query.from_user.id, visit)
         elif action in {"brief", "details"}:
             expanded = action == "details"
-            await message.edit_text(details(visit.profile, visit.lang) if expanded else _present(visit),
+            await message.edit_text(details(visit.profile, visit.lang, editorial=visit.editorial)
+                                    if expanded else _present(visit),
                                     reply_markup=actions(visit, expanded=expanded, url=url))
         elif action == "topics":
             local = COPY[visit.lang]
@@ -556,7 +568,9 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         elif action == "help":
             await message.answer(help_text(lang, paid=payments.settings.enabled), reply_markup=help_keys(lang))
         elif action == "example":
-            sample = visits.put(user_id, lang, calculate(EXAMPLE), sample=True)
+            sample = await begin_portrait(user_id, lang, calculate(EXAMPLE), sample=True)
+            if sample is None:
+                return
             await message.answer(_present(sample), reply_markup=actions(sample, url=url))
         elif action == "create":
             visits.put(user_id, lang)
@@ -588,6 +602,8 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                     current.pair_dates += (birth,)
                 await message.answer(local["focus"], reply_markup=pair_keys(current, url))
             return
-        visit = visits.put(user_id, current.lang, calculate(birth))
+        visit = await begin_portrait(user_id, current.lang, calculate(birth))
+        if visit is None:
+            return
         await message.answer(_present(visit), reply_markup=actions(visit, url=url))
     return router
