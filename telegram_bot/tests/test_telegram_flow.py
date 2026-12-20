@@ -6,16 +6,23 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.session.base import BaseSession
 from aiogram.methods import (
     AnswerCallbackQuery,
-    EditMessageText,
     SendDocument,
     SendMessage,
 )
-from aiogram.types import Chat, Message, ReplyKeyboardMarkup, Update
+from aiogram.types import Chat, KeyboardButton, Message, ReplyKeyboardMarkup, Update
 from pypdf import PdfReader
 
 from numerology_bot.explorer import portal_link
+from numerology_bot.i18n import LANGUAGES
 from numerology_bot.monitoring import Metrics
-from numerology_bot.telegram import NAV_LABELS, Visits, bottom_keys, build_router
+from numerology_bot.telegram import (
+    MAIN_CHOICES,
+    NAV_LABELS,
+    PORTAL_TAP,
+    Visits,
+    bottom_keys,
+    build_router,
+)
 
 
 class RecordingSession(BaseSession):
@@ -76,19 +83,15 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry(monkeypatch):
             assert "Private pilot" in session.calls[-1].text
             await incoming("/start")
             assert isinstance(session.calls[-1], SendMessage)
-            assert [row[0].callback_data for row in session.calls[-1].reply_markup.inline_keyboard] == [
-                "language:uk", "language:ru", "language:en",
-            ]
-            await incoming(callback="language:uk")
-            assert isinstance(session.calls[-2], EditMessageText)
-            assert "Дізнатися психотип" in str(session.calls[-2].reply_markup)
+            assert [button.text for row in session.calls[-1].reply_markup.keyboard for button in row] == list(LANGUAGES.values())
+            await incoming(LANGUAGES["uk"])
             keyboard = session.calls[-1].reply_markup
             assert isinstance(keyboard, ReplyKeyboardMarkup) and keyboard.is_persistent
-            assert [button.text for row in keyboard.keyboard for button in row] == [NAV_LABELS["uk"][1]]
+            assert tuple(tuple(button.text for button in row) for row in keyboard.keyboard) == MAIN_CHOICES["uk"]
             await incoming("↓ PDF")
             assert "Спочатку" in session.calls[-1].text
             await incoming("⌂ Головне меню")
-            assert "Дізнатися психотип" in str(session.calls[-1].reply_markup)
+            assert MAIN_CHOICES["uk"][0][0] in str(session.calls[-1].reply_markup)
             await incoming("❔ Допомога")
             assert "menu:example" in str(session.calls[-1].reply_markup)
             await incoming("◉ Приклад")
@@ -96,10 +99,10 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry(monkeypatch):
             await incoming("↓ PDF")
             assert isinstance(session.calls[-1], SendDocument)
             await incoming("🌐 Мова")
-            assert "language:ru" in str(session.calls[-1].reply_markup)
+            assert LANGUAGES["ru"] in str(session.calls[-1].reply_markup)
             await incoming("↻ Старт")
             assert visits.get(20) is None
-            assert "language:uk" in str(session.calls[-1].reply_markup)
+            assert LANGUAGES["uk"] in str(session.calls[-1].reply_markup)
             await incoming("✦ Створити портрет", group=True)
             assert visits.get(20) is None
             await incoming("✦ Створити портрет", sender=21)
@@ -232,28 +235,21 @@ def test_bottom_keyboards_cover_every_language():
 
 
 
-def test_genesis_menu_order_and_portal_privacy():
+def test_genesis_bottom_only_order_and_native_primary_style():
     from numerology_bot.telegram import Visit, actions, menu_keys
 
     for lang in NAV_LABELS:
-        menu = menu_keys(lang, "https://portal.example/")
-        assert [row[0].callback_data for row in menu.inline_keyboard[:5]] == [
-            "menu:create", "menu:pair", "menu:example", "menu:practice", "menu:help",
-        ]
-        assert menu.inline_keyboard[0][0].text.startswith("🧠 ")
-        assert menu.inline_keyboard[1][0].text.startswith("🤝 ")
-        assert menu.inline_keyboard[4][1].text.startswith("🌐 ")
-        cta = menu.inline_keyboard[-1][0]
-        assert cta.text.startswith("🧬 GENESIS")
-        assert cta.url == "https://portal.example/" and cta.callback_data is None
-        reading = actions(Visit("synthetic", 9, lang), url=cta.url)
+        menu = menu_keys(lang)
+        wire = menu.model_dump(exclude_none=True)
+        assert "inline_keyboard" not in wire
+        assert tuple(tuple(b["text"] for b in row) for row in wire["keyboard"]) == MAIN_CHOICES[lang]
+        assert all(b.keys() <= {"text", "style"} for row in wire["keyboard"] for b in row)
+        if "style" in KeyboardButton.model_fields:
+            assert wire["keyboard"][0][0]["style"] == "success"
+            assert sum("style" in b for row in wire["keyboard"] for b in row) == 1
+        reading = actions(Visit("synthetic", 9, lang), url="https://portal.example/")
         assert reading.inline_keyboard[0][0].callback_data == "num:synthetic:download"
-        assert [r[0].callback_data for r in reading.inline_keyboard[1:5]] == [
-            "mag:synthetic:story", "mag:synthetic:scene", "mag:synthetic:behavior", "mag:synthetic:year",
-        ]
-        assert any(b.callback_data == "num:synthetic:topics" for r in reading.inline_keyboard for b in r)
-        assert reading.inline_keyboard[-1][0].url == cta.url
-        assert all(button.url is None for row in menu_keys(lang).inline_keyboard for button in row)
+        assert reading.inline_keyboard[-1][0].url == "https://portal.example/"
 
 
 def test_portal_link_requires_bounded_https_without_credentials():
@@ -261,3 +257,74 @@ def test_portal_link_requires_bounded_https_without_credentials():
     for raw in ("", "http://portal.example", "https://user@portal.example", "https://x.test:banana",
                 "https://one.test with-spaces", "tg://resolve?domain=fake", "https://portal.example/" + "x" * 512):
         assert portal_link(raw) is None
+
+
+async def _keyboard_interaction(lang, portal_url):
+    session = RecordingSession()
+    bot = Bot("12345678:" + "x" * 35, session=session)
+    dispatcher = Dispatcher()
+    visits = Visits()
+    dispatcher.include_router(build_router(frozenset({20}), visits, portal_url=portal_url))
+    seq = 0
+
+    async def send(text=None, *, callback=None, markup=None):
+        nonlocal seq
+        seq += 1
+        user = {"id": 20, "first_name": "Fixture", "is_bot": False, "language_code": lang}
+        message = {"message_id": 30, "date": 1700000000, "from": user, "chat": {"type": "private", "id": 20},
+                   "text": text or "fixture"}
+        if markup is not None:
+            message["reply_markup"] = markup
+        update = {"message": message} if callback is None else {"callback_query": {
+            "id": str(seq), "from": user, "chat_instance": "fixture", "data": callback, "message": message,
+        }}
+        await dispatcher.feed_update(bot, Update.model_validate({"update_id": seq, **update}, context={"bot": bot}))
+        return session.calls[-1]
+
+    def bottom(call, expected):
+        assert isinstance(call, SendMessage) and isinstance(call.reply_markup, ReplyKeyboardMarkup)
+        assert tuple(tuple(button.text for button in row) for row in call.reply_markup.keyboard) == expected
+
+    try:
+        bottom(await send("/start"), (tuple(LANGUAGES.values()),))
+        bottom(await send(LANGUAGES[lang]), MAIN_CHOICES[lang])
+        help_card = await send(MAIN_CHOICES[lang][2][1])
+        assert [key.callback_data for line in help_card.reply_markup.inline_keyboard for key in line] == ["menu:example"]
+        example = await send(callback="menu:example")
+        assert visits.get(20).sample
+        assert example.reply_markup.inline_keyboard[0][0].callback_data.endswith(":download")
+        bottom(await send(NAV_LABELS[lang][1]), MAIN_CHOICES[lang])
+
+        portal = await send(PORTAL_TAP)
+        if portal_url:
+            assert sum(len(line) for line in portal.reply_markup.inline_keyboard) == 1
+            assert portal.reply_markup.inline_keyboard[0][0].url == portal_url
+        else:
+            assert portal.reply_markup is None
+        assert "17.02.2001" not in portal.text
+
+        bottom(await send(MAIN_CHOICES[lang][0][0]), ((NAV_LABELS[lang][1],),))
+        result = await send("17.02.2001")
+        assert result.reply_markup.inline_keyboard[0][0].callback_data.endswith(":download")
+        assert isinstance(await send(callback=result.reply_markup.inline_keyboard[0][0].callback_data), SendDocument)
+        bottom(await send(NAV_LABELS[lang][1]), MAIN_CHOICES[lang])
+        bottom(await send(MAIN_CHOICES[lang][1][0]), ((NAV_LABELS[lang][1],),))
+        bottom(await send("17.02.2001"), ((NAV_LABELS[lang][1],),))
+        compatibility = await send("23.03.2000")
+        assert len(compatibility.reply_markup.inline_keyboard) == 3
+        bottom(await send(NAV_LABELS[lang][1]), MAIN_CHOICES[lang])
+
+        # An already delivered legacy main menu keeps dispatching old callbacks.
+        old = {"inline_keyboard": [[{"text": MAIN_CHOICES[lang][0][0], "callback_data": "menu:create"}],
+                                   [{"text": MAIN_CHOICES[lang][1][0], "callback_data": "menu:pair"}]]}
+        before = len(session.calls)
+        bottom(await send(callback="menu:create", markup=old), ((NAV_LABELS[lang][1],),))
+        assert any(type(call).__name__ == "EditMessageReplyMarkup" for call in session.calls[before:])
+    finally:
+        await bot.session.close()
+
+
+def test_one_bottom_main_keyboard_through_real_aiogram_for_each_language():
+    for lang in LANGUAGES:
+        asyncio.run(_keyboard_interaction(lang, "https://portal.example/closed"))
+    asyncio.run(_keyboard_interaction("ru", ""))

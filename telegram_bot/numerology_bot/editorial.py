@@ -209,6 +209,10 @@ class EditorialCatalog:
             self._connection_verified = True
         return data
 
+    def cached(self, number: int, locale: str) -> Editorial | None:
+        until, value = self._cache.get((number, locale), (0.0, None))
+        return value if until > self._clock() else None
+
     async def get(self, number: int, locale: str) -> Editorial | None:
         if self._read is None or type(number) is not int or not 1 <= number <= 9 or locale not in LOCALES:
             return None

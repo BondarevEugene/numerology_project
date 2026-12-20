@@ -5,14 +5,15 @@ from io import BytesIO
 import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.methods import SendDocument, SendPhoto
-from aiogram.types import Update
+from aiogram.types import ReplyKeyboardMarkup, Update
 from PIL import Image
 from test_telegram_flow import RecordingSession
 
 from numerology_bot.cycle import personal_year
 from numerology_bot.guide_catalog import ASSET, QUERY, GuideCatalog, bundled, validate
+from numerology_bot.i18n import LANGUAGES
 from numerology_bot.magazine import COPY
-from numerology_bot.telegram import Visits, build_router
+from numerology_bot.telegram import MAIN_CHOICES, Visits, build_router
 
 PORTAL = "https://portal.example/closed"
 BIO = "https://www.nps.gov/people/example.htm"
@@ -118,8 +119,8 @@ def test_real_bot_magazine_story_scene_behavior_without_dob_and_cycle_with_pdf(l
         local = COPY[locale]
         try:
             await incoming("/start")
-            await incoming(cb=f"language:{locale}")
-            result = await incoming(cb="menu:practice")
+            await incoming(LANGUAGES[locale])
+            result = await incoming(MAIN_CHOICES[locale][0][1])
             state = visits.get(20)
             assert state.profile is None and not calls
             assert local.situation in result.text
@@ -131,8 +132,8 @@ def test_real_bot_magazine_story_scene_behavior_without_dob_and_cycle_with_pdf(l
             assert local.plans[0][0] in result.text and local.plans[0][1] in result.text
             assert PORTAL in [key.url for key in keys(result)]
             result = await incoming(cb=prefix+"back")
-            assert any(key.callback_data == "menu:practice" for key in keys(result))
-            result = await incoming(cb="menu:practice")
+            assert isinstance(result.reply_markup, ReplyKeyboardMarkup)
+            result = await incoming(MAIN_CHOICES[locale][0][1])
             assert local.outcomes[2] in result.text  # resume without any DOB or remote query
 
             await incoming(cb="menu:create")
