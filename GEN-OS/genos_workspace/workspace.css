@@ -669,3 +669,30 @@ html:has(.vector-board[open]) { overflow:hidden; }
 @media(prefers-reduced-motion:reduce){ .lc-award { animation:none; } }
 .lc-hero { position:relative; isolation:isolate; overflow:hidden; }
 .lc-helix { position:absolute; z-index:-1; right:0; top:0; width:8.5rem; color:#8ba481; opacity:.42; }
+
+/* A small route map of chapter-sized choices, not a list of resource clicks. */
+.lc-route { margin-block:1.2rem; padding:clamp(.85rem,3vw,1.35rem); border:1px solid #435849; background:#121914; }
+.lc-route h2 { margin:.1rem 0; }
+.lc-route-root { display:grid; justify-items:center; padding:.45rem; margin:auto; max-width:23rem;
+  border:1px solid #7b795e; background:#26271d; }
+.lc-route-root small { color:#e3c198; }
+.lc-route-root a,.lc-route a { display:inline-flex; align-items:center; min-height:44px; color:#e5cbab; }
+.lc-route > svg { display:block; width:100%; height:1.2rem; }
+.lc-route > svg path { fill:none; stroke:#b49a76; stroke-width:1; vector-effect:non-scaling-stroke; }
+.lc-route-edges { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+.lc-route-edges li { border:1px dashed #6b6251; background:#201b1a; color:#eee4d7; padding:.65rem; overflow-wrap:anywhere; }
+.lc-route-edges .open { border-style:solid; border-color:#738c6e; background:#203528; }
+.lc-route-edges h3 { margin:.35rem 0; font-size:1.03rem; line-height:1.22; }
+.lc-route [aria-current] { outline:2px solid #b7c6a0; outline-offset:2px; }
+.lc-route-edges .eyebrow { color:#ecc9a0; line-height:1.35; }
+.lc-next-link { min-height:44px; display:flex!important; align-items:center; padding-top:.2rem; border-top:1px solid #77624b; }
+
+.lc-lines { padding-block:1rem; }
+.lc-lines .eyebrow { color:#dab58a; }
+.lc-lines-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.7rem; }
+.lc-line { background:#1b2520; border:1px solid #536657; padding:.85rem; }
+.lc-line.body { background:#29241e; border-color:#6b5b44; }
+.lc-line.values { background:#2d2328; border-color:#664d58; }
+.lc-line h3 { margin:.25rem 0; }
+.lc-line-state { color:#f0d8b9; }
+.lc-line a { display:inline-flex; align-items:center; min-height:44px; }

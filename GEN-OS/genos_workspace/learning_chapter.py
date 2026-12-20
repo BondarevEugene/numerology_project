@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlencode
 
 from . import accounts
 from .i18n import tr
-from .learning import SOURCE_LOCALES
+from .learning import LIBRARY, SOURCE_LOCALES
 from .progress import profile_cookie
 
 PATH = "/learning/chapter"
@@ -26,6 +26,8 @@ class Chapter:
     title: str
     stages: tuple[Stage, ...]
     branches: dict
+    goal: str
+    material: str
 
 
 CHAPTERS = {
@@ -48,8 +50,57 @@ CHAPTERS = {
             "brief": ("Разбор брифа", "Представь обсуждение брифа, где заказчик и команда по-разному понимают результат.",
                       "Какой вопрос поможет собрать разные трактовки до выбора решения?"),
         },
+        "Научись собирать разные идеи до того, как группа выберет решение.",
+        "ls-facilitation",
+    ),
+    "retro-experiment": Chapter(
+        "От догадки к эксперименту",
+        (
+            Stage("Отделить факт", "Релиз задержался на день. Кто-то говорит, что виновато долгое ревью. С чего начать?",
+                  ("Проверить по истории, когда ревью ожидалось и сколько заняло.",
+                   "Считать, что задержку вызвало ревью, раз об этом первым сказал опытный коллега."),
+                  0, "Задержка — факт, причина пока неизвестна. Сначала проверь хронологию."),
+            Stage("Спланировать проверку", "Возьми вымышленное ретро или рабочий пример без имён и внутренних данных.",
+                  ("Какое одно изменение проверишь на следующей итерации?",
+                   "Как сравнишь результат с предыдущей итерацией?")),
+        ),
+        {},
+        "Преврати предположение о проблеме в небольшую проверку, которую команда может повторить.",
+        "openlearn-fact",
+    ),
+    "brief-criteria": Chapter(
+        "От ожиданий к критериям",
+        (
+            Stage("Найти расхождение", "Заказчику важно прочитать заголовок на телефоне. Команда проверяет только макет для печати. Что согласовать первым?",
+                  ("Утвердить один файл без проверки на телефоне.",
+                   "Согласовать, на каком экране и при каких условиях заголовок должен читаться."),
+                  1, "Преврати ожидание в проверку, которую обе стороны понимают одинаково."),
+            Stage("Описать проверку", "Возьми вымышленный бриф или пример без имён и внутренних данных.",
+                  ("Какие два ожидания расходятся?",
+                   "Как будет выглядеть одна проверка, с которой обе стороны согласятся?")),
+        ),
+        {},
+        "Сформулируй проверяемый критерий, прежде чем обсуждать готовность работы.",
+        "govuk-clear",
     ),
 }
+
+# Each edge unlocks a chapter from one saved activity in its parent, not from a visit.
+ROOT = "facilitation"
+PREREQUISITES = {"retro-experiment": (ROOT, "retro"), "brief-criteria": (ROOT, "brief")}
+TARGETS = {edge: target for target, edge in PREREQUISITES.items()}
+if (set(PREREQUISITES) != CHAPTERS.keys() - {ROOT} or len(TARGETS) != len(PREREQUISITES)
+        or any(source not in CHAPTERS or branch not in CHAPTERS[source].branches
+               for source, branch in TARGETS)):
+    raise ValueError("Invalid chapter route configuration")
+for target in PREREQUISITES:
+    seen = {target}
+    parent = PREREQUISITES[target][0]
+    while parent != ROOT:
+        if parent in seen or parent not in PREREQUISITES:
+            raise ValueError("Chapter route must lead back to its root")
+        seen.add(parent)
+        parent = PREREQUISITES[parent][0]
 
 
 def url(chapter, branch=""):
@@ -60,10 +111,65 @@ def prefix(chapter):
     return "learn-chapter:v1:" + chapter + ":"
 
 
-def completed(store, token, chapter):
-    marker = prefix(chapter)
-    return {item.case.removeprefix(marker) for item in store.attempts(token)
-            if item.case.startswith(marker)}
+def progress(store, token):
+    saved = {item.case for item in store.attempts(token) if item.case.startswith("learn-chapter:v1:")}
+    return {chapter: {key.removeprefix(prefix(chapter)) for key in saved if key.startswith(prefix(chapter))}
+            for chapter in CHAPTERS}
+
+
+def unlocked(chapter, state):
+    if chapter == ROOT:
+        return True
+    source, edge = PREREQUISITES[chapter]
+    return (unlocked(source, state) and core_count(source, state[source]) == len(CHAPTERS[source].stages)
+            and "branch-" + edge in state[source])
+
+
+def continuation(target, state):
+    if not target or not unlocked(target, state):
+        return ""
+    n = core_count(target, state[target])
+    label = ("Открыть итог главы" if n == len(CHAPTERS[target].stages)
+             else "Продолжить главу" if n else "Перейти к главе")
+    return (f'<a class="lc-next-link" href="{escape(url(target))}">{tr(label)}: '
+            f'{tr(CHAPTERS[target].title)} →</a>')
+
+
+def route_map(state, current=""):
+    root = CHAPTERS[ROOT]
+    root_count = core_count(ROOT, state[ROOT])
+    paths = []
+    for target, (source, edge) in PREREQUISITES.items():
+        chapter = CHAPTERS[target]
+        ready = unlocked(target, state)
+        count = core_count(target, state[target]) if ready else 0
+        label = (status_label(count, len(chapter.stages)) if count
+                 else "Доступна" if ready else "Закрыта")
+        if ready:
+            detail = f'<p>{tr(chapter.goal)}</p>' + continuation(target, state)
+        else:
+            name = CHAPTERS[source].branches[edge][0]
+            source_link = url(source, edge) if core_count(source, state[source]) == len(CHAPTERS[source].stages) else url(source)
+            detail = (f'<p>{tr("Чтобы открыть, сохрани ответ в ветке:")} '
+                      f'<a href="{escape(source_link)}">{tr(name)}</a></p>')
+        css = "open" if ready else "locked"
+        current_mark = ' aria-current="step"' if current == target else ""
+        paths.append(f'<li class="{css}"{current_mark}><p class="eyebrow">{tr(label)} · {count}/{len(chapter.stages)}</p>'
+                     f'<h3>{tr(chapter.title)}</h3>{detail}</li>')
+    root_mark = ' aria-current="step"' if current == ROOT else ""
+    return (
+        '<section class="lc-route" id="chapter-route">'
+        f'<h2>{tr("Карта глав")}</h2><p>{tr("Выбирай, где применить навык. Можно пройти обе ветки в любом порядке.")}</p>'
+        f'<div class="lc-route-root"{root_mark}><small>{root_count}/{len(root.stages)}</small>'
+        f'<a href="{escape(url(ROOT))}">{tr(root.title)}</a></div>'
+        '<svg viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true">'
+        '<path d="M50 0V6H25V18M50 6H75V18"/></svg>'
+        f'<ul class="lc-route-edges">{"".join(paths)}</ul></section>'
+    )
+
+
+def library_entry(state):
+    return cta(ROOT, state[ROOT]) + route_map(state)
 
 
 def core_count(chapter, done):
@@ -87,6 +193,29 @@ def cta(chapter, done):
         f'<p>{tr("Внутри: разбор, практика и две ветки применения.")}</p></div>'
         f'<a class="lc-action" href="{escape(url(chapter))}">'
         f'{tr("Открыть ветки" if count==total else "Продолжить главу" if count else "Начать главу")} →</a></div>'
+    )
+
+
+def dashboard(state):
+    done = sum(unlocked(key, state) and core_count(key, state[key]) == len(chapter.stages)
+               for key, chapter in CHAPTERS.items())
+    lines = (
+        ("mind", "Разум", "Мышление, профессиональные навыки и решения.",
+         f'{tr("Пройдено глав")}: {done}/{len(CHAPTERS)}', "/learning?topic=people#chapter-route", "К карте глав"),
+        ("body", "Тело", "Движение и личные привычки, без привязки к профессии.",
+         tr("Материалы есть; отдельного маршрута пока нет."), "/learning?topic=body", "Смотреть материалы"),
+        ("values", "Душа", "Отношения, ответственность и уважение к людям. Светская линия.",
+         tr("Материалы есть; отдельного маршрута пока нет."), "/learning?topic=people", "Смотреть материалы"),
+    )
+    cards = "".join(
+        f'<article class="lc-line {key}"><h3>{tr(title)}</h3><p>{tr(desc)}</p>'
+        f'<p class="lc-line-state">{status}</p><a href="{href}">{tr(label)} →</a></article>'
+        for key, title, desc, status, href, label in lines
+    )
+    return (
+        '<section class="lc-lines"><p class="eyebrow">GEN–OS / DEVELOPMENT</p>'
+        f'<h2>{tr("Три линии развития")}</h2><p>{tr("У каждой линии свой прогресс. Общей оценки человека нет.")}</p>'
+        f'<div class="lc-lines-grid">{cards}</div></section>'
     )
 
 
@@ -119,10 +248,12 @@ def _steps(chapter, count):
     return "".join(out)
 
 
-def render(chapter, branch, done, resource, error=""):
+def render(chapter, branch, state, error=""):
     data = CHAPTERS[chapter]
+    done = state[chapter]
     total = len(data.stages)
     count = core_count(chapter, done)
+    resource = LIBRARY[data.material][1].resource
     language, link = resource.source
     notice = f'<p class="error" role="alert">{tr(error)}</p>' if error else ""
     trail = ""
@@ -130,7 +261,7 @@ def render(chapter, branch, done, resource, error=""):
         if count != total:
             action = f'<small>{tr("Откроется после сохранения результата.")}</small>'
         elif "branch-" + key in done:
-            action = f'<small>{tr("Ответ сохранён")}</small>'
+            action = f'<small>{tr("Ответ сохранён")}</small>' + continuation(TARGETS.get((chapter, key)), state)
         else:
             action = f'<a href="{escape(url(chapter,key))}">{tr("Открыть ветку")} →</a>'
         trail += f'<li><strong>{tr(name)}</strong><p>{tr(brief)}</p>{action}</li>'
@@ -145,13 +276,15 @@ def render(chapter, branch, done, resource, error=""):
                  + _form(url(chapter), f"step-{count}", fields) + "</article>")
     elif branch:
         name, brief, question = data.branches[branch]
-        body = (f'<p>{tr("Ответ сохранён")}</p>' if "branch-" + branch in done else
+        body = (f'<p>{tr("Ответ сохранён")}</p>' + continuation(TARGETS.get((chapter,branch)), state)
+                if "branch-" + branch in done else
                 notice + _form(url(chapter, branch), "branch-" + branch, _field("answer", question)))
         focus = (f'<article class="lc-focus"><p class="eyebrow">{tr("Применение")}</p><h2>{tr(name)}</h2>'
                  f'<p>{tr(brief)}</p>{body}</article>')
     else:
+        title = "Открыты две ветки применения" if data.branches else "Практика записана"
         focus = (f'<article class="lc-focus lc-award"><p class="eyebrow">◆ {tr("Глава пройдена")}</p>'
-                 f'<h2>{tr("Открыты две ветки применения")}</h2>'
+                 f'<h2>{tr(title)}</h2>'
                  f'<p>{tr("Разбор и результат сохранены. Это не подтверждение мастерства.")}</p></article>')
     return (
         '<section class="lc-chapter">'
@@ -161,28 +294,32 @@ def render(chapter, branch, done, resource, error=""):
         '<path d="M48 15h23m-38 24h53M33 60h52M49 81h22m-35 22h46" stroke="currentColor" stroke-dasharray="2 4"/>'
         '<circle cx="89" cy="50" r="3" fill="currentColor"/></svg>'
         '<p class="eyebrow">GEN–OS / EVOLUTION</p>'
-        f'<h1>{tr(data.title)}</h1><p>{tr("Научись собирать разные идеи до того, как группа выберет решение.")}</p>'
+        f'<h1>{tr(data.title)}</h1><p>{tr(data.goal)}</p>'
         f'<span>{tr("Пройдено шагов")}: {count}/{total}</span></div>'
         f'<ol class="lc-steps">{_steps(chapter,count)}</ol>'
         f'{focus}<details class="lc-material"><summary>{tr("Материал главы")}</summary>'
         f'<p>{tr(resource.title)} · {escape(resource.provider)} · {tr(SOURCE_LOCALES[language])}</p>'
         f'<a href="{escape(link)}" hreflang="{language}" target="_blank" rel="noopener noreferrer">'
         f'{tr("Открыть материал")} ↗</a><p>{tr("Переход по ссылке не открывает шаги.")}</p></details>'
-        f'<h2>{tr("Где применить дальше")}</h2><ul class="lc-branches">{trail}</ul></section>'
+        + (f'<h2>{tr("Где применить дальше")}</h2><ul class="lc-branches">{trail}</ul>' if trail else "")
+        + route_map(state, current=chapter) + "</section>"
     )
 
 
-def serve(store, token, environ, method, resource, *, allowed_origin):
+def serve(store, token, environ, method, *, allowed_origin):
     chapter, branch = _params(environ.get("QUERY_STRING", ""))
     data = CHAPTERS.get(chapter)
     if not data or branch and branch not in data.branches:
         return "404 Not Found", f'<p>{tr("Маршрут не найден.")}</p>', []
-    done = completed(store, token, chapter)
+    state = progress(store, token)
+    if not unlocked(chapter, state):
+        return "409 Conflict", route_map(state, current=chapter), []
+    done = state[chapter]
     count = core_count(chapter, done)
     if branch and count != len(data.stages):
-        return "409 Conflict", render(chapter, "", done, resource, "Откроется после сохранения результата."), []
+        return "409 Conflict", render(chapter, "", state, "Откроется после сохранения результата."), []
     if method == "GET":
-        return "200 OK", render(chapter, branch, done, resource), []
+        return "200 OK", render(chapter, branch, state), []
     if method != "POST":
         return "405 Method Not Allowed", f'<p>{tr("Метод не поддерживается.")}</p>', []
     if not allowed_origin:
@@ -195,7 +332,7 @@ def serve(store, token, environ, method, resource, *, allowed_origin):
     if step in done and (not branch and step.startswith("step-") or step == expected):
         return "303 See Other", "", [("Location", url(chapter,branch))]
     if step != expected or not branch and count == len(data.stages):
-        return "409 Conflict", render(chapter, branch, done, resource), []
+        return "409 Conflict", render(chapter, branch, state), []
     answer = form.get("answer", [""])[0].strip()
     error = ""
     stage = data.stages[count] if not branch else None
@@ -213,7 +350,7 @@ def serve(store, token, environ, method, resource, *, allowed_origin):
             error = "Напиши от 12 до 120 символов в каждом поле."
         answer = "\n".join(values)
     if error:
-        return "422 Unprocessable Entity", render(chapter, branch, done, resource, error), []
+        return "422 Unprocessable Entity", render(chapter, branch, state, error), []
     saved = store.save_badge_once(token, prefix(chapter)+step, answer)
     headers = [("Location", url(chapter,branch))]
     if isinstance(saved,str):

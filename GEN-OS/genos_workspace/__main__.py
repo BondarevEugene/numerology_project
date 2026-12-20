@@ -534,7 +534,9 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
             f'<p><a href="/history">{tr("История")}</a> · <a href="/opportunities">{tr("Дерево возможностей")}</a></p>'
             f'<form method="post" action="/logout"><button>{tr("Выйти на этом устройстве")}</button></form></section>'
         )
-        return "200 OK", page_shell(page + possibilities.rewards(store.attempts(profile)), history_enabled=True), []
+        return "200 OK", page_shell(
+            page + learning_chapter.dashboard(learning_chapter.progress(store, profile))
+            + possibilities.rewards(store.attempts(profile)), history_enabled=True), []
     if method != "POST":
         return "405 Method Not Allowed", error_page(translate("Метод не поддерживается.")), []
     if identity:
@@ -748,7 +750,7 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
             try:
                 origin = auth.origin if auth else application_uri(environ).rstrip("/")
                 status, body, extra_headers = learning_chapter.serve(
-                    store, token, environ, method, learning.LIBRARY["ls-facilitation"][1].resource,
+                    store, token, environ, method,
                     allowed_origin=environ.get("HTTP_ORIGIN") == origin)
                 page = page_shell(body, history_enabled=True) if body else ""
             except (ValueError, UnicodeError):
@@ -758,8 +760,7 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                 status, page = "405 Method Not Allowed", error_page(tr("Метод не поддерживается."))
             else:
                 try:
-                    entry = (learning_chapter.cta(
-                        "facilitation", learning_chapter.completed(store, token, "facilitation")) if store else "")
+                    entry = learning_chapter.library_entry(learning_chapter.progress(store, token)) if store else ""
                     page = page_shell(learning.catalogue(environ.get("QUERY_STRING", ""), chapter_entry=entry),
                                       history_enabled=store is not None)
                 except ValueError:
