@@ -6,11 +6,12 @@ from html import escape
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 from wsgiref.simple_server import make_server
+from wsgiref.util import application_uri
 
 from . import accounts, growth, market_view, possibilities
 from .market import MarketSnapshot
 from .catalog import ARCHIVE, SOURCE
-from . import cabinet, competency_map, learning
+from . import cabinet, competency_map, learning, learning_chapter
 from .i18n import current_locale, localize_request, relative_switch_links, source_text, tr, translate
 from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
@@ -743,12 +744,23 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
             status, page, extra_headers = serve_opportunities(catalog, reference, store, token, environ, method)
         elif path == growth.PATH and store:
             status, page, extra_headers = serve_growth(catalog, reference, market, store, token, environ, method)
+        elif path == learning_chapter.PATH and store:
+            try:
+                origin = auth.origin if auth else application_uri(environ).rstrip("/")
+                status, body, extra_headers = learning_chapter.serve(
+                    store, token, environ, method, learning.LIBRARY["ls-facilitation"][1].resource,
+                    allowed_origin=environ.get("HTTP_ORIGIN") == origin)
+                page = page_shell(body, history_enabled=True) if body else ""
+            except (ValueError, UnicodeError):
+                status, page = "400 Bad Request", error_page(tr("Некорректные параметры."))
         elif path == learning.PATH:
             if method not in {"GET", "HEAD"}:
                 status, page = "405 Method Not Allowed", error_page(tr("Метод не поддерживается."))
             else:
                 try:
-                    page = page_shell(learning.catalogue(environ.get("QUERY_STRING", "")),
+                    entry = (learning_chapter.cta(
+                        "facilitation", learning_chapter.completed(store, token, "facilitation")) if store else "")
+                    page = page_shell(learning.catalogue(environ.get("QUERY_STRING", ""), chapter_entry=entry),
                                       history_enabled=store is not None)
                 except ValueError:
                     status, page = "400 Bad Request", error_page(tr("Некорректные параметры."))
