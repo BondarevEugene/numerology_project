@@ -4,6 +4,7 @@ from io import BytesIO
 import pytest
 from pypdf import PdfReader
 
+from numerology_bot import cta
 from numerology_bot.engine import calculate, parse_birth_date
 from numerology_bot.i18n import ui
 from numerology_bot.observations import LABELS
@@ -35,16 +36,28 @@ def test_valid_leap_date():
 
 
 @pytest.mark.parametrize("lang", ["uk", "ru", "en"])
-def test_pdf_has_two_localized_pages_and_answers_are_separate(lang):
+def test_pdf_has_three_localized_pages_and_answers_are_separate(lang):
     person = calculate(date(1992, 9, 14))
-    raw = render_pdf(person, lang, (4, 2, 3))
+    url = "https://portal.example/route?campaign=pilot"
+    raw = render_pdf(person, lang, (4, 2, 3), portal_url=url)
     pdf = PdfReader(BytesIO(raw))
-    assert len(pdf.pages) == 2
-    cover, content = (page.extract_text() for page in pdf.pages)
+    assert len(pdf.pages) == 3
+    cover, reflection, content = (page.extract_text() for page in pdf.pages)
+    assert ui(lang, "planning") in reflection and ui(lang, "expression") in reflection
+    assert "14 + 9 + 1992 = 2015 → 8" in cover
+    [annotation] = pdf.pages[2]["/Annots"]
+    assert annotation.get_object()["/A"]["/URI"] == url
+    assert cta.BUTTON[lang] in content
     assert ui(lang, "portrait").split()[0] in cover
-    assert ui(lang, "square") in content
+    assert ui(lang, "square").upper() in content
     assert LABELS[lang]["pdf"] in content and "4 / 5" in content
     assert ui(lang, "notice") in cover
-    empty = PdfReader(BytesIO(render_pdf(person, lang))).pages[1].extract_text()
+    empty = PdfReader(BytesIO(render_pdf(person, lang))).pages[2].extract_text()
     assert "4 / 5" not in empty and LABELS[lang]["none"].split()[0] in empty
     assert ui(lang, "notice") in summary(person, lang) and ui(lang, "practice") in details(person, lang)
+
+@pytest.mark.parametrize("url", [None, "http://portal.example", "javascript:alert(1)", "https://me@portal.example"])
+def test_unconfigured_or_unsafe_portal_has_no_link_annotation(url):
+    pdf = PdfReader(BytesIO(render_pdf(calculate(date(1992, 9, 14)), "ru", portal_url=url)))
+    assert "/Annots" not in pdf.pages[2]
+    assert cta.OFFLINE["ru"].split()[0] in pdf.pages[2].extract_text()

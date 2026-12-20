@@ -23,6 +23,7 @@ from aiogram.types import (
     ReplyKeyboardMarkup,
 )
 
+from numerology_bot import cta
 from numerology_bot.engine import Profile, calculate, parse_birth_date
 from numerology_bot.explorer import (
     COPY,
@@ -163,7 +164,7 @@ def prompt_keys(lang):
 
 
 def portal_row(lang: str, url: str | None) -> list:
-    return [[InlineKeyboardButton(text="🧬 " + COPY[lang]["portal"], url=url)]] if url else []
+    return [[InlineKeyboardButton(text="🧬 GENESIS · " + cta.BUTTON[lang], url=url)]] if url else []
 
 
 def pair_keys(visit: Visit, url: str | None, *, result=False) -> InlineKeyboardMarkup:
@@ -336,10 +337,11 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         return True
 
     async def send_pdf(message: Message, user_id: int, visit: Visit):
-        data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores, sample=visit.sample)
+        data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores, sample=visit.sample, portal_url=url)
         if visits.get(user_id) is visit:
             await message.answer_document(
-                BufferedInputFile(data, filename="GENESIS-psychotype.pdf"),
+                BufferedInputFile(data, filename="GENESIS-portrait.pdf"),
+                caption=cta.INVITE[visit.lang] + "\n\n" + cta.SEPARATE[visit.lang] if url else None,
                 reply_markup=_keyboard(portal_row(visit.lang, url)) if url else None,
             )
 
