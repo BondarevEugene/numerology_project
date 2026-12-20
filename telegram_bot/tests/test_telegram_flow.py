@@ -1,5 +1,6 @@
 import asyncio
 from datetime import UTC, datetime
+from io import BytesIO
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.session.base import BaseSession
@@ -10,6 +11,7 @@ from aiogram.methods import (
     SendMessage,
 )
 from aiogram.types import Chat, Message, ReplyKeyboardMarkup, Update
+from pypdf import PdfReader
 
 from numerology_bot.explorer import portal_link
 from numerology_bot.telegram import NAV_LABELS, Visits, bottom_keys, build_router
@@ -132,6 +134,11 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry():
             assert isinstance(result, SendDocument)
             assert result.document.data.startswith(b"%PDF-")
             assert result.reply_markup.inline_keyboard[0][0].url == "https://portal.example/"
+            assert "Побудувати мій маршрут" in result.reply_markup.inline_keyboard[0][0].text
+            assert "а не за датою народження" in result.caption
+            pdf = PdfReader(BytesIO(result.document.data))
+            [annotation] = pdf.pages[2]["/Annots"]
+            assert annotation.get_object()["/A"]["/URI"] == "https://portal.example/"
             now[0] += 900
             await incoming(callback=f"num:{nonce}:topics", markup=portrait_markup, language_code="en")
             prompt = session.calls[-1]
