@@ -112,3 +112,4 @@ body:has(.cab-shell),body:has(.cab-entry) { background:#0b0e0d; color:#e7ede7; }
 @media(max-width:540px) {
   .board-inline .board-body { min-height:345px; }
 }
+.board-surface button { -webkit-tap-highlight-color:transparent; }

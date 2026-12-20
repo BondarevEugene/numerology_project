@@ -95,6 +95,13 @@
       selected.setAttribute("aria-pressed", "true");
       inspector.hidden = false;
       root.classList.add("has-selection");
+      if (matchMedia("(max-width: 1100px)").matches) {
+        const viewBox = view.getBoundingClientRect();
+        const available = Math.max(80, inspector.getBoundingClientRect().top - viewBox.top);
+        x = view.clientWidth / 2 - number(card, "x") * scale;
+        y = available / 2 - number(card, "y") * scale;
+        paint();
+      }
       inspector.querySelector(".board-inspector-close").focus({preventScroll:true});
     });
   }
