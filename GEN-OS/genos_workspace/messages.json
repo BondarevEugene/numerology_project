@@ -2336,5 +2336,65 @@
     "uk": "Вибери професію для старту. Ми покажемо спільні навички, прогалини й суміжні напрями.",
     "en": "Choose a starting occupation to see overlapping skills, gaps and related directions."
   },
-  "Следующий навык:": {"uk":"Наступна навичка:","en":"Next skill:"}
+  "Следующий навык:": {"uk":"Наступна навичка:","en":"Next skill:"},
+  "Сценарии развития": {
+    "uk": "Сценарії розвитку",
+    "en": "Growth scenarios"
+  },
+  "Больше веса общим навыкам; учитывается уже отмеченная подготовка.": {
+    "uk": "Більша вага спільних навичок з урахуванням позначеної підготовки.",
+    "en": "Prioritizes shared skills and takes your self-assessment into account."
+  },
+  "Опора на сильные стороны": {
+    "uk": "Опора на сильні сторони",
+    "en": "Build on strengths"
+  },
+  "Выше ветки, где больше навыков уже отмечено как освоенные.": {
+    "uk": "Вище гілки, де більше навичок уже позначено як опановані.",
+    "en": "Ranks branches higher when more skills are marked as known."
+  },
+  "Через практику": {
+    "uk": "Через практику",
+    "en": "Learn by doing"
+  },
+  "Выше ветки, где есть отмеченные пробелы и готовые мини-задачи.": {
+    "uk": "Вище гілки з позначеними прогалинами й готовими мінізавданнями.",
+    "en": "Favors branches with assessed gaps and available short challenges."
+  },
+  "Меняется порядок альтернатив, а не цель. Это сравнение навыков, не прогноз трудоустройства.": {
+    "uk": "Змінюється порядок альтернатив, а не мета. Це порівняння навичок, а не прогноз працевлаштування.",
+    "en": "Alternatives are reordered; your goal stays put. This compares skills, not chances of employment."
+  },
+  "Мини-задач по отмеченным пробелам:": {
+    "uk": "Мінізавдань для позначених прогалин:",
+    "en": "Short challenges for assessed gaps:"
+  },
+  "Веток с этим навыком:": {
+    "uk": "Гілок із цією навичкою:",
+    "en": "Branches using this skill:"
+  },
+  "Цвета веток": {
+    "uk": "Кольори гілок",
+    "en": "Branch colors"
+  },
+  "ЛИНИЯ РОСТА": {
+    "uk": "ЛІНІЯ ЗРОСТАННЯ",
+    "en": "GROWTH LINE"
+  },
+  "Развитие не по прямой.": {
+    "uk": "Розвиток не по прямій.",
+    "en": "Growth is not a straight line."
+  },
+  "От первой оценки до нового направления: практика превращает шаги в опыт.": {
+    "uk": "Від першої оцінки до нового напряму: практика перетворює кроки на досвід.",
+    "en": "From a first assessment to a new direction: practice turns steps into experience."
+  },
+  "Этапы развития": {
+    "uk": "Етапи розвитку",
+    "en": "Stages of growth"
+  },
+  "Новые возможности": {
+    "uk": "Нові можливості",
+    "en": "New opportunities"
+  }
 }

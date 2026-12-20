@@ -88,6 +88,30 @@ class PossibilitiesTest(unittest.TestCase):
         self.assertEqual((status,headers["Location"]),("303 See Other","/opportunities?role=b"))
         self.assertEqual(self.request(query="",token=token)[1]["Location"],"/opportunities?role=b")
 
+    def test_scenarios_reorder_alternatives_and_keep_explicit_goal(self):
+        current=role("x","Current",[SQL,PYTHON,EXCEL,LISTEN])
+        match=role("match","Related",[SQL,PYTHON,EXCEL,LISTEN,"other"])
+        ready=role("ready","Ready",[EXCEL,LISTEN])
+        practical=role("practical","Learn",[SQL,PYTHON])
+        profiles={r.key:r for r in (current,match,ready,practical)}
+        known={EXCEL,LISTEN}
+        assessed={SQL,PYTHON,EXCEL,LISTEN}
+        modes={name:build(current,profiles,assessed,known,scenario=name)
+               for name in ("balance","ready","practice")}
+        self.assertTrue(all(b[0].profession.key=="x" for b in modes.values()))
+        self.assertEqual([modes[key][1].profession.key for key in modes],["match","ready","practical"])
+        token=self.store.save(None,"a",[EXCEL])
+        response=self.request(query="role=a&scenario=ready",data={"skill":SQL,"level":"known"},token=token)
+        self.assertEqual(response[0],"303 See Other")
+        self.assertIn("scenario=ready",response[1]["Location"])
+        self.assertIsNone(self.store.route_choice(token,PIN))
+        _,_,page=self.request(query="role=a&scenario=practice",token=token)
+        self.assertIn('op-mode-practice" href=',page)
+        self.assertIn('class="op-map scenario-practice"',page)
+        self.assertIn('class="op-meter" aria-hidden="true"',page)
+        self.assertIn("не прогноз трудоустройства",page)
+        self.assertEqual(self.request(query="role=a&scenario=unsupported",token=token)[0],"400 Bad Request")
+
     def test_medal_once_even_with_alias_and_edited_result_no_automatic_proficiency(self):
         token=self.store.save(None,"a",[EXCEL])
         for key, evidence in [(SQL,"Отобрал и сверил четыре записи"),(ALT_SQL,"Проверил десять тестовых записей")]:

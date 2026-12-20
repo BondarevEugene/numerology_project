@@ -20,6 +20,8 @@ class Position:
     panel: str
     skill: str = ""
     current: bool = False
+    meta: str = ""
+    palette: str = ""
 
 
 def layout(plan, vector, methods):
@@ -62,16 +64,17 @@ def render_nodes(nodes, edges, action=None, focus=None, title="Рабочая д
         mid = (x1+x2)//2
         group = a.group if a.group in {"hard", "soft", "known", "gap", "unknown"} else b.group
         # All coordinates and class names are derived from the typed layout.
-        wires.append(f'<path class="board-wire {group}{" is-current" if a.current or b.current else ""}" '
+        wires.append(f'<path class="board-wire {group} {b.palette}{" is-current" if a.current or b.current else ""}" '
                      f'data-from="{edge.source}" data-to="{edge.target}" d="M{x1} {a.y} C{mid} {a.y} {mid} {b.y} {x2} {b.y}" vector-effect="non-scaling-stroke"/>')
     buttons = []
     panels = []
     for node in nodes:
         buttons.append(
             f'<button type="button" class="board-card {node.group}{" is-current" if node.current else ""}'
-            f'{" is-focused" if node.skill and node.skill == focus else ""}" data-node="{node.key}"'
+            f'{" is-focused" if node.skill and node.skill == focus else ""}{(" " + node.palette) if node.palette else ""}" data-node="{node.key}"'
             f' data-x="{node.x}" data-y="{node.y}" style="left:{node.x-CARD_W//2}px;top:{node.y-CARD_H//2}px">'
-            f'<span>{node.tag}</span><strong>{node.title}</strong></button>'
+            f'<span>{node.tag}</span><strong>{node.title}</strong>'
+            + (f'<small class="board-meta">{node.meta}</small>' if node.meta else "") + '</button>'
         )
         choose = (
             f'<form method="post" action="{action}"><input type="hidden" name="board" value="1">'
@@ -85,7 +88,7 @@ def render_nodes(nodes, edges, action=None, focus=None, title="Рабочая д
     mini_width = max(n.x for n in nodes)+145-mini_left
     mini_height = max(n.y for n in nodes)+65-mini_top
     marks = "".join(
-        f'<rect class="mini-mark {n.group}" x="{n.x-CARD_W//2}" y="{n.y-CARD_H//2}" '
+        f'<rect class="mini-mark {n.group} {n.palette}" x="{n.x-CARD_W//2}" y="{n.y-CARD_H//2}" '
         f'width="{CARD_W}" height="{CARD_H}" rx="15"/>' for n in nodes
     )
     return (
