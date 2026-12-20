@@ -14,6 +14,7 @@ SECTIONS = (
     ("/competency-map", "Карта компетенций", "graph"),
     ("/", "Профессии и навыки", "compass"),
     ("/practice", "Практика", "layers"),
+    ("/learning", "Библиотека развития", "book"),
     ("/history", "Мой прогресс", "pulse"),
     ("/route", "Личный маршрут", "route"),
     ("/transfer", "Смежные профессии", "branch"),
@@ -27,6 +28,7 @@ ICONS = {
     "pulse": "M3 18V6m0 12h18M6 14l4-4 4 2 6-6",
     "route": "M5 7h10a4 4 0 0 1 0 8h-3a3 3 0 0 0 0 6h7m-3-3 3 3-3 2M5 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6",
     "branch": "M5 19V7m0 6h7m0 0 5-6m-5 6 5 6M5 7V4m12 3h3m-3 12h3",
+    "book": "M12 6v15m0-15a9 9 0 0 0-9-2v15a9 9 0 0 1 9 2 9 9 0 0 1 9-2V4a9 9 0 0 0-9 2Z",
     "menu": "M4 6h16M4 12h16M4 18h16",
 }
 
@@ -77,7 +79,7 @@ def render(content, *, signed_in, current_account):
         f'<section><h2>{tr("Твой маршрут")}</h2><a href="/opportunities">{tr("Дерево возможностей")}</a>'
         f'<a href="/growth">{tr("План развития")}</a>'
         f'<a href="/history">{tr("Мой прогресс")}</a></section>'
-        f'<section><h2>{tr("Справочники навыков")}</h2><a href="/esco">ESCO</a><a href="/digital">DigComp</a><a href="/competency-map">{tr("Карта компетенций")}</a></section>'
+        f'<section><h2>{tr("Справочники навыков")}</h2><a href="/learning">{tr("Библиотека развития")}</a><a href="/esco">ESCO</a><a href="/digital">DigComp</a><a href="/competency-map">{tr("Карта компетенций")}</a></section>'
         '<div class="cab-foot-line"><span>GEN–OS / GENESIS</span>'
         f'<span>{tr("Закрытый пилот")}</span></div></footer></div><script src="/assets/genos-board.js" defer></script>'
     )

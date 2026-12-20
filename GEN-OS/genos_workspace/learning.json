@@ -14,7 +14,8 @@
       "title": "Сверка и подсчёт в Excel",
       "links": {
         "en": "https://support.microsoft.com/en-us/excel/get-started/use-the-countif-function-in-microsoft-excel",
-        "uk": "https://support.microsoft.com/uk-ua/excel/get-started/use-the-countif-function-in-microsoft-excel"
+        "uk": "https://support.microsoft.com/uk-ua/excel/get-started/use-the-countif-function-in-microsoft-excel",
+        "ru": "https://support.microsoft.com/ru-ru/excel/get-started/use-the-countif-function-in-microsoft-excel"
       }
     },
     "adobe-preflight": {
@@ -39,19 +40,73 @@
       "provider": "OpenLearn · The Open University",
       "kind": "lesson",
       "title": "Как писать понятные рабочие письма",
-      "links": {"en": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=87008&section=3"}
+      "links": {
+        "en": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=87008&section=3"
+      }
     },
     "govuk-clear": {
       "provider": "GOV.UK",
       "kind": "guide",
       "title": "Понятный язык в рабочих сообщениях",
-      "links": {"en": "https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/"}
+      "links": {
+        "en": "https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/"
+      }
     },
     "mozilla-report": {
       "provider": "Mozilla Bugzilla",
       "kind": "guide",
       "title": "Как описать проблему",
-      "links": {"en": "https://bugzilla.mozilla.org/page.cgi?id=bug-writing.html"}
+      "links": {
+        "en": "https://bugzilla.mozilla.org/page.cgi?id=bug-writing.html"
+      }
+    },
+    "prometheus-thinking": {
+      "provider": "Prometheus",
+      "kind": "course",
+      "title": "Критическое мышление в украинском контексте",
+      "links": {
+        "uk": "https://prometheus.org.ua/prometheus-free/ukrainian-context-critical-thinking/"
+      }
+    },
+    "openlearn-fact": {
+      "provider": "OpenLearn · The Open University",
+      "kind": "lesson",
+      "title": "Факт или мнение?",
+      "links": {
+        "en": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=3817&section=1.4.1"
+      }
+    },
+    "openstax-listening": {
+      "provider": "OpenStax · Rice University",
+      "kind": "chapter",
+      "title": "Как менеджеры слушают и передают информацию",
+      "links": {
+        "en": "https://openstax.org/books/organizational-behavior/pages/11-5-the-major-channels-of-management-communication-are-talking-listening-reading-and-writing"
+      }
+    },
+    "openlearn-listening": {
+      "provider": "OpenLearn · The Open University",
+      "kind": "video",
+      "title": "Активное слушание: видео в уроке",
+      "links": {
+        "en": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=136016&section=3.2"
+      }
+    },
+    "ls-facilitation": {
+      "provider": "Liberating Structures",
+      "kind": "method",
+      "title": "Фасилитация: 1–2–4–Все",
+      "links": {
+        "en": "https://www.liberatingstructures.com/1-2-4-all"
+      }
+    },
+    "nhs-walking": {
+      "provider": "NHS",
+      "kind": "guide",
+      "title": "Ходьба как привычка",
+      "links": {
+        "en": "https://www.nhs.uk/live-well/exercise/walking-for-health/"
+      }
     }
   },
   "practices": {
@@ -60,6 +115,11 @@
         "resource": "openlearn-bookkeeping",
         "skill": "Сравнивать записи и проверять расхождения",
         "apply": "Посмотри, как устроены записи. В упражнении сверь суммы по одинаковым номерам, не исправляя источник без подтверждения."
+      },
+      {
+        "resource": "openlearn-fact",
+        "skill": "Отличать проверяемое утверждение от интерпретации.",
+        "apply": "Раздели заметку о расхождении на три строки: наблюдение, версия, что надо проверить."
       }
     ],
     "compare-stock": [
@@ -67,6 +127,11 @@
         "resource": "ms-excel-countif",
         "skill": "Сравнивать записи и проверять расхождения",
         "apply": "Попробуй подсчитать совпадения по коду позиции в учебном списке. Количество сверяй отдельно."
+      },
+      {
+        "resource": "openlearn-fact",
+        "skill": "Отличать проверяемое утверждение от интерпретации.",
+        "apply": "Раздели заметку о расхождении на три строки: наблюдение, версия, что надо проверить."
       }
     ],
     "compare-layout": [
@@ -74,6 +139,11 @@
         "resource": "adobe-preflight",
         "skill": "Сравнивать записи и проверять расхождения",
         "apply": "Посмотри, как проверяют свойства файла. В упражнении сопоставь размеры с брифом; программа не обязательна."
+      },
+      {
+        "resource": "openlearn-fact",
+        "skill": "Отличать проверяемое утверждение от интерпретации.",
+        "apply": "Раздели заметку о расхождении на три строки: наблюдение, версия, что надо проверить."
       }
     ],
     "support": [
