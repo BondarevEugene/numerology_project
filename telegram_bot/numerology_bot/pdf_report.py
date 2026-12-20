@@ -39,15 +39,15 @@ FADE = HexColor("#66564A")
 COPY = {
     "ru": ("Что проверить на опыте", "Где стоит сделать паузу", "Один шаг на сегодня",
            "Как понять, что помогло", "Запиши, что попробовал и что изменилось. Что повторишь завтра?",
-           "Как получено число", "Складываем день, месяц и год; затем складываем цифры до одной цифры.",
+           "Как получен архетип", "Берём только день рождения. Если в нём две цифры, складываем их до одной цифры.",
            "Пять вопросов к себе", "Дополнительные вопросы", "Расчёт и самонаблюдение"),
     "uk": ("Що перевірити на практиці", "Де варто зробити паузу", "Один крок на сьогодні",
            "Як зрозуміти, що допомогло", "Запиши, що спробував і що змінилося. Що повториш завтра?",
-           "Як отримано число", "Додаємо день, місяць і рік, а далі складаємо цифри до однієї цифри.",
+           "Як отримано архетип", "Беремо лише день народження. Якщо в ньому дві цифри, додаємо їх, доки не залишиться одна.",
            "П’ять запитань до себе", "Додаткові запитання", "Розрахунок і самоспостереження"),
     "en": ("What to test in practice", "Where to slow down", "One step today",
            "How to tell what helped", "Write down what you tried and what changed. What would you repeat tomorrow?",
-           "How the number is calculated", "Add the day, month and year, then add the digits until one digit remains.",
+           "How the archetype is calculated", "Use only the day of the month. Add its digits until one digit remains.",
            "Five questions for yourself", "More questions", "Calculation and self-observation"),
 }
 
@@ -135,11 +135,13 @@ def _label(c, value, top, *, x=X, width=CW, color=EMERALD):
 
 
 def _formula(profile):
-    d = profile.birth
-    values = [d.day + d.month + d.year]
-    while values[-1] >= 10:
-        values.append(sum(map(int, str(values[-1]))))
-    return f"{d.day} + {d.month} + {d.year} = " + " → ".join(map(str, values))
+    value = profile.birth.day
+    steps = [str(value)]
+    while value >= 10:
+        digits = list(map(int, str(value)))
+        value = sum(digits)
+        steps.append(" + ".join(map(str, digits)) + f" = {value}")
+    return " → ".join(steps)
 
 
 def _cycle_page(c, profile, lang, report_year):

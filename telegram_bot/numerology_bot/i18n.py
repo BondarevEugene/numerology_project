@@ -8,9 +8,9 @@ UI = {
         "Узнать психотип", "Как это работает", "Язык", "Назад",
         "Введи дату рождения: ДД.ММ.ГГГГ. Например, 14.09.1992.",
         "Проверь дату: день, месяц и четырёхзначный год. Не раньше 1900 года и не позже сегодня.",
-        ("Бот складывает цифры даты по правилам старого Genesis: рассчитывает архетип и квадрат Пифагора. "
+        ("Число архетипа берётся только из дня рождения: 17 → 1 + 7 = 8. Квадрат Пифагора рассчитывается отдельно по полной дате. "
         "Сначала покажет краткий разбор психотипа, а детали можно открыть в чате или скачать в PDF. "
-        "Дату бот хранит в оперативной памяти до 15 минут, без базы и внешних генераторов. "
+        "Дату бот хранит в оперативной памяти до 15 минут, не отправляя её в базу или внешние генераторы. "
         "Переписка при этом может остаться в Telegram."),
         "Подробнее", "Кратко", "Скачать PDF", "Другая дата", "Вымышленная дата для примера",
         "Этот разбор закрыт. Введи дату снова.", "Текущий разбор удалён из памяти бота.",
@@ -25,9 +25,9 @@ UI = {
         "Дізнатися психотип", "Як це працює", "Мова", "Назад",
         "Введи дату народження: ДД.ММ.РРРР. Наприклад, 14.09.1992.",
         "Перевір дату: день, місяць і чотири цифри року. Не раніше 1900 року й не пізніше сьогодні.",
-        ("Бот складає цифри дати за правилами старого Genesis: обчислює архетип і квадрат Піфагора. "
+        ("Число архетипу береться лише з дня народження: 17 → 1 + 7 = 8. Квадрат Піфагора розраховується окремо за повною датою. "
         "Спершу покаже короткий розбір психотипу, а подробиці можна відкрити в чаті або завантажити в PDF. "
-        "Дату бот тримає в оперативній пам’яті до 15 хвилин, без бази та зовнішніх генераторів. "
+        "Дату бот тримає в оперативній пам’яті до 15 хвилин, не надсилаючи її до бази чи зовнішніх генераторів. "
         "Листування при цьому може залишитися в Telegram."),
         "Докладніше", "Коротко", "Завантажити PDF", "Інша дата", "Вигадана дата для прикладу",
         "Цей розбір закрито. Введи дату знову.", "Поточний розбір видалено з пам’яті бота.",
@@ -42,9 +42,9 @@ UI = {
         "Explore my psychotype", "How it works", "Language", "Back",
         "Enter a date of birth as DD.MM.YYYY, for example 14.09.1992.",
         "Check the day, month and four-digit year. Use a date from 1900 through today.",
-        ("The bot applies the original Genesis rules to calculate an archetype and a Pythagorean square. "
+        ("The archetype uses only the day of the month: 17 → 1 + 7 = 8. The Pythagorean square is calculated separately from the full date. "
         "It shows a short psychotype reading first, with details in chat or in a PDF. "
-        "The bot keeps the date in memory for up to 15 minutes, with no database or external generation. "
+        "The bot keeps the date in memory for up to 15 minutes, without sending it to the database or an external generator. "
         "The messages may remain in Telegram."),
         "More details", "Summary", "Download PDF", "Another date", "Example with a fictional date",
         "This reading has closed. Enter a date again.", "This reading was removed from the bot’s memory.",
