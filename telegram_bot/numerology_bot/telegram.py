@@ -196,6 +196,46 @@ def actions(visit: Visit, *, expanded: bool = False, url: str | None = None):
     return _keyboard(rows)
 
 
+RECOVERY = {
+    "uk": ("Цей портрет більше не доступний у пам’яті бота.",
+           "Цей розбір сумісності більше не доступний у пам’яті бота.",
+           "Ввести дату знову", "Ввести обидві дати знову"),
+    "ru": ("Этого портрета больше нет в памяти бота.",
+           "Этого разбора совместимости больше нет в памяти бота.",
+           "Ввести дату снова", "Ввести обе даты снова"),
+    "en": ("This portrait is no longer in the bot’s memory.",
+           "This compatibility reading is no longer in the bot’s memory.",
+           "Enter the date again", "Enter both dates again"),
+}
+
+
+def recovery_locale(query: CallbackQuery, visit: Visit | None) -> str | None:
+    if visit:
+        return visit.lang
+    # Old buttons do not encode language. Recognize only known UI labels,
+    # never recover birth dates or calculations from Telegram message text.
+    markup = query.message.reply_markup if isinstance(query.message, Message) else None
+    if markup:
+        labels = {button.text for row in markup.inline_keyboard for button in row}
+        candidates = []
+        for lang in LANGUAGES:
+            known = {ui(lang, k) for k in ("details", "brief", "pdf", "new", "temperament",
+                                           "planning", "relationships", "expression", "priorities")}
+            known.add("◉ " + COPY[lang]["topics"])
+            known.add(COPY[lang]["choose"])
+            known.add(COPY[lang]["restart"])
+            known.update(f"{icon} {name}" for icon, name in zip(PAIR_ICONS, COPY[lang]["focuses"], strict=True))
+            known.update(f"{icon} {ui(lang, key)}" for icon, key in zip(
+                TOPIC_ICONS, ("temperament", "planning", "relationships", "expression", "priorities"), strict=True,
+            ))
+            if labels & known:
+                candidates.append(lang)
+        if len(candidates) == 1:
+            return candidates[0]
+    locale = (query.from_user.language_code or "").lower().replace("_", "-").split("-", 1)[0]
+    return locale if locale in LANGUAGES else None
+
+
 def today():
     return datetime.now(ZoneInfo("Europe/Kyiv")).date()
 
@@ -265,6 +305,37 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             _button(ui(lang, "back"), "menu:back"),
         ]]))
 
+    async def show_recovery(query: CallbackQuery, visit: Visit | None, *, pair=False):
+        lang = recovery_locale(query, visit)
+        await query.answer()
+        if not lang:
+            # Retain recovery intent through the language picker.
+            mode = "pair" if pair else "portrait"
+            await query.message.answer(WELCOME, reply_markup=_keyboard([
+                [_button(label, f"recover:{mode}:{key}")] for key, label in LANGUAGES.items()
+            ]))
+            return
+        mode = "pair" if pair else "portrait"
+        copy = RECOVERY[lang]
+        await query.message.answer(copy[int(pair)], reply_markup=_keyboard([
+            [_button(copy[2 + int(pair)], f"recover:{mode}:{lang}")],
+        ]))
+
+    @router.callback_query(F.data.startswith("recover:"))
+    async def recover(query: CallbackQuery):
+        if not await accessible_query(query):
+            return
+        _, _, target = query.data.partition(":")
+        mode, _, lang = target.partition(":")
+        await query.answer()
+        if lang not in LANGUAGES:
+            return
+        if mode == "pair":
+            await begin_pair(query.from_user.id, lang, query.message.answer)
+        elif mode == "portrait":
+            visits.put(query.from_user.id, lang)
+            await query.message.answer(ui(lang, "ask"), reply_markup=bottom_keys(lang))
+
     @router.message(CommandStart(), F.chat.type == "private")
     async def start(message: Message):
         if await access(message):
@@ -323,7 +394,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         visit = visits.get(query.from_user.id)
         _, marker, action = query.data.split(":", 2) if query.data.count(":") == 2 else ("", "", "")
         if not visit or not visit.pair_mode or len(visit.pair_dates) != 2 or marker != visit.nonce:
-            await query.answer(ui(visit.lang if visit else "en", "closed"), show_alert=True)
+            await show_recovery(query, visit, pair=True)
             return
         await query.answer()
         if action == "choose":
@@ -341,7 +412,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         parts = query.data.split(":")
         visit = visits.get(query.from_user.id)
         if len(parts) < 3 or not visit or not visit.profile or parts[1] != visit.nonce:
-            await query.answer(ui(visit.lang if visit else "en", "closed"), show_alert=True)
+            await show_recovery(query, visit)
             return
         action = parts[2]
         await query.answer()
