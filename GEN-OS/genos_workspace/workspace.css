@@ -736,3 +736,61 @@ html:has(.vector-board[open]) { overflow:hidden; }
   .lc-track li { font-size:.75rem; }
 }
 .lc-lines .lc-values-link { color:#edc7d2; }
+
+/* GEN–OS skill lab · matte mineral tones, diagrams drawn locally */
+.sl-card,.sl-lab { --sl-ink:#f3eddf; --sl-muted:#c2ccc2; --sl-green:#afd4b1;
+  --sl-copper:#e1bf96; --sl-rule:#43574b; color:var(--sl-ink); }
+.sl-card { display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center; gap:.95rem 1.15rem; padding:clamp(.95rem,3vw,1.6rem);
+  margin:0 0 1.2rem; border-block:1px solid var(--sl-rule);
+  background:linear-gradient(110deg,#202f27,#19241f 72%,#151e19); }
+.sl-medal { width:3rem; height:3rem; display:grid; place-items:center; isolation:isolate;
+  position:relative; color:var(--sl-copper); font-size:.8rem; font-weight:700; }
+.sl-medal::before,.sl-medal::after { content:""; position:absolute; transform:rotate(45deg);
+  inset:.45rem; border:1px solid #8e795f; z-index:-1; }
+.sl-medal::after { inset:.68rem; border-color:#586f60; }
+.sl-card h2 { margin:.15rem 0; font-size:clamp(1.17rem,3vw,1.5rem); }
+.sl-card p { margin:.18rem 0; color:var(--sl-muted); }
+.sl-card .eyebrow,.sl-lab .eyebrow { color:var(--sl-green); letter-spacing:.12em; }
+.sl-card-actions { display:grid; gap:.1rem; align-items:center; justify-items:end; }
+.sl-card .lc-action,.sl-lab .lc-action { color:#1d1913; }
+.sl-card-actions > a:not(.lc-action) { padding:.55rem 0; color:var(--sl-muted); font-size:.83rem; }
+.sl-lab { max-width:57rem; }
+.sl-hero,.sl-practice,.sl-method { padding:clamp(1rem,4vw,2.1rem); margin:.8rem 0; }
+.sl-hero { background:linear-gradient(110deg,#24382d,#19271f 78%); border-bottom:1px solid var(--sl-rule); }
+.sl-hero h1 { font-size:clamp(1.8rem,5vw,3rem); line-height:1.12; margin:.25rem 0 .7rem; }
+.sl-hero p,.sl-practice > p:not(.eyebrow,.error),.sl-method p { color:var(--sl-muted); }
+.sl-hero span { display:inline-flex; border-block:1px solid var(--sl-rule); padding:.45rem 0;
+  color:var(--sl-copper); font-size:.83rem; }
+.sl-method { background:#1c2722; border-inline-start:2px solid #8a7458; }
+.sl-method summary { cursor:pointer; font-weight:650; }
+.sl-method a { color:var(--sl-copper); }
+.sl-practice { background:#18241e; border:1px solid var(--sl-rule); }
+.sl-practice h2 { margin:.2rem 0 .5rem; }
+.sl-practice .lc-choice { min-height:44px; overflow-wrap:anywhere; }
+.sl-graphic { display:block; width:min(100%,31rem); margin:1rem 0; padding:.5rem;
+  background:#111b17; border:1px solid var(--sl-rule); }
+.sl-graphic text { fill:#e7ddca; font:600 15px system-ui,sans-serif; }
+.sl-graphic .sl-axis { fill:none; stroke:#8e9b91; stroke-dasharray:4 4; }
+.sl-graphic .sl-ink,.sl-graphic .sl-alt { fill:none; stroke:#afd4b1; stroke-width:2.2; }
+.sl-graphic .sl-alt { stroke:#e1bf96; stroke-dasharray:5 3; }
+.sl-complete li { padding:.35rem 0; color:var(--sl-green); list-style:none; }
+.sl-complete ul { padding-left:0; }
+.sl-index { display:grid; gap:.7rem; padding-left:0; list-style:none; }
+.sl-index a { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto;
+  gap:.35rem .8rem; padding:1rem; background:#1b2b22; border-inline-start:2px solid #86a28d; }
+.sl-index a > span,.sl-index a > strong { grid-column:1; }
+.sl-index a > span:not(.eyebrow) { color:var(--sl-muted); text-decoration:none; }
+.sl-index b { grid-column:2; grid-row:1/4; color:var(--sl-copper); white-space:nowrap; }
+.sl-card a:focus-visible,.sl-lab a:focus-visible,.sl-lab summary:focus-visible {
+  outline:2px solid var(--sl-copper); outline-offset:3px; }
+@media(max-width:37rem) {
+  .sl-card { grid-template-columns:auto minmax(0,1fr); gap:.6rem .7rem; }
+  .sl-card-actions { grid-column:2; justify-items:start; }
+}
+
+.gl-skills { border-inline-start:2px solid #7b9b82; padding-inline-start:.65rem; }
+.sl-knowledge { border-top:1px solid var(--sl-rule); padding-top:.8rem; margin-top:1rem; }
+.sl-knowledge p { margin:.35rem 0; }
+.sl-knowledge a { display:inline-flex; align-items:center; min-height:44px; }
+.sl-knowledge > a:last-child { color:var(--sl-green); }

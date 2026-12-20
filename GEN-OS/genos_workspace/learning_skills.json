@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "skills": {
+    "neuro-trace": {
+      "title": "Прочитать график потенциала действия",
+      "practice": "neuro-trace",
+      "materials": [
+        {
+          "resource": "openstax-action-potential",
+          "stage": "start"
+        },
+        {
+          "resource": "mit-neuro-recitations",
+          "stage": "deeper"
+        },
+        {
+          "resource": "mit-neuro-problems",
+          "stage": "practice"
+        }
+      ]
+    },
+    "auto-wiring": {
+      "title": "Прочитать электросхему лампы",
+      "practice": "auto-wiring",
+      "materials": [
+        {
+          "resource": "fluke-auto-glossary",
+          "stage": "start"
+        },
+        {
+          "resource": "openstax-series-circuits",
+          "stage": "deeper"
+        },
+        {
+          "resource": "fluke-auto-voltage-drop",
+          "stage": "deeper"
+        }
+      ]
+    },
+    "series-parallel": {
+      "title": "Различать последовательную и параллельную цепи",
+      "practice": null,
+      "materials": [
+        {
+          "resource": "openstax-series-circuits",
+          "stage": "start"
+        }
+      ]
+    }
+  }
+}

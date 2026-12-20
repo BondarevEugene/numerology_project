@@ -107,6 +107,54 @@
       "links": {
         "en": "https://www.nhs.uk/live-well/exercise/walking-for-health/"
       }
+    },
+    "openstax-action-potential": {
+      "provider": "OpenStax · Rice University",
+      "kind": "chapter",
+      "title": "Потенциал действия: фазы на графике",
+      "links": {
+        "en": "https://openstax.org/books/anatomy-and-physiology-2e/pages/12-4-the-action-potential"
+      }
+    },
+    "mit-neuro-recitations": {
+      "provider": "MIT OpenCourseWare",
+      "kind": "lesson",
+      "title": "Разбор MIT: потенциал покоя и потенциал действия",
+      "links": {
+        "en": "https://ocw.mit.edu/courses/9-01-introduction-to-neuroscience-fall-2007/resources/wk03_sechand0917/"
+      }
+    },
+    "mit-neuro-problems": {
+      "provider": "MIT OpenCourseWare",
+      "kind": "lesson",
+      "title": "Задачи MIT по клеточной нейрофизиологии",
+      "links": {
+        "en": "https://ocw.mit.edu/courses/9-01-introduction-to-neuroscience-fall-2007/resources/pset1/"
+      }
+    },
+    "fluke-auto-glossary": {
+      "provider": "Fluke",
+      "kind": "guide",
+      "title": "Автоэлектрика: основные термины",
+      "links": {
+        "en": "https://www.fluke.com/en-us/learn/blog/digital-multimeters/12-automotive-electrical-terms-every-technician-should-know"
+      }
+    },
+    "openstax-series-circuits": {
+      "provider": "OpenStax · Rice University",
+      "kind": "chapter",
+      "title": "Последовательная и параллельная цепь",
+      "links": {
+        "en": "https://openstax.org/books/college-physics-2e/pages/21-1-resistors-in-series-and-parallel"
+      }
+    },
+    "fluke-auto-voltage-drop": {
+      "provider": "Fluke",
+      "kind": "guide",
+      "title": "Падение напряжения и обратный путь цепи",
+      "links": {
+        "en": "https://www.fluke.com/en-us/learn/blog/automotive/electrical-automotive-troubleshooting"
+      }
     }
   },
   "practices": {
