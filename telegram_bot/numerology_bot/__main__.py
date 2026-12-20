@@ -3,11 +3,14 @@ import asyncio
 import logging
 import os
 import re
+import sqlite3
 from contextlib import suppress
 
 from aiogram import Bot, Dispatcher
 from aiogram.exceptions import TelegramConflictError
 
+from numerology_bot.stars import Orders, Settings
+from numerology_bot.stars_flow import StarsPDF
 from numerology_bot.telegram import Visits, build_router
 
 LOG = logging.getLogger("numerology")
@@ -32,10 +35,15 @@ def configuration() -> tuple[str, frozenset[int] | None]:
     return token, ids
 
 
-async def clean_expired(visits: Visits):
+async def clean_expired(visits: Visits, orders: Orders | None = None):
     while True:
         await asyncio.sleep(60)
         visits.purge()
+        if orders:
+            try:
+                await asyncio.to_thread(orders.prune)
+            except (OSError, sqlite3.Error) as error:
+                LOG.warning("Payment retention sweep failed (%s)", type(error).__name__)
 
 
 async def run():
@@ -45,14 +53,22 @@ async def run():
     url = os.getenv("GENESIS_PORTAL_URL")
     if url is None:
         url = os.getenv("NUMEROLOGY_PORTAL_URL", "")
-    router.include_router(build_router(allowed, visits, portal_url=url))
+    settings = Settings.from_env()
+    try:
+        orders = Orders.from_env()
+        if orders:
+            await asyncio.to_thread(orders.prune)
+    except (OSError, ValueError, sqlite3.Error) as error:
+        LOG.error("Payment storage is unavailable (%s)", type(error).__name__)
+        orders = None
+    router.include_router(build_router(allowed, visits, portal_url=url, stars=StarsPDF(settings, orders)))
     async with Bot(token) as bot:
         # Never delete an existing webhook or its updates. A reused token must
         # not take another deployment offline.
         info = await bot.get_webhook_info()
         if info.url:
             raise SetupError("This token already uses a webhook. Use a new dedicated bot.")
-        clean = asyncio.create_task(clean_expired(visits))
+        clean = asyncio.create_task(clean_expired(visits, orders))
         try:
             await router.start_polling(bot, allowed_updates=router.resolve_used_update_types(),
                                        close_bot_session=False, handle_as_tasks=False)
