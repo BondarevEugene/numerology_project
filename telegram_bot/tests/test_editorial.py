@@ -47,7 +47,7 @@ def test_dsn_readonly_verified_and_only_two_bound_parameters(monkeypatch):
 
     async def connect(**kw):
         assert kw["sslmode"] == "verify-full"
-        assert kw["sslrootcert"] == "system"
+        assert kw["sslrootcert"] == editorial._root_cert()
         assert kw["channel_binding"] == "require"
         return Connection()
 
@@ -253,7 +253,7 @@ def test_adapter_logs_allowlisted_cause_never_raw_error_or_credentials(monkeypat
 
     async def connect(**kw):
         assert kw["connect_timeout"] == 5
-        assert kw["sslmode"] == "verify-full" and kw["sslrootcert"] == "system"
+        assert kw["sslmode"] == "verify-full" and kw["sslrootcert"] == editorial._root_cert()
         assert kw["channel_binding"] == "require"
         raise getattr(errors, error_class)("raw-sensitive-detail")
 
@@ -278,3 +278,42 @@ def test_invalid_config_and_timeout_explain_fallback_without_leaks(monkeypatch, 
     assert "stage=config reason=invalid_connection_config" in caplog.text
     assert "stage=lookup reason=timeout" in caplog.text
     assert "secret" not in caplog.text and "example.com" not in caplog.text
+
+
+@pytest.mark.parametrize(("driver_text", "reason"), [
+    ('FATAL: password authentication failed for user "private-role"', "password_authentication"),
+    ('FATAL: role "private-role" does not exist', "role_unavailable"),
+    ('FATAL: role "private-role" is not permitted to log in', "role_unavailable"),
+    ('FATAL: database "private-db" does not exist', "database_missing"),
+    ('server certificate for "private-cert" does not match host name "private-host"', "tls_hostname"),
+    ('SSL error: certificate verify failed', "tls_trust"),
+    ('root certificate file "/private-root" does not exist', "tls_trust"),
+    ('channel binding required but not supported by server’s authentication request', "channel_binding"),
+    ('could not translate host name "private-host" to address: Name or service not known', "dns"),
+    ('Connection refused', "connection_refused"),
+    ('FATAL: This IP address is not allowed to connect to this endpoint', "ip_not_allowed"),
+    ('FATAL: endpoint is disabled', "endpoint_unavailable"),
+    ('timeout expired', "timeout"),
+    ('unrecognized reason, see private log', "transport_or_handshake"),
+])
+def test_unstructured_driver_error_uses_only_allowlisted_public_hint(monkeypatch, caplog, driver_text, reason):
+    from psycopg import OperationalError
+
+    async def connect(**kw):
+        raise OperationalError('connection to server at "private-host", port 5432 failed: ' + driver_text)
+
+    monkeypatch.setattr(editorial.AsyncConnection, "connect", connect)
+    monkeypatch.setenv("NUMEROLOGY_EDITORIAL_DATABASE_URL", "postgresql://reader:synthetic@fixture.test/db")
+    catalog = editorial.EditorialCatalog.from_env()
+    assert asyncio.run(catalog.get(8, "ru")) is None
+    assert f"stage=connect reason={reason}" in caplog.text
+    assert "private" not in caplog.text and "fixture.test" not in caplog.text and driver_text not in caplog.text
+
+
+
+def test_reader_uses_installed_distro_ca_bundle_with_system_store_only_when_absent(monkeypatch, tmp_path):
+    bundle = tmp_path / "ca-certificates.crt"
+    monkeypatch.setattr(editorial, "DISTRO_CA_BUNDLE", bundle)
+    assert editorial._root_cert() == "system"
+    bundle.write_text("fixture; cert parsing belongs to OpenSSL")
+    assert editorial._root_cert() == str(bundle)
