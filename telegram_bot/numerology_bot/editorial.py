@@ -4,9 +4,12 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
+import socket
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from unicodedata import category
 
 from psycopg import AsyncConnection, Error, OperationalError
@@ -26,6 +29,7 @@ INTERACTIVE_TIMEOUT = 1.5
 READ_TIMEOUT = 7
 CACHE_TTL = 300
 RETRY_TTL = 30
+DISTRO_CA_BUNDLE = Path("/etc/ssl/certs/ca-certificates.crt")
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,11 +84,54 @@ def _category(error: Exception) -> str:
     return "other"
 
 
+# libpq can surface a plain OperationalError during connection setup even when
+# PostgreSQL supplied a useful reason. These allow-listed English signatures
+# map to static codes only; the message is never attached to our error or logs.
+_CONNECT_SIGNATURES = tuple((re.compile(pattern, re.IGNORECASE), value) for pattern, value in (
+    (r'\bfatal:\s+password authentication failed for user\b', "password_authentication"),
+    (r'\bfatal:\s+role "[^"\r\n]*" (?:does not exist|is not permitted to log in)\b', "role_unavailable"),
+    (r'\bfatal:\s+database "[^"\r\n]*" does not exist\b', "database_missing"),
+    (r'\b(?:server|ssl) certificate[^\r\n]* does not match host name\b', "tls_hostname"),
+    ((r'\b(?:certificate verify failed|could not load system root certificate paths|'
+     r'could not read root certificate file|root certificate file "[^"\r\n]*" does not exist)\b'), "tls_trust"),
+    (r'\b(?:channel binding (?:is )?required|scram channel binding check failed)\b', "channel_binding"),
+    ((r'\b(?:could not translate host name|failed to resolve host|'
+     r'temporary failure in name resolution|name or service not known)\b'), "dns"),
+    (r'\bconnection refused\b', "connection_refused"),
+    ((r'\b(?:this ip address is not allowed to connect to this endpoint|'
+     r'ip address [\da-f:.]+ is not allowed to connect to this endpoint)\b'), "ip_not_allowed"),
+    (r'\b(?:endpoint is disabled|endpoint has been disabled|endpoint is not active)\b', "endpoint_unavailable"),
+    (r'\b(?:connection timed out|timeout expired)\b', "timeout"),
+))
+
+
+def _connect_category(error: Exception) -> str:
+    if isinstance(error, socket.gaierror):
+        return "dns"
+    if isinstance(error, ConnectionRefusedError):
+        return "connection_refused"
+    # Keep structured diagnoses for all but the broad transport/auth families.
+    reason = _category(error)
+    if reason not in {"transport", "transport_or_handshake", "authentication"}:
+        return reason
+    detail = str(error)[:4096]
+    for signature, code in _CONNECT_SIGNATURES:
+        if signature.search(detail):
+            return code
+    return reason
+
+
 class _ReadFailure(Exception):
     def __init__(self, stage: str, reason: str):
         super().__init__()
         self.stage = stage
         self.reason = reason
+
+
+def _root_cert() -> str:
+    # The binary wheel can link OpenSSL built with its own default directories
+    # rather than Debian's system store. Prefer the installed distro CA bundle.
+    return str(DISTRO_CA_BUNDLE) if DISTRO_CA_BUNDLE.is_file() else "system"
 
 
 def _reader(dsn: str):
@@ -95,14 +142,14 @@ def _reader(dsn: str):
             or "," in params["host"]
             or set(params) - {"host", "port", "dbname", "user", "password", "sslmode", "channel_binding"}):
         raise ValueError
-    params.update(sslmode="verify-full", sslrootcert="system", channel_binding="require",
+    params.update(sslmode="verify-full", sslrootcert=_root_cert(), channel_binding="require",
                   gssencmode="disable", connect_timeout=5)
 
     async def read(number, locale):
         try:
             connection = await AsyncConnection.connect(**params, row_factory=dict_row)
         except (Error, OSError) as error:
-            raise _ReadFailure("connect", _category(error)) from None
+            raise _ReadFailure("connect", _connect_category(error)) from None
         try:
             async with connection:
                 await connection.execute("SET TRANSACTION READ ONLY")
