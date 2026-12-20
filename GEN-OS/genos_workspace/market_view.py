@@ -83,6 +83,20 @@ def render(snapshot, query, *, growth_enabled=False):
            if item["median_min"] is not None else f'<span>{tr("Недостаточно данных")}</span>')
         + '</li>' for item in data["salary"]
     )
+    cover = data.get("pay_coverage")
+    coverage = (
+        f'<p class="muted">{tr("Сумму указали:")} <strong>{cover["disclosed"]} / {data["vacancies"]}</strong>'
+        f' · {tr("Сопоставимая оплата:")} <strong>{cover["comparable"]}</strong></p>'
+        if cover is not None else ""
+    )
+    def vacancy_meta(row):
+        parts = [row["source"], row["observed"], tr(DECISIONS[row["decision"]])]
+        if row.get("employment"):
+            parts.append(row["employment"])
+        if row.get("source_updated"):
+            parts.append(tr("Обновлено у источника:") + " " + row["source_updated"])
+        return escape(" · ".join(parts))
+
     observed = "".join(
         f'<li>{label(skill)} <strong>{skill["mentions"]}</strong></li>' for skill in data["observed_skills"][:20]
     )
@@ -93,7 +107,7 @@ def render(snapshot, query, *, growth_enabled=False):
     standards = "".join(f'<li>{label(row)}</li>' for row in data["reference_skills"][:35])
     listing = "".join(
         f'<li><a href="{escape(row["url"])}" target="_blank" rel="noopener noreferrer">{escape(row["title"])} ↗</a>'
-        f'<span>{escape(row["source"])} · {escape(row["observed"])} · {tr(DECISIONS[row["decision"]])}</span></li>'
+        f'<span>{vacancy_meta(row)}</span></li>'
         for row in data["examples"]
     )
     self_check = "/?" + urlencode({"role": role.removeprefix("onet:")})
@@ -113,7 +127,7 @@ def render(snapshot, query, *, growth_enabled=False):
         + (f'<ul class="market-list">{observed}</ul>' if observed else f'<p>{tr("Совпадений пока нет.")}</p>')
         + f'</section><section class="panel"><h2>{tr("Зарплаты в объявлениях")}</h2>'
         f'<p class="muted">{tr("Медианы нижних и верхних границ по сопоставимым объявлениям. Не оценка всей профессии.")}</p>'
-        + (f'<ul class="market-list">{salary_rows}</ul>' if salary_rows else
+        + coverage + (f'<ul class="market-list">{salary_rows}</ul>' if salary_rows else
            f'<p>{tr("Нет сопоставимых раскрытых зарплат.")}</p>')
         + f'</section></div><section class="panel"><h2>{tr("Ориентиры справочников")}</h2>'
         f'<details><summary>{tr("Навыки из справочника")}</summary><ul>{standards}</ul></details>'
