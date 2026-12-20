@@ -1,7 +1,7 @@
-"""Three-page GENESIS portrait, built locally from the same content as Telegram."""
+"""Multi-page GENESIS portrait, built locally from the same content as Telegram."""
 from functools import lru_cache
 from io import BytesIO
-from math import sin
+from math import cos, radians, sin
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -13,7 +13,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph
 
-from numerology_bot import cta
+from numerology_bot import cta, cycle
+from numerology_bot.editorial import Editorial
 from numerology_bot.engine import Profile
 from numerology_bot.explorer import portal_link
 from numerology_bot.i18n import ui
@@ -117,7 +118,7 @@ def _chromosome(c, x, y, width, height, *, face=MINT):
     c.restoreState()
 
 
-def _page(c, lang, number):
+def _page(c, lang, number, total):
     c.setFillColor(PAPER)
     c.rect(0, 0, W, H, fill=1, stroke=0)
     _chromosome(c, X + 7, H - 61, 5, 21, face=EMERALD)
@@ -126,7 +127,7 @@ def _page(c, lang, number):
     _rule(c, H - 76)
     _rule(c, 54)
     _text(c, ui(lang, "notice"), 44, width=CW - 65, size=8, leading=11, color=SOFT)
-    _text(c, f"0{number} / 03", 44, width=59, x=W - X - 51, size=8, leading=11, color=EMERALD, font="Bold")
+    _text(c, f"{number:02d} / {total:02d}", 44, width=59, x=W - X - 51, size=8, leading=11, color=EMERALD, font="Bold")
 
 
 def _label(c, value, top, *, x=X, width=CW, color=EMERALD):
@@ -141,10 +142,59 @@ def _formula(profile):
     return f"{d.day} + {d.month} + {d.year} = " + " → ".join(map(str, values))
 
 
+def _cycle_page(c, profile, lang, report_year):
+    year, sums = cycle.personal_year(profile.birth, report_year)
+    active = sums[-1]
+    tag, title, prompt, convention, notice, names, questions = cycle.COPY[lang]
+    _label(c, f"{tag}  /  {year}", 737)
+    _text(c, title, 700, size=30, leading=37, font="Display")
+
+    cx, cy = W / 2, 522
+    outer, inner = 119, 81
+    for phase in range(1, 10):
+        mid = 90 - (phase - 1) * 40
+        start, end = mid - 18, mid + 18
+        path = c.beginPath()
+        path.arc(cx-outer, cy-outer, cx+outer, cy+outer, startAng=start, extent=36)
+        path.arcTo(cx-inner, cy-inner, cx+inner, cy+inner, startAng=end, extent=-36)
+        path.close()
+        c.setFillColor(BUTTON if phase == active else TILE)
+        c.setStrokeColor(MINT if phase == active else FADE)
+        c.setLineWidth(1.25 if phase == active else .75)
+        c.drawPath(path, fill=1, stroke=1)
+        c.setFont("Bold", 19 if phase == active else 15)
+        c.setFillColor(LIGHT if phase == active else SOFT)
+        c.drawCentredString(cx + 100*cos(radians(mid)), cy + 100*sin(radians(mid)) - 5, str(phase))
+
+    c.setFont("Display", 47)
+    c.setFillColor(COPPER)
+    c.drawCentredString(cx, cy-10, str(active))
+    c.setFont("Bold", 10)
+    c.setFillColor(MINT)
+    c.drawCentredString(cx, cy-33, str(year))
+
+    tile_w = (CW - 20) / 3
+    for index, name in enumerate(names):
+        xx, yy = X + (tile_w+10)*(index % 3), 363 - 34*(index // 3)
+        chosen = index + 1 == active
+        _rect(c, xx, yy, tile_w, 29, BUTTON if chosen else TILE, 4, border=MINT if chosen else FADE)
+        _text(c, f"{index + 1:02d}  {name}", yy+21, x=xx+8, width=tile_w-15, size=10, leading=14,
+              font="Bold" if chosen else "Body", color=LIGHT if chosen else SOFT)
+
+    _label(c, prompt, 260)
+    y = _text(c, questions[active-1], 240, size=17, leading=24, font="Display")
+    _rule(c, y-16)
+    equation = f"{profile.birth.day} + {profile.birth.month} + {year} = " + " → ".join(map(str, sums))
+    y = _text(c, equation, y-30, size=14, leading=19, font="Bold", color=EMERALD)
+    y = _text(c, convention, y-8, size=10, leading=16, color=SOFT)
+    _text(c, notice, y-8, size=10, leading=15, color=MINT)
+
+
 def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), *,
-               sample: bool = False, portal_url: str | None = None) -> bytes:
+               sample: bool = False, portal_url: str | None = None, editorial: Editorial | None = None,
+               report_year: int | None = None) -> bytes:
     _fonts()
-    doc = report_content(profile, lang)
+    doc = report_content(profile, lang, editorial=editorial)
     words = COPY[lang]
     url = portal_link(portal_url or "")
     out = BytesIO()
@@ -152,7 +202,9 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
     c.setTitle(ui(lang, "portrait") + " · GENESIS")
     c.setAuthor("OmniFactory")
     c.setSubject("GENESIS · Numerology reflection")
-    _page(c, lang, 1)
+    has_editorial = bool(doc["describing"])
+    total = 5 if has_editorial else 4
+    _page(c, lang, 1, total)
     _rect(c, X, 462, CW, 291, CHARCOAL, 16, border=FADE)
     _label(c, f"{ui(lang, 'signature')}  /  {profile.birth:%d.%m.%Y}", 724, x=X+24, width=315, color=MINT)
     _text(c, ui(lang, "portrait"), 683, x=X+22, width=302, size=36, leading=42, font="Display", color=LIGHT)
@@ -163,22 +215,40 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
     c.setFont("Display", 51)
     c.setFillColor(COPPER)
     c.drawCentredString(459, 517, str(profile.archetype))
-    y = _label(c, words[0], 433)
-    y = _text(c, doc["strength"], y-3, size=16, leading=22, font="Display")
-    y = _label(c, words[1], y-18)
-    y = _text(c, doc["risk"], y-3, size=16, leading=22, font="Display")
-    y -= 20
-    _rule(c, y)
-    y = _label(c, words[2], y-14)
-    y = _text(c, doc["step"], y-4, size=15, leading=21, font="Display")
-    y = _label(c, words[3], y-16)
+    if has_editorial:
+        y = _label(c, words[0], 433)
+        y = _text(c, doc["strength"], y-3, size=16, leading=22, font="Display")
+        y = _label(c, words[3], y-26)
+    else:
+        y = _label(c, words[0], 433)
+        y = _text(c, doc["strength"], y-3, size=16, leading=22, font="Display")
+        y = _label(c, words[1], y-18)
+        y = _text(c, doc["risk"], y-3, size=16, leading=22, font="Display")
+        y -= 20
+        _rule(c, y)
+        y = _label(c, words[2], y-14)
+        y = _text(c, doc["step"], y-4, size=15, leading=21, font="Display")
+        y = _label(c, words[3], y-16)
     y = _text(c, words[4], y-3, size=11, leading=16, color=SOFT)
     y = _label(c, words[5], y-17)
     y = _text(c, _formula(profile), y-3, size=13, leading=18, color=EMERALD, font="Bold")
     _text(c, words[6], y-2, size=10, leading=14, color=SOFT)
     c.showPage()
 
-    _page(c, lang, 2)
+    if has_editorial:
+        _page(c, lang, 2, total)
+        title = {"ru": "Портрет в деталях", "uk": "Портрет у деталях", "en": "Portrait in detail"}[lang]
+        _label(c, f"{ui(lang, 'archetype')} {profile.archetype}", 734)
+        y = _text(c, title, 696, size=29, leading=37, font="Display")
+        y = _text(c, doc["title"], y-11, size=17, leading=23, font="Display", color=EMERALD)
+        y = _text(c, doc["describing"], y-19, size=14, leading=20, color=LIGHT)
+        for heading, key in ((words[0], "strength"), (words[1], "risk"), (words[2], "step")):
+            _rule(c, y-16)
+            y = _label(c, heading, y-29)
+            y = _text(c, doc[key], y-4, size=13, leading=19)
+        c.showPage()
+
+    _page(c, lang, total - 2, total)
     y = _text(c, words[7], 741, size=29, leading=38, font="Display") - 22
     for i,(key, prompt) in enumerate(doc["sections"], 1):
         _label(c, f"{i:02d}", y, width=37, color=EMERALD)
@@ -192,7 +262,11 @@ def render_pdf(profile: Profile, lang: str, observations: tuple[int, ...] = (), 
         y = _text(c, prompt, y-4, size=11, leading=15, color=SOFT)
     c.showPage()
 
-    _page(c, lang, 3)
+    _page(c, lang, total - 1, total)
+    _cycle_page(c, profile, lang, report_year)
+    c.showPage()
+
+    _page(c, lang, total, total)
     y = _text(c, words[9], 741, size=27, leading=35, font="Display") - 22
     _label(c, ui(lang, "square"), y, x=X, width=198)
     for i, group in enumerate(((1, 4, 7), (2, 5, 8), (3, 6, 9))):

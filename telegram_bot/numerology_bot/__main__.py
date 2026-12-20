@@ -9,6 +9,7 @@ from contextlib import suppress
 from aiogram import Bot, Dispatcher
 from aiogram.exceptions import TelegramConflictError
 
+from numerology_bot.editorial import EditorialCatalog
 from numerology_bot.monitoring import Metrics, MonitorSettings, run_monitor
 from numerology_bot.stars import Orders, Settings
 from numerology_bot.stars_flow import StarsPDF
@@ -66,6 +67,7 @@ async def run():
     metrics = Metrics() if monitor_settings else None
     router.include_router(build_router(
         allowed, visits, portal_url=url, stars=StarsPDF(settings, orders, metrics=metrics), metrics=metrics,
+        editorial_catalog=EditorialCatalog.from_env(),
     ))
     async with Bot(token) as bot:
         # Never delete an existing webhook or its updates. A reused token must

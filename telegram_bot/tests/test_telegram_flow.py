@@ -139,7 +139,7 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry(monkeypatch):
             assert "Побудувати мій маршрут" in result.reply_markup.inline_keyboard[0][0].text
             assert "а не за датою народження" in result.caption
             pdf = PdfReader(BytesIO(result.document.data))
-            [annotation] = pdf.pages[2]["/Annots"]
+            [annotation] = pdf.pages[-1]["/Annots"]
             assert annotation.get_object()["/A"]["/URI"] == "https://portal.example/"
             assert (metrics.pdf_delivered, metrics.pdf_failed) == (2, 0)
 
