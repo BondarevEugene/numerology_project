@@ -113,7 +113,9 @@ def test_live_telegram_portrait_and_pdf_use_same_snapshot_even_after_catalog_exp
     async def case():
         calls = []
         now = [1000.0]
-        profile = calculate(FICTIONAL_DATE)
+        birth = date(2001, 2, 17)
+        profile = calculate(birth)
+        assert profile.archetype == 8
 
         async def read(number, lang):
             calls.append((number, lang))
@@ -136,7 +138,7 @@ def test_live_telegram_portrait_and_pdf_use_same_snapshot_even_after_catalog_exp
 
         try:
             visits.put(20, locale)
-            await feed({"update_id": 1, "message": dict(message, text=FICTIONAL_DATE.strftime("%d.%m.%Y"))})
+            await feed({"update_id": 1, "message": dict(message, text=birth.strftime("%d.%m.%Y"))})
             assert MARKERS[locale] in session.calls[-1].text
             visit = visits.get(20)
             now[0] += editorial.CACHE_TTL + 1
@@ -144,16 +146,17 @@ def test_live_telegram_portrait_and_pdf_use_same_snapshot_even_after_catalog_exp
                 "id": "fixture", "from": user, "chat_instance": "fake",
                 "data": f"num:{visit.nonce}:download", "message": dict(message, text="fixture"),
             }})
-            assert calls == [(profile.archetype, locale)]
+            assert calls == [(8, locale)]
             result = session.calls[-1]
             assert isinstance(result, SendDocument)
             pdf = PdfReader(BytesIO(result.document.data))
             assert len(pdf.pages) == 5
+            assert "17 → 1 + 7 = 8" in pdf.pages[0].extract_text()
             assert (MARKERS[locale] + ".") in pdf.pages[1].extract_text()
             [link] = pdf.pages[-1]["/Annots"]
             assert link.get_object()["/A"]["/URI"] == PORTAL
 
-            await feed({"update_id": 3, "message": dict(message, text=FICTIONAL_DATE.strftime("%d.%m.%Y"))})
+            await feed({"update_id": 3, "message": dict(message, text=birth.strftime("%d.%m.%Y"))})
             assert MARKERS[locale] not in session.calls[-1].text
             assert report_content(profile, locale)["title"] in session.calls[-1].text
             fresh = visits.get(20)
@@ -190,3 +193,88 @@ def test_pdf_symbolic_cycle_equation_labels_and_phase_prompt(lang):
     assert "14 + 9 + 2026 = 2049 → 15 → 6" in content
     assert copy[4] in content and copy[6][5] in content
     assert all(phase in content for phase in copy[5])
+
+
+def test_cold_database_warms_one_row_without_blocking_chat_or_switching_existing_result(caplog):
+    async def case():
+        permit = asyncio.Event()
+        reads = []
+
+        async def cold_read(number, lang):
+            reads.append((number, lang))
+            await permit.wait()
+            return row(number, lang)
+
+        catalog = editorial.EditorialCatalog(cold_read, timeout=1, interactive_timeout=.005)
+        assert await catalog.get(2, "en") is None  # current portrait can use bundled snapshot
+        assert await catalog.get(3, "uk") is None
+        assert reads == [(2, "en")]
+        permit.set()
+        warmed = await catalog.get(2, "en")
+        assert warmed.title == MARKERS["en"]
+        assert await catalog.get(2, "en") == warmed
+        assert reads == [(2, "en")]
+        await catalog.close()
+
+    with caplog.at_level("INFO", logger="numerology.editorial"):
+        asyncio.run(case())
+    assert "source=database" in caplog.text
+
+
+def test_shutdown_cancels_the_single_pending_lookup():
+    async def case():
+        stopped = asyncio.Event()
+
+        async def read(*key):
+            try:
+                await asyncio.Event().wait()
+            finally:
+                stopped.set()
+
+        catalog = editorial.EditorialCatalog(read, timeout=20, interactive_timeout=.005)
+        assert await catalog.get(1, "ru") is None
+        await catalog.close()
+        assert stopped.is_set()
+
+    asyncio.run(case())
+
+
+@pytest.mark.parametrize(("error_class", "reason"), [
+    ("InvalidPassword", "authentication"),
+    ("InsufficientPrivilege", "permissions"),
+    ("UndefinedTable", "table_missing"),
+    ("UndefinedColumn", "column_missing"),
+    ("QueryCanceled", "query_timeout"),
+    ("ConnectionTimeout", "timeout"),
+    ("OperationalError", "transport_or_handshake"),
+])
+def test_adapter_logs_allowlisted_cause_never_raw_error_or_credentials(monkeypatch, caplog, error_class, reason):
+    from psycopg import errors
+
+    async def connect(**kw):
+        assert kw["connect_timeout"] == 5
+        assert kw["sslmode"] == "verify-full" and kw["sslrootcert"] == "system"
+        assert kw["channel_binding"] == "require"
+        raise getattr(errors, error_class)("raw-sensitive-detail")
+
+    monkeypatch.setattr(editorial.AsyncConnection, "connect", connect)
+    monkeypatch.setenv("NUMEROLOGY_EDITORIAL_DATABASE_URL",
+                      "postgresql://secret_user:secret_password@my-secret-host.example/some_db?sslmode=require")
+    catalog = editorial.EditorialCatalog.from_env()
+    assert asyncio.run(catalog.get(2, "en")) is None
+    assert "stage=connect" in caplog.text and f"reason={reason}" in caplog.text
+    assert all(part not in caplog.text for part in ("raw-sensitive-detail", "secret_user", "secret_password",
+                                                    "my-secret-host", "some_db"))
+
+
+def test_invalid_config_and_timeout_explain_fallback_without_leaks(monkeypatch, caplog):
+    async def slow(*key):
+        await asyncio.sleep(60)
+
+    monkeypatch.setenv("NUMEROLOGY_EDITORIAL_DATABASE_URL", "not-postgres://secret@example.com")
+    assert asyncio.run(editorial.EditorialCatalog.from_env().get(3, "ru")) is None
+    catalog = editorial.EditorialCatalog(slow, timeout=.005)
+    assert asyncio.run(catalog.get(3, "ru")) is None
+    assert "stage=config reason=invalid_connection_config" in caplog.text
+    assert "stage=lookup reason=timeout" in caplog.text
+    assert "secret" not in caplog.text and "example.com" not in caplog.text

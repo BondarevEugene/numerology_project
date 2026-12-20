@@ -65,9 +65,10 @@ async def run():
         orders = None
     monitor_settings = MonitorSettings.from_env()
     metrics = Metrics() if monitor_settings else None
+    editorial_catalog = EditorialCatalog.from_env()
     router.include_router(build_router(
         allowed, visits, portal_url=url, stars=StarsPDF(settings, orders, metrics=metrics), metrics=metrics,
-        editorial_catalog=EditorialCatalog.from_env(),
+        editorial_catalog=editorial_catalog,
     ))
     async with Bot(token) as bot:
         # Never delete an existing webhook or its updates. A reused token must
@@ -84,6 +85,7 @@ async def run():
             await router.start_polling(bot, allowed_updates=router.resolve_used_update_types(),
                                        close_bot_session=False, handle_as_tasks=False)
         finally:
+            await editorial_catalog.close()
             tasks = (clean, monitor) if monitor else (clean,)
             for task in tasks:
                 task.cancel()

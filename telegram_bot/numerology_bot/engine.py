@@ -82,5 +82,5 @@ def calculate(birth: date) -> Profile:
     digits = base + "".join(map(str, working))
     # The legacy calculator rendered empty cells as '-', then the interpreter
     # used len('-') == 1. Work with raw integer counts so empty truly means zero.
-    return Profile(birth, digit_root(birth.day + birth.month + birth.year), working,
+    return Profile(birth, digit_root(birth.day), working,
                    tuple(digits.count(str(number)) for number in range(1, 10)))

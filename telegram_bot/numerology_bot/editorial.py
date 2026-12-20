@@ -9,8 +9,9 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from unicodedata import category
 
-from psycopg import AsyncConnection, Error
+from psycopg import AsyncConnection, Error, OperationalError
 from psycopg.conninfo import conninfo_to_dict
+from psycopg.errors import ConnectionTimeout
 from psycopg.rows import dict_row
 
 LOG = logging.getLogger("numerology.editorial")
@@ -21,7 +22,8 @@ SELECT number, locale, title, describing, action_power, shadow_side, growth_poin
 FROM public.numerologics_editorial_v1
 WHERE number = %s AND locale = %s
 """
-READ_TIMEOUT = 1.5
+INTERACTIVE_TIMEOUT = 1.5
+READ_TIMEOUT = 7
 CACHE_TTL = 300
 RETRY_TTL = 30
 
@@ -53,6 +55,38 @@ def validate(row, number, locale) -> Editorial | None:
     return Editorial(number, locale, **fields)
 
 
+SQLSTATE_CATEGORIES = {
+    "28P01": "authentication",
+    "28000": "authentication",
+    "42501": "permissions",
+    "42P01": "table_missing",
+    "42703": "column_missing",
+    "3D000": "database_missing",
+    "57014": "query_timeout",
+    "08001": "transport",
+    "08006": "transport",
+}
+
+
+def _category(error: Exception) -> str:
+    if isinstance(error, (TimeoutError, ConnectionTimeout)):
+        return "timeout"
+    if isinstance(error, Error) and error.sqlstate in SQLSTATE_CATEGORIES:
+        return SQLSTATE_CATEGORIES[error.sqlstate]
+    if isinstance(error, (OperationalError, OSError)):
+        # libpq often provides no structured SQLSTATE for a startup error;
+        # credentials, TLS and networking cannot be distinguished without parsing raw text.
+        return "transport_or_handshake"
+    return "other"
+
+
+class _ReadFailure(Exception):
+    def __init__(self, stage: str, reason: str):
+        super().__init__()
+        self.stage = stage
+        self.reason = reason
+
+
 def _reader(dsn: str):
     if not dsn.startswith(("postgresql://", "postgres://")):
         raise ValueError
@@ -62,26 +96,36 @@ def _reader(dsn: str):
             or set(params) - {"host", "port", "dbname", "user", "password", "sslmode", "channel_binding"}):
         raise ValueError
     params.update(sslmode="verify-full", sslrootcert="system", channel_binding="require",
-                  gssencmode="disable", connect_timeout=2)
+                  gssencmode="disable", connect_timeout=5)
 
     async def read(number, locale):
-        async with await AsyncConnection.connect(**params, row_factory=dict_row) as connection:
-            await connection.execute("SET TRANSACTION READ ONLY")
-            await connection.execute("SET LOCAL statement_timeout = '1000ms'")
-            cursor = await connection.execute(QUERY, (number, locale))
-            return await cursor.fetchone()
+        try:
+            connection = await AsyncConnection.connect(**params, row_factory=dict_row)
+        except (Error, OSError) as error:
+            raise _ReadFailure("connect", _category(error)) from None
+        try:
+            async with connection:
+                await connection.execute("SET TRANSACTION READ ONLY")
+                await connection.execute("SET LOCAL statement_timeout = '1000ms'")
+                cursor = await connection.execute(QUERY, (number, locale))
+                return await cursor.fetchone()
+        except (Error, OSError) as error:
+            raise _ReadFailure("query", _category(error)) from None
     return read
 
 
 class EditorialCatalog:
     def __init__(self, read: Callable[[int, str], Awaitable[Mapping | None]] | None = None, *,
-                 clock=time.monotonic, timeout=READ_TIMEOUT):
+                 clock=time.monotonic, timeout=READ_TIMEOUT, interactive_timeout=INTERACTIVE_TIMEOUT):
         self._read = read
         self._clock = clock
         self._timeout = timeout
+        self._interactive_timeout = interactive_timeout
         self._cache: dict[tuple[int, str], tuple[float, Editorial | None]] = {}
         self._retry_after = 0.0
-        self._lock = asyncio.Lock()
+        self._inflight: asyncio.Task | None = None
+        self._key: tuple[int, str] | None = None
+        self._connection_verified = False
 
     @classmethod
     def from_env(cls):
@@ -91,33 +135,56 @@ class EditorialCatalog:
         try:
             return cls(_reader(dsn))
         except (ValueError, Error):
-            LOG.warning("Editorial database not configured; using bundled text")
+            LOG.warning("Editorial database unavailable (stage=config reason=invalid_connection_config); using bundled text")
             return cls()
+
+    async def _refresh(self, key) -> Editorial | None:
+        started = time.monotonic()
+        try:
+            async with asyncio.timeout(self._timeout):
+                row = await self._read(*key)
+                data = validate(row, *key)
+        except Exception as error:  # noqa: BLE001 - isolate optional remote source without logging any raw exception
+            self._retry_after = self._clock() + RETRY_TTL
+            self._connection_verified = False
+            stage, reason = ((error.stage, error.reason) if isinstance(error, _ReadFailure)
+                             else ("lookup", _category(error)))
+            LOG.warning("Editorial database unavailable (stage=%s reason=%s elapsed_ms=%d); using bundled text",
+                        stage, reason, round((time.monotonic() - started) * 1000))
+            return None
+        self._cache[key] = (self._clock() + (CACHE_TTL if data is not None else RETRY_TTL), data)
+        self._retry_after = 0.0
+        if data is None:
+            LOG.warning("Editorial row unavailable (reason=%s); using bundled text",
+                        "row_missing" if row is None else "row_invalid")
+        elif not self._connection_verified:
+            LOG.info("Editorial database read verified (source=database)")
+            self._connection_verified = True
+        return data
 
     async def get(self, number: int, locale: str) -> Editorial | None:
         if self._read is None or type(number) is not int or not 1 <= number <= 9 or locale not in LOCALES:
             return None
         key = (number, locale)
-
-        def cached():
-            until, data = self._cache.get(key, (0.0, None))
-            return until > self._clock(), data
-
-        hit, data = cached()
-        if hit:
+        until, data = self._cache.get(key, (0.0, None))
+        if until > self._clock():
             return data
         if self._retry_after > self._clock():
             return None
-        # A concurrent miss may fall back immediately instead of queueing behind Neon.
-        if self._lock.locked():
-            return None
-        async with self._lock:
+        if self._inflight is None or self._inflight.done():
+            self._key = key
+            self._inflight = asyncio.create_task(self._refresh(key))
+        elif self._key != key:
+            return None  # No queue or parallel DB work during a cold start.
+        try:
+            return await asyncio.wait_for(asyncio.shield(self._inflight), timeout=self._interactive_timeout)
+        except TimeoutError:
+            return None  # This chat can continue while one background retrieval warms the row.
+
+    async def close(self):
+        if self._inflight and not self._inflight.done():
+            self._inflight.cancel()
             try:
-                async with asyncio.timeout(self._timeout):
-                    data = validate(await self._read(number, locale), number, locale)
-            except Exception:  # noqa: BLE001 - optional remote source must fall back and never leak DSN in logs
-                self._retry_after = self._clock() + RETRY_TTL
-                LOG.warning("Editorial database temporarily unavailable; using bundled text")
-                return None
-            self._cache[key] = (self._clock() + (CACHE_TTL if data is not None else RETRY_TTL), data)
-            return data
+                await self._inflight
+            except asyncio.CancelledError:
+                pass

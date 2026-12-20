@@ -13,9 +13,9 @@ from numerology_bot.report import details, summary
 
 
 @pytest.mark.parametrize(("value", "working", "counts", "number"), [
-    (date(1992, 9, 14), (35, 8, 33, 6), (2, 1, 3, 1, 1, 1, 0, 1, 3), 8),
-    (date(2000, 1, 1), (4, 4, 2, 2), (2, 3, 0, 2, 0, 0, 0, 0, 0), 4),
-    (date(2000, 12, 31), (9, 9, 3, 3), (2, 2, 3, 0, 0, 0, 0, 0, 2), 9),
+    (date(1992, 9, 14), (35, 8, 33, 6), (2, 1, 3, 1, 1, 1, 0, 1, 3), 5),
+    (date(2000, 1, 1), (4, 4, 2, 2), (2, 3, 0, 2, 0, 0, 0, 0, 0), 1),
+    (date(2000, 12, 31), (9, 9, 3, 3), (2, 2, 3, 0, 0, 0, 0, 0, 2), 4),
 ])
 def test_workspace_formula_parity(value, working, counts, number):
     profile = calculate(value)
@@ -44,7 +44,7 @@ def test_pdf_has_four_localized_pages_and_answers_are_separate(lang):
     assert len(pdf.pages) == 4
     cover, reflection, _cycle_page, content = (page.extract_text() for page in pdf.pages)
     assert ui(lang, "planning") in reflection and ui(lang, "expression") in reflection
-    assert "14 + 9 + 1992 = 2015 → 8" in cover
+    assert "14 → 1 + 4 = 5" in cover
     [annotation] = pdf.pages[-1]["/Annots"]
     assert annotation.get_object()["/A"]["/URI"] == url
     assert cta.BUTTON[lang] in content
@@ -61,3 +61,11 @@ def test_unconfigured_or_unsafe_portal_has_no_link_annotation(url):
     pdf = PdfReader(BytesIO(render_pdf(calculate(date(1992, 9, 14)), "ru", portal_url=url)))
     assert "/Annots" not in pdf.pages[-1]
     assert cta.OFFLINE["ru"].split()[0] in pdf.pages[-1].extract_text()
+
+
+
+def test_archetype_depends_only_on_day_even_when_matrix_differs():
+    first, second = map(calculate, (date(2001, 2, 17), date(1970, 8, 17)))
+    assert first.archetype == second.archetype == 8
+    assert first.working_numbers != second.working_numbers
+    assert calculate(date(2000, 2, 29)).archetype == 2
