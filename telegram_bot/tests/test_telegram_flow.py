@@ -10,10 +10,16 @@ from aiogram.methods import (
     SendMessage,
 )
 from aiogram.types import Chat, Message, ReplyKeyboardMarkup, Update
-
 from numerology_bot.engine import calculate
 from numerology_bot.explorer import portal_link
-from numerology_bot.telegram import EXAMPLE, NAV_LABELS, Visits, actions, bottom_keys, build_router
+from numerology_bot.telegram import (
+    EXAMPLE,
+    NAV_LABELS,
+    Visits,
+    actions,
+    bottom_keys,
+    build_router,
+)
 
 
 class RecordingSession(BaseSession):
