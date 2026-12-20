@@ -99,7 +99,7 @@
       for (const wire of root.querySelectorAll(".board-wire")) {
         if (wire.dataset.from === card.dataset.node || wire.dataset.to === card.dataset.node) wire.classList.add("is-related");
       }
-      if (matchMedia("(max-width: 1100px)").matches) {
+      if (getComputedStyle(inspector).position === "absolute") {
         const viewBox = view.getBoundingClientRect();
         const available = Math.max(80, inspector.getBoundingClientRect().top - viewBox.top);
         x = view.clientWidth / 2 - number(card, "x") * scale;
@@ -107,6 +107,9 @@
         paint();
       }
       inspector.querySelector(".board-inspector-close").focus({preventScroll:true});
+      if (root.closest(".op-map") && matchMedia("(max-width: 859px)").matches) {
+        inspector.scrollIntoView({block:"nearest"});
+      }
     });
   }
   const setFormMode = () => {

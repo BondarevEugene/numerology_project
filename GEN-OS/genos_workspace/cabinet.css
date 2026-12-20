@@ -179,3 +179,10 @@ body:has(.cab-shell),body:has(.cab-entry) { background:#0b0e0d; color:#e7ede7; }
   .cab-foot-art { opacity:.36; width:min(110vw,56rem); }
   .op-map .board-inline .board-body { min-height:380px; }
 }
+
+/* The mobile inspector is below the opportunity canvas, not on top of its nodes. */
+.op-map:has(.board-inline .board-inspector:not([hidden])) + .op-selected { display:none; }
+@media(max-width:859px) {
+  .op-map .board-inline .board-body { grid-template-rows:minmax(380px,auto) auto; }
+  .op-map .board-inline .board-inspector { position:static; width:auto; max-height:45dvh; margin:.5rem; }
+}
