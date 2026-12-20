@@ -120,7 +120,7 @@ RECOMMENDATIONS = load(CATALOG)
 LIBRARY = load_library(ROOT / "learning_library.json", _resources(json.loads(CATALOG.read_text(encoding="utf-8"))["resources"]))
 
 
-def catalogue(raw_query):
+def catalogue(raw_query, *, chapter_entry=""):
     args = parse_qs(raw_query[:2048], keep_blank_values=True, max_num_fields=8)
     topics = args.get("topic", [""])
     if len(topics) != 1 or (topics[0] and topics[0] not in TOPICS):
@@ -136,11 +136,11 @@ def catalogue(raw_query):
     # Locally available materials first; show the original language for remaining sources.
     picked.sort(key=lambda row: current_locale() not in row[1].resource.links)
     cards = []
-    for direction, item in picked:
+    for index, (direction, item) in enumerate(picked, 1):
         resource = item.resource
         language, url = resource.source
         cards.append(
-            '<article class="gl-card">'
+            f'<article class="gl-card"><span class="gl-stamp" aria-hidden="true">{index:02}</span>'
             f'<p class="eyebrow gl-kind">{tr(TOPICS[direction])} · {tr(KINDS[resource.kind])}</p>'
             f'<h2>{tr(resource.title)}</h2><p class="muted">{escape(resource.provider)} · {tr(SOURCE_LOCALES[language])}</p>'
             f'<p><strong>{tr("Зачем это тебе")}:</strong> {tr(item.skill)}</p>'
@@ -153,7 +153,8 @@ def catalogue(raw_query):
         '<section class="panel gl-hero"><p class="eyebrow">GEN–OS / KNOWLEDGE</p>'
         f'<h1>{tr("Библиотека развития")}</h1>'
         f'<p class="muted">{tr("Выбирай, что попробовать дальше. Материалы остаются у авторов; переход по ссылке не меняет твой прогресс.")}</p></section>'
-        f'<nav class="gl-filters" aria-label="{tr("Все направления")}">{filters}</nav><div class="gl-grid">{body}</div>'
+        f'<nav class="gl-filters" aria-label="{tr("Все направления")}">{filters}</nav>'
+        + (chapter_entry if topic in ("", "people") else "") + f'<div class="gl-grid">{body}</div>'
     )
 
 
