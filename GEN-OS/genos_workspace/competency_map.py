@@ -232,7 +232,8 @@ def render(profession, args, history=(), attempts=(), *, available=(), evidence_
         f'<h3>{tr("Почему узлы связаны")}</h3><ul>{nearby}</ul>{transfer}</section>'
         f'<section class="panel cm-inspector"><h2>{tr("Что это меняет в твоём маршруте")}</h2>{notes}'
         f'<p><a href="/?{urlencode({"role":role})}#baseline">{tr("Сверить свои навыки")}</a> · '
-        f'<a href="/growth?{urlencode({"role":role})}">{tr("Открыть план развития")}</a></p></section>'
+        f'<a href="/growth?{urlencode({"role":role})}">{tr("Открыть план развития")}</a> · '
+        f'<a href="{learning.PATH}?topic=mind">{tr("Открыть библиотеку развития")}</a></p></section>'
     )
 
 
