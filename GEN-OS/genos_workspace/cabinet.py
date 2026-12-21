@@ -5,6 +5,7 @@ from .i18n import current_locale, current_path, relative_switch_links, tr
 
 ROOT = Path(__file__).parent
 STYLE = (ROOT / "cabinet.css").read_text(encoding="utf-8")
+ENTRY_STYLE = (ROOT / "entry.css").read_text(encoding="utf-8")
 ASSETS = {
     "/assets/genos-board.js": (ROOT / "vector_board.js").read_bytes(),
     "/assets/genos-week.js": (ROOT / "week_zone.js").read_bytes(),
@@ -47,6 +48,35 @@ def icon(name):
 MARK = ('<svg class="cab-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">'
         '<path d="m20 3 16 9v16l-16 9-16-9V12Z M4 28l16-9 16 9M20 19V3m0 16v18" stroke="currentColor"/>'
         '<circle cx="20" cy="19" r="3" fill="currentColor"/></svg>')
+
+
+ENTRY_ORBIT = (
+    '<svg viewBox="0 0 440 420" fill="none" aria-hidden="true" focusable="false">'
+    '<circle cx="220" cy="210" r="153" class="entry-orbit-faint"/>'
+    '<circle cx="220" cy="210" r="120" class="entry-orbit-faint"/>'
+    '<path d="M34 210h372m-186-184v368M94 84l252 252M94 336 346 84" class="entry-orbit-grid"/>'
+    '<ellipse cx="220" cy="210" rx="173" ry="56" transform="rotate(-34 220 210)" class="entry-orbit-gold"/>'
+    '<ellipse cx="220" cy="210" rx="169" ry="68" transform="rotate(38 220 210)" class="entry-orbit-green"/>'
+    '<ellipse cx="220" cy="210" rx="83" ry="157" transform="rotate(18 220 210)" class="entry-orbit-green"/>'
+    '<path d="m220 174 31 18v36l-31 18-31-18v-36zm-31 18 31 18 31-18m-31 18v36" class="entry-orbit-core"/>'
+    '<circle cx="220" cy="210" r="4" class="entry-orbit-node"/>'
+    '<circle cx="99" cy="308" r="4" class="entry-orbit-node"/>'
+    '<circle cx="342" cy="309" r="4" class="entry-orbit-node"/>'
+    '<circle cx="304" cy="102" r="3" class="entry-orbit-node"/>'
+    '</svg>'
+)
+
+
+def render_entry(content):
+    """The closed-pilot entry has its own chrome, not a dashboard or signup menu."""
+    return (
+        '<div class="pilot-entry"><header class="pilot-entry-head">'
+        f'<div class="pilot-entry-brand">{MARK}<strong>GEN–OS</strong></div>'
+        f'<nav class="language-nav" aria-label="{tr("Язык интерфейса")}">{relative_switch_links()}</nav>'
+        '</header><main class="pilot-entry-main">'
+        f'{content}<div class="pilot-entry-art" aria-hidden="true">{ENTRY_ORBIT}</div>'
+        '</main></div>'
+    )
 
 
 def link(path, label, glyph, selected):

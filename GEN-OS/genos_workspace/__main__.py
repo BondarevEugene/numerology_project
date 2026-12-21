@@ -24,8 +24,10 @@ from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8") + competency_map.STYLE
 STYLE += Path(__file__).with_name("start.css").read_text(encoding="utf-8")
-def page_shell(content, *, history_enabled=False):
-    if history_enabled or accounts.signed_in():
+def page_shell(content, *, history_enabled=False, pilot_entry=False):
+    if pilot_entry:
+        chrome = cabinet.render_entry(content)
+    elif history_enabled or accounts.signed_in():
         chrome = cabinet.render(content, signed_in=accounts.signed_in(), current_account=accounts.navigation())
     else:
         chrome = (
@@ -37,7 +39,8 @@ def page_shell(content, *, history_enabled=False):
     return (
         f'<!doctype html><html lang="{current_locale()}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f'<title>GEN-OS · {tr("Кабинет развития")}</title><style>{STYLE}{cabinet.STYLE}</style></head>'
+        f'<title>GEN-OS · {tr("Кабинет развития")}</title><style>{STYLE}{cabinet.STYLE}'
+        f'{cabinet.ENTRY_STYLE if pilot_entry else ""}</style></head>'
         f'<body>{chrome}</body></html>'
     )
 
@@ -515,7 +518,7 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
                     or any(store.route_choice(guest, r.start_key) for r in skill_route.ROUTES.values())))
     if method == "GET":
         if not identity:
-            return "200 OK", page_shell(accounts.sign_in_form(has_guest, closed=closed)), []
+            return "200 OK", page_shell(accounts.sign_in_form(has_guest, closed=closed), pilot_entry=closed), []
         profile = identity.profile
         last = store.route_choice(profile, "account-last-route")
         if not last:
@@ -555,7 +558,7 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
         error = ("В аккаунте уже есть прогресс. Войди без переноса: данные браузера останутся на месте."
                  if conflict else "Логин или ключ доступа не подошли.")
         return ("409 Conflict" if conflict else "401 Unauthorized",
-                page_shell(accounts.sign_in_form(has_guest, error, closed=closed)), [])
+                page_shell(accounts.sign_in_form(has_guest, error, closed=closed), pilot_entry=closed), [])
     headers = [("Location", "/account"), ("Set-Cookie", auth.cookie(session, accounts.SESSION_AGE))]
     if migrate:
         headers.append(("Set-Cookie", auth.cookie(name=accounts.COOKIE)))

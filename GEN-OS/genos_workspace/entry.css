@@ -1,0 +1,55 @@
+/* Closed pilot only: the landing's stone and pine details on a dark workspace. */
+body:has(.pilot-entry) {
+  background:radial-gradient(ellipse at 76% 29%,#172c25 0,transparent 44rem),#0a0d0c;
+  color:#ece9e0; min-height:100vh; min-height:100svh;
+}
+.pilot-entry { --entry-stone:#d3bea0; --entry-text:#ece9e0; --entry-muted:#bdc4bd;
+  --entry-rule:#8a9a8b55; max-width:74rem; min-height:100svh; margin:auto;
+  padding:clamp(.95rem,3.8vw,3.35rem); }
+.pilot-entry-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:.35rem .85rem; border-bottom:1px solid var(--entry-rule); padding-bottom:.65rem; }
+.pilot-entry-brand { display:flex; align-items:center; gap:.6rem; color:var(--entry-text);
+  font-size:1.02rem; letter-spacing:.15em; }
+.pilot-entry-brand .cab-mark { color:#c2d0b8; background:#1b3126; border:1px solid #526754;
+  padding:.22rem; border-radius:.5rem; }
+.pilot-entry .language-nav { gap:.35rem; margin:0; }
+.pilot-entry .language-nav a { color:var(--entry-muted); border:0; border-radius:999px;
+  min-height:44px; padding:0 .68rem; font-size:.84rem; }
+.pilot-entry .language-nav a:hover { color:var(--entry-text); }
+.pilot-entry .language-nav a[aria-current] { background:#26382e; color:var(--entry-text); }
+.pilot-entry-main { display:grid; grid-template-columns:minmax(0,31rem) minmax(0,1fr); align-items:center;
+  gap:clamp(1rem,5vw,4.2rem); max-width:none; margin:0; padding:clamp(1.5rem,6vw,5rem) 0 1.3rem; }
+.pilot-entry .account-panel { margin:0; background:linear-gradient(155deg,#19241e,#111815 72%);
+  border:1px solid #526357; border-block-start:2px solid var(--entry-stone);
+  border-radius:.72rem; padding:clamp(1.05rem,4vw,3.05rem); box-shadow:0 22px 65px #0005; }
+.pilot-entry .account-panel .eyebrow { color:var(--entry-stone); font-size:.76rem; text-transform:uppercase; margin:0 0 .75rem; }
+.pilot-entry .account-panel h1 { color:var(--entry-text); font-size:clamp(2rem,5.2vw,3.65rem); margin:0 0 .75rem; }
+.pilot-entry .account-panel > p:not(.eyebrow,.error) { color:var(--entry-muted); max-width:31ch; margin:0 0 1.1rem; }
+.pilot-entry .account-panel p[role=alert] {
+  margin:0 0 .95rem; padding:.6rem .75rem; color:#f2d8c7; background:#382622;
+  border-inline-start:2px solid #d2a68f; border-radius:.28rem;
+}
+.pilot-entry .account-form { gap:.85rem; }
+.pilot-entry .account-form label { color:#dedfd6; gap:.35rem; font-size:.92rem; }
+.pilot-entry .account-form input:not([type=checkbox]) { min-height:48px; background:#101613;
+  color:#f1eee6; border:1px solid #708175; font-size:1rem; }
+.pilot-entry .account-form button { margin-top:.18rem; min-height:48px; background:#2b503d;
+  color:#f4f3ed; border:1px solid #688a75; border-radius:.5rem; }
+.pilot-entry .account-form button:hover { background:#375f47; }
+.pilot-entry :is(input,button,a):focus-visible { outline:2px solid var(--entry-stone); outline-offset:3px; }
+.pilot-entry-art { display:grid; place-items:center; min-width:0; }
+.pilot-entry-art svg { display:block; width:min(100%,29rem); height:auto; }
+.entry-orbit-faint { stroke:#6e95831f; }
+.entry-orbit-grid { stroke:#62897639; stroke-width:.85; }
+.entry-orbit-gold { stroke:#c8af83; stroke-width:1.4; }
+.entry-orbit-green { stroke:#6b9880; stroke-width:1.25; }
+.entry-orbit-core { stroke:#d0ba93; stroke-width:1.25; }
+.entry-orbit-node { fill:#c8af83; }
+@media(max-width:700px) {
+  .pilot-entry-main { grid-template-columns:minmax(0,1fr); max-width:31rem; margin-inline:auto; }
+  .pilot-entry-art svg { width:min(9.25rem,55%); opacity:.78; }
+}
+@media(max-width:370px) {
+  .pilot-entry-head { align-items:flex-start; flex-direction:column; }
+  .pilot-entry .language-nav a { padding-inline:.56rem; }
+}
