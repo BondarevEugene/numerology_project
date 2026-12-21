@@ -794,3 +794,27 @@ html:has(.vector-board[open]) { overflow:hidden; }
 .sl-knowledge p { margin:.35rem 0; }
 .sl-knowledge a { display:inline-flex; align-items:center; min-height:44px; }
 .sl-knowledge > a:last-child { color:var(--sl-green); }
+
+/* Skill material discovery */
+.find-panel { border-block-start:2px solid #6c9679; }
+.find-link { font-weight:650; text-underline-offset:.2em; }
+.find-form { display:grid; gap:.65rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); }
+.find-form label,.find-gap label { display:grid; gap:.3rem; color:#dedecf; }
+.find-panel input { width:100%; min-width:0; min-height:44px; border:1px solid #677b70;
+  background:#14221c; color:#f3eddf; padding:.5rem .65rem; font:inherit; }
+.find-form button { justify-self:start; align-self:end; min-height:44px; }
+.find-results { display:grid; gap:.7rem; margin:1rem 0; }
+.find-result,.find-gap { background:#1a2b22; color:#f3eddf; padding:clamp(.85rem,3vw,1.35rem);
+  border-inline-start:2px solid #97b799; overflow-wrap:anywhere; }
+.find-result h2,.find-gap h2 { margin:.3rem 0; }
+.find-result .eyebrow { color:#c4d8bf; }
+.find-result a { display:inline-flex; min-height:44px; align-items:center; }
+.find-gap { border-color:#d3ac7f; }
+.find-panel :is(input,a,button):focus-visible { outline:2px solid #e1bf96; outline-offset:3px; }
+
+.find-evidence { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .55rem;
+  padding-block:.45rem; color:#c6d1c5; }
+.find-evidence strong { padding:.2rem .5rem; border:1px solid #5d7c65; color:#e1efdd;
+  font-weight:600; background:#22372b; border-radius:.25rem; }
+.find-panel textarea { width:100%; min-width:0; padding:.55rem .65rem; border:1px solid #8f795c;
+  background:#17251e; color:#f3eddf; font:inherit; resize:vertical; }

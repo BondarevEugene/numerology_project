@@ -8,7 +8,7 @@ import sqlite3
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 
-from . import learning, work_practice
+from . import learning, material_finder, work_practice
 from .i18n import current_locale, tr
 from .requirement_match import APP_ID, KEY, VERSION
 
@@ -217,6 +217,8 @@ def render(profession, args, history=(), attempts=(), *, available=(), evidence_
         notes += f'<p><a class="cm-inspect-link" href="{href}">{tr("Начать с рабочей сверки")} ↗</a></p>'
     cta = (f'<p><a class="cm-inspect-link" href="{escape(node.href)}">'
            f'{tr("Открыть практику" if node.kind=="practice" else "Открыть материал")} ↗</a></p>' if node.href else "")
+    if node.kind == "skill":
+        cta += material_finder.link(role=role, skill=selected)
     status = f'<p class="muted">{escape(node.source)}</p>' if node.source else ""
     warning = ("Проверенные фрагменты вакансий. Связи GEN‑OS не являются официальным соответствием или оценкой спроса."
                if evidence and all(t["source"]!="synthetic" for _,t,_ in evidence)

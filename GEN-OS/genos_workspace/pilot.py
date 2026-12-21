@@ -4,6 +4,7 @@ from os import environ
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from . import material_finder
 from .__main__ import create_app
 from .accounts import Accounts
 from .progress import ProgressStore
@@ -12,7 +13,7 @@ from .reference import Reference
 DATA_MOUNT = "/data"
 
 
-def create_pilot(catalog_file, data_directory, origin, login, digest):
+def create_pilot(catalog_file, data_directory, origin, login, digest, *, material_export=()):
     parsed = urlsplit(origin)
     if parsed.scheme != "https":
         raise ValueError("Hosted pilot requires an HTTPS origin")
@@ -26,7 +27,8 @@ def create_pilot(catalog_file, data_directory, origin, login, digest):
     store = ProgressStore(data_directory / "progress.sqlite3")
     auth = Accounts(store, origin)
     auth.bootstrap_digest(login, digest)
-    app = create_app(reference.onet_catalog(), store, reference, account_origin=origin, closed=True)
+    app = create_app(reference.onet_catalog(), store, reference, account_origin=origin, closed=True,
+                     material_export=material_export)
 
     def guarded(env, respond):
         method = env.get("REQUEST_METHOD", "GET")
@@ -50,9 +52,11 @@ def main():
     if environ.get("RAILWAY_VOLUME_MOUNT_PATH") != DATA_MOUNT:
         raise SystemExit("Mount a persistent Railway volume at /data before deploying")
     origin = environ.get("GENOS_PILOT_ORIGIN") or f"https://{environ.get('RAILWAY_PUBLIC_DOMAIN', '')}"
+    export_path = environ.get("GENOS_PILOT_MATERIAL_INDEX")
+    extras = material_finder.load_export(export_path) if export_path else ()
     app = create_pilot(Path(environ.get("GENOS_PILOT_CATALOG", "/app/reference.sqlite3")),
                        Path(DATA_MOUNT), origin, environ.get("GENOS_PILOT_LOGIN", ""),
-                       environ.get("GENOS_PILOT_ACCESS_DIGEST", ""))
+                       environ.get("GENOS_PILOT_ACCESS_DIGEST", ""), material_export=extras)
     serve(app, host="0.0.0.0", port=int(environ.get("PORT", "8080")), threads=2,
           max_request_body_size=65536, max_request_header_size=16384, channel_timeout=30)
 

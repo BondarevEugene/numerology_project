@@ -183,7 +183,7 @@ def practice_link(link):
             f'{tr("К упражнению")} →</a>')
 
 
-def catalogue(raw_query, *, chapter_entry=""):
+def catalogue(raw_query, *, chapter_entry="", finder_entry=""):
     args = parse_qs(raw_query[:2048], keep_blank_values=True, max_num_fields=8)
     topics = args.get("topic", [""])
     if len(topics) != 1 or (topics[0] and topics[0] not in TOPICS):
@@ -233,7 +233,7 @@ def catalogue(raw_query, *, chapter_entry=""):
         '<section class="panel gl-hero"><p class="eyebrow">GEN–OS / KNOWLEDGE</p>'
         f'{hero}'
         f'<p class="muted">{tr("Выбирай, что попробовать дальше. Материалы остаются у авторов; переход по ссылке не меняет твой прогресс.")}</p></section>'
-        f'<nav class="gl-filters" aria-label="{tr("Все направления")}">{filters}</nav>'
+        f'{finder_entry}<nav class="gl-filters" aria-label="{tr("Все направления")}">{filters}</nav>'
         + (f'<nav class="gl-filters gl-skills" aria-label="{tr("Навыки")}">{skill_nav}</nav>' if skill_nav else "")
         + (chapter_entry if topic in ("", "people") and not link else "")
         + f'<div class="gl-grid">{body}</div>'

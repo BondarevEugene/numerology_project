@@ -11,7 +11,7 @@ from wsgiref.util import application_uri
 from . import accounts, growth, market_view, possibilities
 from .market import MarketSnapshot
 from .catalog import ARCHIVE, SOURCE
-from . import cabinet, competency_map, learning, learning_chapter
+from . import cabinet, competency_map, learning, learning_chapter, material_finder
 from .i18n import current_locale, localize_request, relative_switch_links, source_text, tr, translate
 from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
@@ -708,7 +708,8 @@ def serve_growth(catalog, reference, snapshot, store, token, environ, method):
         return "400 Bad Request", error_page(translate("Некорректные параметры.")), []
 
 def create_app(catalog, store=None, reference=None, *, account_origin=None, market=None,
-               closed=False, competency_evidence=None):
+               closed=False, competency_evidence=None, material_export=()):
+    material_index = material_finder.default_index(material_export)
     auth = accounts.Accounts(store, account_origin) if account_origin and store else None
     if competency_evidence and not closed:
         raise ValueError("Reviewed vacancy excerpts require a closed pilot")
@@ -758,6 +759,16 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                 page = page_shell(body, history_enabled=True) if body else ""
             except (ValueError, UnicodeError):
                 status, page = "400 Bad Request", error_page(tr("Некорректные параметры."))
+        elif path == material_finder.PATH:
+            if method not in {"GET", "HEAD"}:
+                status, page = "405 Method Not Allowed", error_page(tr("Метод не поддерживается."))
+            else:
+                try:
+                    status, body = material_finder.render(
+                        material_index, catalog, reference, environ.get("QUERY_STRING", ""))
+                    page = page_shell(body, history_enabled=store is not None)
+                except ValueError:
+                    status, page = "400 Bad Request", error_page(tr("Некорректные параметры."))
         elif path == learning.PATH:
             if method not in {"GET", "HEAD"}:
                 status, page = "405 Method Not Allowed", error_page(tr("Метод не поддерживается."))
@@ -765,7 +776,8 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                 try:
                     entry = (learning_chapter.library_entry(learning_chapter.progress(store, token))
                              + skill_lab.library_entry()) if store else ""
-                    page = page_shell(learning.catalogue(environ.get("QUERY_STRING", ""), chapter_entry=entry),
+                    page = page_shell(learning.catalogue(environ.get("QUERY_STRING", ""), chapter_entry=entry,
+                                                         finder_entry=material_finder.link()),
                                       history_enabled=store is not None)
                 except ValueError:
                     status, page = "400 Bad Request", error_page(tr("Некорректные параметры."))
@@ -942,6 +954,7 @@ def main():
     parser.add_argument("--progress-db", type=Path, default=Path.home() / ".local/share/genos/progress.sqlite3")
     parser.add_argument("--catalog-db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--esco-archive", type=Path)
+    parser.add_argument("--material-index", type=Path, help="Optional reviewed learning metadata export (JSON)")
     parser.add_argument("--market-db", type=Path, help="Optional, separately built job-market snapshot")
     parser.add_argument("--competency-review-db", type=Path)
     parser.add_argument("--competency-decisions", type=Path)
@@ -985,10 +998,14 @@ def main():
             evidence = competency_map.load_approved(args.competency_review_db, args.competency_decisions)
         except (ValueError, OSError, sqlite3.Error) as exc:
             parser.error(str(exc))
-    with make_server("127.0.0.1", args.port,
-                     create_app(catalog, ProgressStore(args.progress_db), reference,
-                                account_origin=args.account_origin, market=market,
-                                closed=bool(evidence), competency_evidence=evidence)) as server:
+    try:
+        extras = material_finder.load_export(args.material_index) if args.material_index else ()
+        app = create_app(catalog, ProgressStore(args.progress_db), reference,
+                         account_origin=args.account_origin, market=market,
+                         closed=bool(evidence), competency_evidence=evidence, material_export=extras)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    with make_server("127.0.0.1", args.port, app) as server:
         print(f"GEN-OS: http://127.0.0.1:{server.server_port}/")
         server.serve_forever()
 

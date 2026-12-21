@@ -11,7 +11,7 @@ from .catalog import Profession
 from .i18n import tr
 from .learning import _url
 from .market_view import fields as market_fields
-from . import competency_map, work_practice
+from . import competency_map, material_finder, work_practice
 
 PATH = "/growth"
 LAST = "growth-last-target-v1"
@@ -229,6 +229,7 @@ def render(plan, action, records=(), *, vector_mode="balance"):
         f'<section class="panel growth-focus" id="growth-focus"><p class="eyebrow">'
         f'{tr("ТВОЙ ФОКУС" if selected else "С ЧЕГО НАЧАТЬ")}</p><h2>{escape(candidate.name)}</h2>{evidence}{why}'
         + (_method(METHODS.get(candidate.key)) if not related_study or candidate.key in METHODS else "")
+        + material_finder.link(role=role, skill=candidate.key)
         + related_study
         + (_work_log(tuple(r for r in records if r.case == evidence_key(selected.key)), action, selected.key)
            if selected else

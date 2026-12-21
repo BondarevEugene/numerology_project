@@ -155,6 +155,22 @@
       "links": {
         "en": "https://www.fluke.com/en-us/learn/blog/automotive/electrical-automotive-troubleshooting"
       }
+    },
+    "openstax-bank-reconciliation": {
+      "provider": "OpenStax · Rice University",
+      "kind": "chapter",
+      "title": "Сверка с банковской выпиской",
+      "links": {
+        "en": "https://openstax.org/books/principles-financial-accounting/pages/8-6-define-the-purpose-of-a-bank-reconciliation-and-prepare-a-bank-reconciliation-and-its-associated-journal-entries"
+      }
+    },
+    "openstax-adjusting-entries": {
+      "provider": "OpenStax · Rice University",
+      "kind": "chapter",
+      "title": "Корректирующие бухгалтерские проводки",
+      "links": {
+        "en": "https://openstax.org/books/principles-financial-accounting/pages/4-3-record-and-post-the-common-types-of-adjusting-entries"
+      }
     }
   },
   "practices": {
