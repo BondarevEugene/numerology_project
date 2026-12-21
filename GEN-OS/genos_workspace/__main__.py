@@ -17,13 +17,13 @@ from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
     DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
 )
-from . import course_progress, progress_overview, skill_lab, skill_route, start_corner, work_practice
+from . import body_plan, course_progress, progress_overview, skill_lab, skill_route, start_corner, work_practice
 from .progress import ProgressStore, browser_token, profile_cookie
 from .transfer import CASE_INDEX, TRANSFER_URL, TrackState, overview
 from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8") + competency_map.STYLE
-STYLE += Path(__file__).with_name("start.css").read_text(encoding="utf-8")
+STYLE += Path(__file__).with_name("start.css").read_text(encoding="utf-8") + body_plan.STYLE
 STYLE += Path(__file__).with_name("progress_overview.css").read_text(encoding="utf-8")
 ACTION_STYLE = Path(__file__).with_name("action_contrast.css").read_text(encoding="utf-8")
 

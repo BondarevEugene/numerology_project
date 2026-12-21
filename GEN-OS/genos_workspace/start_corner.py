@@ -5,12 +5,12 @@ from hashlib import sha256
 from hmac import compare_digest, new
 from urllib.parse import parse_qs, urlencode
 
-from . import start_baseline, start_week
+from . import body_plan, start_baseline, start_week
 from .i18n import current_locale, tr
 from .progress import cookie_token
 
 PATH = "/start"
-ROUTES = {start_baseline.PATH: start_baseline, start_week.PATH: start_week}
+ROUTES = {start_baseline.PATH: start_baseline, start_week.PATH: start_week, body_plan.PATH: body_plan}
 START_PATHS = {PATH, *ROUTES}
 
 
@@ -77,10 +77,12 @@ def _track_picker():
     open_week = ("Открыть неделю", "Відкрити тиждень", "Open practice week")[index]
     cards = []
     for number, (key, name, hint, resource, label) in enumerate(_TRACKS, 1):
+        target = body_plan.PATH if key == "body" else f"/start/week?focus={key}"
+        action = tr("Открыть план движения") if key == "body" else open_week
         cards.append(
             f'<article class="panel start-lane start-track-{key}"><small>0{number}</small>'
             f'<h3>{escape(name[index])}</h3><p>{escape(hint[index])}</p>'
-            f'<a class="cab-action lc-action" href="/start/week?focus={key}">{escape(open_week)}</a>'
+            f'<a class="cab-action lc-action" href="{target}">{action}</a>'
             f'<a class="lc-back" href="{escape(resource)}">{escape(label[index])}</a></article>'
         )
     return f'<section id="start-tracks"><h2>{escape(title)}</h2><div class="start-lanes">' + "".join(cards) + "</div></section>"

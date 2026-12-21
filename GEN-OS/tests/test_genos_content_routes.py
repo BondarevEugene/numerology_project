@@ -43,7 +43,7 @@ class SectionCoverageTest(unittest.TestCase):
             with self.subTest(focus=focus):
                 _, _, start = self.request("/start")
                 self.assertIn(f'/learning?topic={topic}', start)
-                self.assertIn(f'/start/week?focus={focus}', start)
+                self.assertIn("/start/body" if focus == "body" else f"/start/week?focus={focus}", start)
                 status, _, setup = self.request(f"/start/week?focus={focus}")
                 self.assertEqual(status, "200 OK")
                 self.assertIn(f'<option value="{focus}" selected>', setup)
