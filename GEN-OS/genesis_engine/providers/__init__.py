@@ -1,3 +1,0 @@
-"""
-Genesis Knowledge Providers
-"""
