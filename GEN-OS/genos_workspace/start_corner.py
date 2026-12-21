@@ -1,5 +1,6 @@
 """Authenticated entry for measurements, weekly practice and demonstrated skills."""
 
+from html import escape
 from hashlib import sha256
 from hmac import compare_digest, new
 from urllib.parse import parse_qs, urlencode
@@ -51,6 +52,40 @@ def entry():
     )
 
 
+_TRACKS = (
+    ("mind", ("Разум", "Розум", "Mind"),
+     ("Выбери один навык. Попробуй применить его на практике и сохрани результат.",
+      "Обери одну навичку. Спробуй застосувати її на практиці та збережи результат.",
+      "Pick one skill. Try it in practice and save the result."),
+     "/learning?topic=mind", ("Материалы для навыков", "Матеріали для навичок", "Resources for skills")),
+    ("body", ("Тело", "Тіло", "Body"),
+     ("Выбери привычку движения, которую удобно повторять. Сравнивай только свои записи.",
+      "Обери звичку руху, яку зручно повторювати. Порівнюй лише власні записи.",
+      "Choose a movement habit you feel comfortable repeating. Compare only your own records."),
+     "/learning?topic=body", ("Материалы о движении", "Матеріали про рух", "Movement resources")),
+    ("soul", ("Душа", "Душа", "Soul"),
+     ("Выбери небольшую практику: например, перескажи услышанное и спроси, верно ли понял собеседника.",
+      "Обери невелику практику: наприклад, перекажи почуте й запитай, чи правильно зрозумів співрозмовника.",
+      "Try a small practice: for example, summarize what you heard and ask whether you understood correctly."),
+     "/learning?topic=people", ("Материалы об общении", "Матеріали про спілкування", "Communication resources")),
+)
+
+
+def _track_picker():
+    index = {"ru": 0, "uk": 1, "en": 2}.get(current_locale(), 0)
+    title = ("Три направления развития", "Три напрями розвитку", "Three development tracks")[index]
+    open_week = ("Открыть неделю", "Відкрити тиждень", "Open practice week")[index]
+    cards = []
+    for number, (key, name, hint, resource, label) in enumerate(_TRACKS, 1):
+        cards.append(
+            f'<article class="panel start-lane start-track-{key}"><small>0{number}</small>'
+            f'<h3>{escape(name[index])}</h3><p>{escape(hint[index])}</p>'
+            f'<a class="cab-action lc-action" href="/start/week?focus={key}">{escape(open_week)}</a>'
+            f'<a class="lc-back" href="{escape(resource)}">{escape(label[index])}</a></article>'
+        )
+    return f'<section id="start-tracks"><h2>{escape(title)}</h2><div class="start-lanes">' + "".join(cards) + "</div></section>"
+
+
 def overview():
     tracks = (
         (start_baseline.PATH, "01", "Личные замеры",
@@ -60,7 +95,7 @@ def overview():
         ("/competency-map", "03", "Карта компетенций",
          "Посмотри, какое умение связано с результатом. Отметка о выполнении не подтверждает мастерство."),
     )
-    return entry() + '<div class="start-lanes">' + "".join(
+    return entry() + _track_picker() + '<div class="start-lanes">' + "".join(
         f'<section class="panel start-lane"><small>{number}</small><h2>{tr(title)}</h2>'
         f'<p>{tr(text)}</p><a class="lc-back" href="{url}">{tr("Открыть раздел")} →</a></section>'
         for url, number, title, text in tracks

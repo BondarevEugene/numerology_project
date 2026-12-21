@@ -54,6 +54,7 @@ class ProgressOverviewTest(unittest.TestCase):
                 "total": 14, "done": 1, "planned": 10, "skipped": 1, "unmarked": 2,
             })
             self.assertTrue(model.week.today_open)
+            self.assertEqual(model.tracks, (("mind", [1, 7], 1), ("body", [0, 7], 0), ("soul", None, 0)))
             self.assertEqual({(row[1], row[2]) for row in model.recent}, {("mind", "done"), ("body", "skipped")})
             rendered = progress_overview.render(self.store, self.owner)
             self.assertIn("Открыть задачу на сегодня", rendered)

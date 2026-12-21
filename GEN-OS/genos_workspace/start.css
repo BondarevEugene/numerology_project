@@ -46,3 +46,9 @@
 .start-week-state{display:inline-block;margin-left:5px;color:#b9c6b4;font-size:.8rem;font-weight:400}
 .start-week-days details{padding:7px 0;border-bottom:1px solid #87958c4d}
 .start-week-days summary{max-width:fit-content;cursor:pointer}
+
+#start-tracks { margin-block:1.3rem; scroll-margin-top:8rem; }
+#start-tracks .start-lane { border-block-start:2px solid var(--track-edge,#8db897); }
+#start-tracks .start-track-body { --track-edge:#8caeb8; }
+#start-tracks .start-track-soul { --track-edge:#b9a079; }
+#start-tracks .lc-back { display:block; margin-top:.5rem; }
