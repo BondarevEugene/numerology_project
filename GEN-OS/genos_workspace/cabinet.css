@@ -292,3 +292,4 @@ body:has(.cab-shell),body:has(.cab-entry) { background:#edede8; color:var(--type
 .cab-shell .cab-foot-art { color:#578065; }
 .board-surface .board-card:focus-visible { outline-color:#d7ebe0; }
 .cab-shell .op-map .board-inspector { color:var(--type-ink); }
+.cab-shell :is(.cab-mark,.cab-nav svg,.cab-navigation summary svg){color:#3d805a}
