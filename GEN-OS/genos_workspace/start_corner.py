@@ -48,7 +48,7 @@ def entry():
         f'<h1>{tr("С чего начать развитие?")}</h1>'
         f'<p>{tr("Выбери, что сейчас важнее. Отметь отправную точку, если хочешь, и попробуй один шаг на этой неделе.")}</p>'
         f'<a class="lc-action start-cta" href="{start_week.PATH}">{tr("Собрать неделю")}</a>'
-        f'<a class="start-secondary" href="{start_baseline.PATH}">{tr("Личные замеры")}</a></div>{ICON}</section>'
+        f'<a class="start-secondary" href="{start_baseline.PATH}">{tr("Мои метрики")}</a></div>{ICON}</section>'
     )
 
 
@@ -88,7 +88,7 @@ def _track_picker():
 
 def overview():
     tracks = (
-        (start_baseline.PATH, "01", "Личные замеры",
+        (start_baseline.PATH, "01", "Мои метрики",
          "Запиши то, что хочешь отслеживать. Записи остаются в твоём кабинете и не начисляют очки."),
         (start_week.PATH, "02", "Неделя практики",
          "Один приоритет и до трёх небольших шагов в день. Можно выбрать, заменить или пропустить."),

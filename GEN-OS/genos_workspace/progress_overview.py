@@ -112,7 +112,7 @@ _WORDS = {
                       "Статус можна позначити вручну. Ці позначки не підтверджені навчальною платформою.",
                       "You can record status yourself. These check-ins are not verified by the course provider."),
     "library": ("Открыть библиотеку", "Відкрити бібліотеку", "Open the library"),
-    "baseline": ("Личные замеры", "Особисті вимірювання", "Personal measurements"),
+    "baseline": ("Мои метрики", "Мої метрики", "My metrics"),
     "baseline_date": ("Последняя дата наблюдения", "Остання дата спостереження", "Most recent observation date"),
     "baseline_empty": ("Нет сохранённых наблюдений. Этот раздел необязателен.",
                        "Немає збережених спостережень. Цей розділ необов’язковий.",

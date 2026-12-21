@@ -52,3 +52,12 @@
 #start-tracks .start-track-body { --track-edge:#8caeb8; }
 #start-tracks .start-track-soul { --track-edge:#b9a079; }
 #start-tracks .lc-back { display:block; margin-top:.5rem; }
+
+.metrics-timeline{background:linear-gradient(130deg,#1f3028,#151c1a 68%);border-top:2px solid #82a890;margin-bottom:16px}
+.metrics-table-wrap{overflow-x:auto;border:1px solid #8794854d;border-radius:10px}
+.metrics-table-wrap:focus-visible{outline:2px solid #b9d5bd;outline-offset:3px}
+.metrics-table-wrap table{min-width:36rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.metrics-table-wrap th,.metrics-table-wrap td{padding:.65rem .72rem;text-align:left}
+.metrics-table-wrap thead th{background:#202e28;color:#dce9db}
+.metrics-table-wrap tbody tr+tr{border-top:1px solid #8794854d}
+.metrics-table-wrap tbody th{font-weight:500;white-space:nowrap}

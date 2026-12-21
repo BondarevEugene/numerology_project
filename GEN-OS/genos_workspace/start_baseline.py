@@ -23,13 +23,15 @@ _SOURCES = {
 }
 _GROUPS = {
     "life": ("satisfaction",),
-    "body": ("weight", "movement", "route_minutes", "effort"),
+    "body": ("sleep_minutes", "energy", "movement", "weight", "route_minutes", "effort"),
     "swls": ("swls_score", "test_language"),
     "iq": ("iq_score", "test_name", "test_language"),
 }
 _RANGES = {
     "satisfaction": (0, 10),
     "weight": (1, 700),
+    "sleep_minutes": (0, 1_440),
+    "energy": (0, 10),
     "movement": (0, 10_080),
     "route_minutes": (1, 240),
     "effort": (0, 10),
@@ -220,6 +222,51 @@ def _comparison(db, owner):
     )
 
 
+_TIMELINE_FIELDS = ("sleep_minutes", "energy", "movement", "satisfaction")
+
+
+def _timeline(db, owner):
+    # Each saved field stays independent: a newer partial entry won't erase
+    # a different observation from the same date. Draw no line across gaps.
+    observations = {}
+    for metric in _TIMELINE_FIELDS:
+        group = "life" if metric == "satisfaction" else "body"
+        key = "$." + metric
+        rows = db.execute(
+            """SELECT measured_on, value FROM (
+                   SELECT measured_on, json_extract(fields, ?) AS value,
+                          row_number() OVER (PARTITION BY measured_on ORDER BY id DESC) AS rank
+                   FROM start_baseline_entry
+                   WHERE profile=? AND kind=? AND json_extract(fields, ?) IS NOT NULL
+               ) WHERE rank=1 ORDER BY measured_on DESC LIMIT 14""",
+            (key, owner.key, group, key),
+        )
+        for day, value in rows:
+            observations.setdefault(day, {})[metric] = value
+    if not observations:
+        content = f'<p>{_t("timeline_empty")}</p>'
+    else:
+        columns = "".join(f'<th scope="col">{_t(metric)}</th>' for metric in _TIMELINE_FIELDS)
+        body = []
+        for day in sorted(observations, reverse=True)[:14]:
+            values = observations[day]
+            cells = "".join(
+                f'<td><span aria-label="{_t("timeline_missing")}">—</span></td>'
+                if metric not in values else f'<td>{escape(values[metric])}</td>'
+                for metric in _TIMELINE_FIELDS
+            )
+            body.append(f'<tr><th scope="row"><time datetime="{escape(day)}">{escape(day)}</time></th>{cells}</tr>')
+        content = (
+            '<div class="metrics-table-wrap" tabindex="0" role="region" aria-labelledby="metrics-timeline-title">'
+            f'<table><thead><tr><th scope="col">{_t("timeline_date")}</th>{columns}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>'
+        )
+    return (
+        '<section class="panel start-panel metrics-timeline">'
+        f'<h2 id="metrics-timeline-title">{_t("timeline")}</h2><p>{_t("timeline_hint")}</p>{content}</section>'
+    )
+
+
 def render(store, owner, query="", *, csrf=""):
     """Render the authenticated private dashboard fragment."""
     hidden = f'<input type="hidden" name="csrf" value="{escape(csrf)}">'
@@ -232,6 +279,7 @@ def render(store, owner, query="", *, csrf=""):
             (owner.key, _PAGE_SIZE, (page - 1) * _PAGE_SIZE),
         ).fetchall()
         comparison = _comparison(db, owner)
+        timeline = _timeline(db, owner)
     panels = []
     for group, source in (("life", "oecd"), ("body", None), ("swls", "swls"), ("iq", None)):
         foot = _source(source) if source else ""
@@ -246,7 +294,7 @@ def render(store, owner, query="", *, csrf=""):
     return (
         '<div class="start-baseline">'
         f'<section class="panel start-panel"><h1>{_t("title")}</h1><p>{_t("intro")}</p></section>'
-        f'<div class="start-grid">{"".join(panels)}</div>'
+        f'{timeline}<div class="start-grid">{"".join(panels)}</div>'
         f'<section class="panel start-panel"><h2>{_t("interests")}</h2><p>{_t("interests_hint")}</p>{_source("onet")}</section>'
         f'{comparison}<section class="panel start-panel"><h2>{_t("history")}</h2>{history}{pagination}</section></div>'
     )
