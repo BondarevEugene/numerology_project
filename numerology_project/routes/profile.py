@@ -10,81 +10,18 @@ DESCRIPTION: API endpoint for mobile application synchronization.
 """
 
 import math
+import secrets
 from datetime import date, datetime
-from flask import Blueprint, render_template, session, redirect, url_for, request, jsonify
-from flask_login import login_required, current_user
-from models import db, User, ArchetypeContent, ProfessionContent, Course, SessionArchive
-from utils import calculate_full_matrix_logic, sum_digits, SYNASTRY_TEXTS
-from data import ARCHETYPE_EXTRAS
-from flask import jsonify
-from content import ARCHETYPES
-from data import ARCHETYPE_EXTRAS
-from mind_logic import sum_digits # или  функция расчета аркана
-from datetime import datetime
-from flask import render_template, redirect, url_for
-from flask_login import current_user
-# Импортируем словари с данными и логику
-from content import ARCHETYPES
-from data import ARCHETYPE_EXTRAS
-from utils import calculate_full_matrix_logic, sum_digits
 
-from core.profile_service import ProfileService
+from flask import Blueprint, abort, jsonify, make_response, redirect, render_template, request, session, url_for
+from flask_login import current_user, login_required, logout_user
+
+from data import ARCHETYPE_EXTRAS
+from models import ArchetypeContent, EvolutionProtocol, SessionArchive
+from utils import SYNASTRY_TEXTS, calculate_full_matrix_logic, sum_digits
 
 profile_bp = Blueprint('profile', __name__)
 
-
-# --- [ СЕКЦИЯ: ОСНОВНОЙ МАРШРУТ ПАНЕЛИ ] ---
-
-
-@profile_bp.route('/')
-def index():
-    # 1. Логика пользователя (Auth или Guest)
-    if current_user.is_authenticated:
-        user = current_user
-    else:
-        class GuestUser:
-            id = 777
-            username = "GUEST_PROTOCOL"
-            full_name = "Авторизация пропущена"
-            birth_date = datetime(1990, 5, 20)
-            email = "guest@genesis.ai"
-        user = GuestUser()
-
-    # 2. Расчеты
-    d, m, y = user.birth_date.day, user.birth_date.month, user.birth_date.year
-    matrix, *_ = calculate_full_matrix_logic(d, m, y)
-    arcane_number = d if d <= 22 else sum_digits(d)
-    arcane_key = str(arcane_number)
-
-    # 3. Данные из баз (content.py и data.py)
-    content_data = ARCHETYPES.get(arcane_key, {})
-    extra_data = ARCHETYPE_EXTRAS.get(arcane_key, {})
-
-    # 4. Биоритмы и сессии
-    bio_data = _calculate_biorhythms_internal(user.birth_date)
-    user_sessions = []
-    try:
-        user_sessions = SessionArchive.query.filter_by(user_id=user.id).order_by(SessionArchive.created_at.desc()).limit(8).all()
-    except: pass
-
-    return render_template('profile.html',
-                           user=user, matrix=matrix, bio=bio_data,
-                           content=content_data, extra=extra_data,
-                           user_sessions=user_sessions, arcane_key=arcane_key)
-
-"""
-    # 5. Статистика для Радара
-stats = {
-        'haracter': len(str(matrix.get('1', '')).replace('-', '')),
-        'energy': len(str(matrix.get('2', '')).replace('-', '')),
-        'interest': len(str(matrix.get('3', '')).replace('-', '')),
-        'health': len(str(matrix.get('4', '')).replace('-', '')),
-        'logic': len(str(matrix.get('5', '')).replace('-', '')),
-        'trud': len(str(matrix.get('6', '')).replace('-', ''))
-    }
-"""
-
-# --- [ СЕКЦИЯ: ВНУТРЕННЯЯ ЛОГИКА (HELPER FUNCTIONS) ] ---
 
 def _calculate_biorhythms_internal(birth_date):
     """Внутренний расчет биоритмов для формирования контекста шаблона"""
@@ -96,87 +33,9 @@ def _calculate_biorhythms_internal(birth_date):
     return {"phys": calc(23), "emot": calc(28), "intel": calc(33)}
 
 
-def _calculate_moon_phase(dt):
-    """Расчет фазы Луны на основе даты рождения или текущей даты"""
-    d_obj = dt.date() if isinstance(dt, datetime) else dt
-    diff = d_obj - date(2000, 1, 6)  # Дата известного новолуния
-    days = diff.days % 29.53059
-    if days < 1.84:
-        return "Новолуние 🌑"
-    elif days < 9.22:
-        return "Растущая Луна 🌓"
-    elif days < 16.61:
-        return "Полнолуние 🌕"
-    return "Убывающая Луна 🌗"
-
-
-def _get_temporal_advice():
-    """Система временных советов Genesis на основе текущего часа"""
-    hour = datetime.now().hour
-    if 5 <= hour < 11:
-        return {"status": "ИНИЦИАЦИЯ", "msg": "Время установки векторов. Энергия на пике созидания.",
-                "color": "#00ff88"}
-    elif 11 <= hour < 17:
-        return {"status": "ЭКСПАНСИЯ", "msg": "Активная фаза захвата ресурсов и реализации цепочек.",
-                "color": "#d4af37"}
-    elif 17 <= hour < 22:
-        return {"status": "АНАЛИЗ", "msg": "Время подведения итогов и калибровки настроек.", "color": "#00d1ff"}
-    return {"status": "СОН РАЗУМА", "msg": "Глубокая фаза обработки данных. Не принимайте решений.", "color": "#ff4444"}
-
-
-# --- [ СЕКЦИЯ: API ЭНДПОИНТЫ (NEXUS OPERATIONS) ] ---
-
-@profile_bp.route('/nexus/save_session', methods=['POST'])
-@login_required
-def save_current_session():
-    """[ OPERATION: STATE ANCHOR ] Фиксация состояния в Chrono-Vault"""
-    data = request.json
-    try:
-        new_session = SessionArchive(
-            user_id=current_user.id,
-            arcane_number=data.get('arcane'),
-            state_tag=data.get('tag', 'Standard'),
-            bio_physical=data.get('bio_p'),
-            bio_emotional=data.get('bio_e'),
-            bio_intellectual=data.get('bio_i'),
-            notes=data.get('notes')
-        )
-        db.session.add(new_session)
-        db.session.commit()
-        return jsonify({"status": "anchored", "session_id": new_session.id})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"status": "error", "message": str(e)}), 500
-
-
-@profile_bp.route('/nexus/archive')
-@login_required
-def get_archive_vault():
-    """[ OPERATION: CHRONO-VAULT ACCESS ] Получение истории сессий"""
-    sessions = SessionArchive.query.filter_by(user_id=current_user.id).order_by(SessionArchive.timestamp.desc()).all()
-    return jsonify({
-        "status": "accessed",
-        "vault": [s.to_dict() for s in sessions]
-    })
-
-
-@profile_bp.route('/nexus/biorhythms')
-@login_required
-def get_biorhythms_api():
-    """[ SYNAPSE: BIORHYTHM ENGINE ] API для динамического обновления биоритмов"""
-    if not current_user.birth_date:
-        return jsonify({"status": "warning", "message": "Birth date not set in core"}), 200
-
-    data = _calculate_biorhythms_internal(current_user.birth_date)
-    return jsonify({
-        "status": "synchronized",
-        "data": data
-    })
-
-
 @profile_bp.route('/compatibility', methods=['POST'])
 @login_required
-def nexus_compatibility():
+def profile_compatibility():
     """[ OPERATION: SYNASTRY ] Расчет совместимости арканов"""
     partner_date_str = request.form.get('partner_date')
     try:
@@ -195,71 +54,6 @@ def nexus_compatibility():
         return jsonify({"status": "success", "pair_num": pair_num, "description": description})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 400
-
-
-# --- [ СЕКЦИЯ: ГЛАВНЫЙ ДАШБОРД ] ---
-
-@profile_bp.route('/')
-@login_required
-def profile_home():
-    """[ SYNAPSE: MAIN DASHBOARD ] Сборка всех данных для профиля пользователя"""
-    user = current_user
-    if not user.birth_date:
-        return "Критический сбой: Дата рождения не найдена в профиле.", 400
-
-    # 1. Расчеты Психоматрицы и Аркана
-    d, m, y = user.birth_date.day, user.birth_date.month, user.birth_date.year
-    matrix, *_ = calculate_full_matrix_logic(d, m, y)
-    arc_num = str(sum_digits(d))
-
-    # 2. Получение контента из базы данных
-    content = ArchetypeContent.query.filter_by(number=arc_num).first()
-    extra = ARCHETYPE_EXTRAS.get(arc_num, {})
-    professions = ProfessionContent.query.filter_by(number=arc_num).first()
-    prof_list = professions.list_csv.split(',') if professions and professions.list_csv else []
-    courses = Course.query.filter_by(archetype_num=arc_num).all()
-
-    # 3. Динамические показатели (Биоритмы и Луна)
-    bio_data = _calculate_biorhythms_internal(user.birth_date)
-    moon_phase = _calculate_moon_phase(user.birth_date)
-    advice = _get_temporal_advice()
-
-    # 4. Аналитика сил (Stats) для графиков
-    def get_power(key):
-        val = matrix.get(key, '')
-        return 0 if val == '-' else len(str(val))
-
-    stats = {k: get_power(v) for k, v in {
-        "haracter": "1", "energy": "2", "interest": "3",
-        "health": "4", "logic": "5", "trud": "6",
-        "luck": "7", "duty": "8", "memory": "9"
-    }.items()}
-
-    # 5. Прогнозы и статусы системы
-    current_year = date.today().year
-    year_vibe = sum_digits(d + m + current_year)
-
-    system_status = []
-    if bio_data['phys'] < 30:
-        system_status.append({"msg": "LOW_PHYSICAL_RESERVE: Требуется калибровка отдыха", "type": "warn"})
-    if get_power('1') > 3:
-        system_status.append({"msg": "LEADERSHIP_OVERFLOW: Высокое давление воли", "type": "info"})
-    system_status.append({"msg": f"SYNC_COMPLETED: Node_{user.id} stable", "type": "success"})
-
-    return render_template('profile.html',
-                           user=user,
-                           matrix=matrix,
-                           content=content,
-                           stats=stats,
-                           bio=bio_data,
-                           moon=moon_phase,
-                           extra=extra,
-                           professions=prof_list,
-                           courses=courses,
-                           year_vibe=year_vibe,
-                           today=date.today(),
-                           advice=advice,
-                           system_status=system_status)
 
 
 @profile_bp.route('/api/v1/mobile_sync')
@@ -346,16 +140,34 @@ def evolution_sync():
         "detailed_analysis": ARCHETYPE_EXTRAS.get(sum_digits(d), {})
     })
 
-@profile_bp.route("/cabinet")
+@profile_bp.get("/cabinet")
 @login_required
 def cabinet():
-
-    profile_data = ProfileService.build(
-        current_user
+    history = (
+        SessionArchive.query.filter_by(user_id=current_user.id)
+        .order_by(SessionArchive.timestamp.desc(), SessionArchive.id.desc())
+        .limit(15)
+        .all()
     )
+    token = session.get("cabinet_logout_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session["cabinet_logout_token"] = token
+    response = make_response(render_template(
+        "client_cabinet.html", account=current_user, history=history, logout_token=token,
+    ))
+    response.headers.update({"Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow"})
+    return response
 
-    return render_template(
-        "templates_v3/profile/profile_v3.html",
-        profile=profile_data
-    )
 
+@profile_bp.post("/cabinet/logout")
+@login_required
+def cabinet_logout():
+    expected = session.get("cabinet_logout_token")
+    provided = request.form.get("csrf_token", "")
+    if not expected or not secrets.compare_digest(expected.encode(), provided.encode()):
+        abort(403)
+    logout_user()
+    session.pop("cabinet_logout_token", None)
+    session.pop("user_id", None)
+    return redirect(url_for("auth.login"), code=303)

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Личный кабинет · Numerology</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='client-cabinet.css') }}">
+</head>
+<body>
+    <header class="top">
+        <a href="/">Numerology</a>
+        <form action="{{ url_for('profile.cabinet_logout') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ logout_token }}">
+            <button type="submit">Выйти</button>
+        </form>
+    </header>
+    <main>
+        <h1>Личный кабинет</h1>
+        <nav aria-label="Разделы кабинета"><a href="#account">Профиль</a><a href="#history">История</a><a href="{{ url_for('dashboard.index_v3') }}">Новый расчёт</a></nav>
+        <section aria-labelledby="account">
+            <h2 id="account">Профиль</h2>
+            <dl>
+                <div><dt>Имя</dt><dd>{{ account.full_name or 'Не указано' }}</dd></div>
+                <div><dt>Email</dt><dd>{{ account.email }}</dd></div>
+                <div><dt>Дата рождения</dt><dd>{{ account.birth_date.strftime('%d.%m.%Y') if account.birth_date else 'Не указана' }}</dd></div>
+            </dl>
+        </section>
+        <section aria-labelledby="history">
+            <h2 id="history">История</h2>
+            {% if history %}
+            <table>
+                <thead><tr><th scope="col">Дата</th><th scope="col">Запись</th></tr></thead>
+                <tbody>
+                {% for item in history %}
+                    <tr><td>{{ item.timestamp.strftime('%d.%m.%Y') if item.timestamp else '—' }}</td><td>{{ item.archetype_title or 'Сохранённая запись' }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p>Сохранённых записей пока нет.</p>{% endif %}
+        </section>
+    </main>
+</body>
+</html>
