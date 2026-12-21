@@ -3,6 +3,7 @@
 from collections import defaultdict
 import json
 from dataclasses import dataclass
+from functools import lru_cache
 from html import escape
 from pathlib import Path
 from re import compile
@@ -22,6 +23,15 @@ CONTROL = compile(r"[\x00-\x1f\x7f]")
 MAX_EXPORT = 4 * 1024 * 1024
 PATTERN_WORD = compile(r"[^\W_]+(?:[+#]+)?\*?")
 PATTERN = compile(r"[^\s*]+\*?(?: [^\s*]+\*?){0,7}")
+CLAUSE_BREAK = compile(r"[.!?](?=\s|$)|[;。！？]|(?:,?\s+(?=\b(?:but|а не|але)\b))")
+# This is an exclusion of explicit intent, not every use of "not" (e.g. a
+# balance that does not match is a positive reconciliation query).
+NEGATED_INTENT = compile(
+    r"\b(?:do not (?:want|need)|don t (?:want|need)|not looking for|no need to|"
+    r"не хочу|не нужно|не надо|не треба|не шукаю|не ищу)\b|^а не\b"
+)
+CONCEPT_ID = compile(r"[a-z][a-z0-9-]{0,63}")
+MAX_ALIAS_DISTANCE = 12
 
 
 @dataclass(frozen=True)
@@ -56,16 +66,82 @@ def _rule(data):
     return Rule(**parsed)
 
 
-def _span(source, patterns):
-    best = ()
+def _spans(source, patterns):
     for parts in patterns:
         for start in range(len(source) - len(parts) + 1):
-            segment = source[start:start+len(parts)]
+            end = start + len(parts)
+            segment = source[start:end]
             if all(actual.startswith(key[:-1]) if key.endswith("*") else actual == key
                    for actual, key in zip(segment, parts)):
-                if (len(segment), sum(map(len, segment))) > (len(best), sum(map(len, best))):
-                    best = segment
-                break
+                yield start, end, segment
+
+
+def _span(source, patterns):
+    return max((s for _, _, s in _spans(source, patterns)),
+               key=lambda s: (len(s), sum(map(len, s))), default=())
+
+
+@dataclass(frozen=True)
+class Concepts:
+    actions: tuple[tuple[str, ...], ...] = ()
+    targets: tuple[tuple[str, ...], ...] = ()
+
+
+def _concepts(row, lexicon):
+    if not isinstance(row, dict) or set(row) != {"actions", "targets"}:
+        raise ValueError("Expected action and target concept references")
+    parts = {}
+    for kind, refs in row.items():
+        if (not isinstance(refs, list) or len(refs) > 6 or
+                any(not isinstance(ref, str) or ref not in lexicon[kind] for ref in refs) or
+                len(set(refs)) != len(refs)):
+            raise ValueError("Unknown or duplicate search concept")
+        parts[kind] = tuple(dict.fromkeys(p for ref in refs for p in lexicon[kind][ref]))
+    return Concepts(**parts)
+
+
+@lru_cache(maxsize=1)
+def _lexicon():
+    data = json.loads(Path(__file__).with_name("material_concepts.json").read_text(encoding="utf-8"))
+    if (not isinstance(data, dict) or set(data) != {"version", "actions", "targets", "bindings"}
+            or type(data["version"]) is not int or data["version"] != 1
+            or not isinstance(data["bindings"], dict)):
+        raise ValueError("Invalid material concept dictionary")
+    lexicon = {}
+    for kind in ("actions", "targets"):
+        if not isinstance(data[kind], dict):
+            raise ValueError("Invalid search concept group")
+        lexicon[kind] = {}
+        for key, raw in data[kind].items():
+            if not CONCEPT_ID.fullmatch(key):
+                raise ValueError("Invalid search concept ID")
+            lexicon[kind][key] = _rule(
+                {"actions": raw, "targets": ["example"], "exclude": [], "context": []}
+            ).actions
+    return lexicon, {key: _concepts(row, lexicon) for key, row in data["bindings"].items()}
+
+
+def _alias_evidence(clauses, rule, concepts):
+    best = ()
+    rank = (-1, -1, 0)
+    for clause in clauses:
+        # Evidence is always drawn from the actual query. Each side may be
+        # literal or paraphrased, but the spans must be separate and nearby.
+        literal_actions = set(_spans(clause, rule.actions))
+        literal_targets = set(_spans(clause, rule.targets))
+        actions = sorted(literal_actions | set(_spans(clause, concepts.actions)))
+        targets = sorted(literal_targets | set(_spans(clause, concepts.targets)))
+        for a_match in actions:
+            a_start, a_end, action = a_match
+            for t_match in targets:
+                if a_match in literal_actions and t_match in literal_targets:
+                    continue
+                t_start, t_end, target = t_match
+                distance = max(t_start - a_end, a_start - t_end)
+                score = (len(target), len(action), -distance)
+                if 0 <= distance <= MAX_ALIAS_DISTANCE and score > rank:
+                    best = action, target
+                    rank = score
     return best
 
 
@@ -78,6 +154,7 @@ class Entry:
     depth: str
     tags: tuple[str, ...] = ()
     rule: Rule | None = None
+    concepts: Concepts | None = None
 
 
 @dataclass(frozen=True)
@@ -86,6 +163,7 @@ class Finding:
     shared: tuple[str, ...]
     editorial: bool = False
     exact_title: bool = False
+    paraphrase: bool = False
 
 
 def _terms(text):
@@ -120,7 +198,8 @@ class Index:
             for title in _messages(entry.resource.title):
                 self.titles[words(title)].add(entry.key)
             if entry.rule:
-                for phrase in entry.rule.targets:
+                concepts = entry.concepts or Concepts()
+                for phrase in entry.rule.targets + concepts.targets:
                     head = phrase[0]
                     if head.endswith("*"):
                         self.object_prefixes[head[:-1]].add(entry.key)
@@ -146,6 +225,8 @@ class Index:
         results = [Finding(self.entries[key], (), True) for key in permitted]
         if len(results) >= MAX_MATCHES or len(_terms(skill)) < 2:
             return tuple(results[:MAX_MATCHES])
+        clauses = tuple(tokens for part in CLAUSE_BREAK.split(normalize("NFKC", skill).casefold())
+                        if (tokens := words(part)) and not NEGATED_INTENT.search(" ".join(tokens)))
         ranked = []
         exact_titles = self.titles.get(query, ())
         for key in self._candidates(query, exact_titles) - set(permitted):
@@ -154,17 +235,26 @@ class Index:
             if rule and _span(query, rule.exclude):
                 continue
             exact = key in exact_titles
-            action = _span(query, rule.actions) if rule else ()
-            target = _span(query, rule.targets) if rule else ()
+            pairs = (
+                (_span(clause, rule.actions), _span(clause, rule.targets)) for clause in clauses
+            ) if rule else ()
+            action, target = max(
+                ((a, t) for a, t in pairs if a and t and (a != t or len(t) > 1)),
+                key=lambda pair: (len(pair[1]), len(pair[0])), default=((), ()))
+            paraphrase = False
+            if rule and entry.concepts and not exact and not (action and target):
+                alias = _alias_evidence(clauses, rule, entry.concepts)
+                if alias:
+                    action, target = alias
+                    paraphrase = True
             if not (exact or action and target):
-                continue
-            if action == target and len(target) == 1 and not exact:
                 continue
             context_hit = bool(rule and (_span(query, rule.context) or _span(scope, rule.context)))
             evidence = tuple(dict.fromkeys((" ".join(action), " ".join(target)))) if action and target else ()
-            rank = (exact, len(target), len(action), context_hit,
+            rank = (exact, not paraphrase, len(target), len(action), context_hit,
                     entry.depth == "section", current_locale() in entry.resource.links)
-            ranked.append((rank, key, Finding(entry, evidence, exact_title=exact and not evidence)))
+            ranked.append((rank, key, Finding(entry, evidence, exact_title=exact and not evidence,
+                                              paraphrase=paraphrase)))
         ranked.sort(key=lambda row: (*(-value for value in row[0]), row[1]))
         results.extend(finding for _, _, finding in ranked)
         return tuple(results[:MAX_MATCHES])
@@ -178,13 +268,15 @@ def load_export(path):
         raise ValueError("Material export is too large")
     data = json.loads(raw)
     if (not isinstance(data, dict) or set(data) != {"version", "entries"}
-            or type(data["version"]) is not int or data["version"] not in (1, 2)
+            or type(data["version"]) is not int or data["version"] not in (1, 2, 3)
             or not isinstance(data["entries"], list) or len(data["entries"]) > 5000):
         raise ValueError("Invalid material export")
     result = []
     fields = {"key", "resource", "skill", "apply", "depth", "tags"}
-    if data["version"] == 2:
+    if data["version"] >= 2:
         fields.add("match")
+    if data["version"] == 3:
+        fields.add("concepts")
     for row in data["entries"]:
         if (not isinstance(row, dict) or set(row) != fields
                 or not isinstance(row["key"], str) or not learning.KEY.fullmatch(row["key"])
@@ -195,7 +287,8 @@ def load_export(path):
         resource = learning._resources({key: row["resource"]})[key]
         result.append(Entry(key, resource, learning._text(row["skill"]), learning._text(row["apply"]),
                             row["depth"], tuple(learning._text(tag) for tag in row["tags"]),
-                            _rule(row["match"]) if "match" in row else None))
+                            _rule(row["match"]) if "match" in row else None,
+                            _concepts(row["concepts"], _lexicon()[0]) if "concepts" in row else None))
     return tuple(result)
 
 
@@ -204,11 +297,14 @@ def default_index(extra=()):
     if set(data) != {"version", "rules"} or data["version"] != 1 or not data["rules"].keys() <= learning.LIBRARY.keys():
         raise ValueError("Invalid built-in learning match rules")
     rules = {key: _rule(row) for key, row in data["rules"].items()}
+    _, bindings = _lexicon()
+    if not bindings.keys() <= rules.keys():
+        raise ValueError("Material concept binding without a search rule")
     # Existing editorial library stays the single source for the checked resources.
     entries = [
         Entry(key, item.resource, item.skill, item.apply,
               "section" if item.resource.kind in {"lesson", "chapter", "video"} else "overview",
-              rule=rules.get(key))
+              rule=rules.get(key), concepts=bindings.get(key))
         for key, (_, item) in learning.LIBRARY.items()
     ]
     reviewed = {key: tuple(m.key for m in link.materials) for key, link in learning.SKILL_LINKS.items()}
@@ -289,7 +385,8 @@ def render(index, catalog, reference, raw):
         language, href = resource.source
         kind = tr(learning.KINDS[resource.kind])
         tag = ("Подобрано редактором" if item.editorial else
-               "Точное название из каталога" if item.exact_title else "Совпало по задаче и предмету")
+               "Точное название из каталога" if item.exact_title else
+               "Распознано по смыслу задачи" if item.paraphrase else "Совпало по задаче и предмету")
         depth = "Конкретный раздел" if entry.depth == "section" else "Общий материал"
         reason = (f'<div class="find-evidence"><span>{tr("В запросе опознаны")}</span>'
                   + "".join(f'<strong>{escape(phrase)}</strong>' for phrase in item.shared) + '</div>'

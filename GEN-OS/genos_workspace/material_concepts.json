@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "actions": {
+    "reconcile-records": ["match", "cross check", "tie out", "сопостав*", "зістав*", "порівня*", "вывер*"],
+    "post-accounting-entry": ["book", "post", "journaliz*", "journalis*", "внест*", "отраз*", "відобраз*", "занест*", "привести в порядок"],
+    "prepare-output": ["make", "prepare", "set up", "ready", "export*", "підгот*", "подгот*", "зроби*", "сдела*", "выгруз*", "експорт*"],
+    "count-frequency": ["how often", "how many times", "frequency", "сколько раз", "як часто", "скільки разів", "частота повторен*"],
+    "embed-assets": ["bake in", "make self contained", "include external assets", "включ* текстур*", "влож* текстур*", "включ* ресурс*"],
+    "explain-mechanism": ["generat*", "trigger*", "initiat*", "fire", "fires", "firing", "fired", "arise*", "возника*", "возник*", "формиру*", "виника*", "виник*", "породж*"],
+    "draft-written-message": ["compos*", "word", "состав*", "сформулир*", "сформулюв*"],
+    "practice-reflection": ["restate", "reflect back", "repeat back", "mirror", "перефраз*", "повтори* своими словами", "повтори* своїми словами"],
+    "tell-apart": ["tell apart", "sort", "which are", "визнач*", "определ*", "разгранич*"],
+    "compare-circuits": ["contrast", "difference", "отлич*", "відмінн*", "різниц*", "разниц*"]
+  },
+  "targets": {
+    "account-statement": ["statement from the bank", "statement from your bank", "statement from my bank", "выписк* банка", "выписк* из банка", "виписк* банку", "виписк* з банку"],
+    "period-close-entry": ["period end adjust*", "end of period adjust*", "end of month adjust*", "month end adjust*", "провод* по итогам период*", "провод* на конец период*", "провод* наприкінці період*", "запис* на кінець період*"],
+    "print-production-pdf": ["press ready pdf", "print ready document", "pdf for the print shop", "pdf for the printer", "pdf для друк*", "пдф для друк*", "pdf для типограф*", "pdf пригодн* для типограф*", "pdf в типограф*", "pdf на друк*"],
+    "spreadsheet-excel": ["excel workbook", "excel sheet*", "excel worksheet*", "лист excel", "аркуш excel", "книг* excel"],
+    "blender-project": ["blend project", "blend document", "blend scene", "blend файл*", "файл* блендер*", "проек* блендер*"],
+    "neuron-action-potential": ["nerve impulse", "neural impulse", "neuronal spike", "spike in a neuron", "neuron fire", "нервн* импульс*", "нервов* імпульс*", "нейронн* спайк*"],
+    "work-correspondence": ["email to a supplier", "email to a client", "email to a customer", "письм* поставщик*", "письм* клиент*", "лист* постачальник*", "лист* клієнт*"],
+    "reflective-listening": ["what the other person said", "what the speaker said", "what i heard", "слов* собеседник*", "слов* співрозмовник*", "сказанн* співрозмовник*"],
+    "facts-versus-evaluations": ["facts from judgments", "facts from claims", "facts versus opinions", "факт* от оценок", "факт* а где оценк*", "факт* від оцінок", "факт* а де оцінк*"],
+    "circuit-layout": ["series connection", "parallel connection", "последовательн* соединен*", "параллельн* соединен*", "послідовн* з єднан*", "паралельн* з єднан*", "послідовн* і паралельн* з єднан*"]
+  },
+  "bindings": {
+    "openstax-bank-reconciliation": {"actions": ["reconcile-records"], "targets": ["account-statement"]},
+    "openstax-adjusting-entries": {"actions": ["post-accounting-entry"], "targets": ["period-close-entry"]},
+    "adobe-preflight": {"actions": ["prepare-output"], "targets": ["print-production-pdf"]},
+    "ms-excel-countif": {"actions": ["count-frequency"], "targets": ["spreadsheet-excel"]},
+    "blender-packed": {"actions": ["embed-assets"], "targets": ["blender-project"]},
+    "openstax-action-potential": {"actions": ["explain-mechanism"], "targets": ["neuron-action-potential"]},
+    "openlearn-written": {"actions": ["draft-written-message"], "targets": ["work-correspondence"]},
+    "openlearn-listening": {"actions": ["practice-reflection"], "targets": ["reflective-listening"]},
+    "openlearn-fact": {"actions": ["tell-apart"], "targets": ["facts-versus-evaluations"]},
+    "openstax-series-circuits": {"actions": ["compare-circuits"], "targets": ["circuit-layout"]}
+  }
+}
