@@ -37,6 +37,7 @@ class BaselineTest(unittest.TestCase):
         for values in (
             {}, {"weight": "70kg"}, {"weight": "700.01"}, {"weight": "1e2"},
             {"weight": "NaN"}, {"movement": "-1"}, {"movement": "10081"},
+            {"sleep_minutes": "1441"}, {"energy": "11"}, {"energy": "3.5"},
             {"effort": "2"}, {"route_minutes": "22"}, {"effort": "11", "route_minutes": "35"},
         ):
             with self.subTest(values=values), self.assertRaises(ValueError):
@@ -103,6 +104,24 @@ class BaselineTest(unittest.TestCase):
         self.assertNotIn("Обычная активность", comparison)
         self.assertNotIn("Как ощущалось", comparison)
 
+    def test_timeline_keeps_latest_value_per_date_and_metric_and_preserves_gaps(self):
+        def save(owner, group, day, **values):
+            baseline.submit(self.store, owner, self.form(group, measured_on=day, **values))
+        save(self.owner, "body", "2025-02-01", sleep_minutes="350", energy="3")
+        save(self.owner, "body", "2025-02-01", sleep_minutes="390")
+        save(self.owner, "life", "2025-02-01", satisfaction="2")
+        save(self.owner, "body", "2025-02-02", movement="0", energy="0")
+        save(self.other, "body", "2025-02-03", sleep_minutes="888")
+        view = baseline.render(self.store, self.owner).split('<table>', 1)[1].split('</table>', 1)[0]
+        self.assertIn("<td>390</td><td>3</td>", view)
+        self.assertIn('</span></td><td>2</td>', view)
+        self.assertIn("<td>0</td><td>0</td>", view)
+        self.assertIn('aria-label="Нет записи"', view)
+        self.assertLess(view.index("2025-02-02"), view.index("2025-02-01"))
+        for absent in ("350", "888", "2025-02-03"):
+            self.assertNotIn(absent, view)
+        self.assertEqual(self.store.history(self.owner), ())
+
     def test_history_paginates_with_all_entries_reachable(self):
         for _ in range(21):
             baseline.submit(self.store, self.owner, self.form("life", satisfaction="5"))
@@ -115,7 +134,7 @@ class BaselineTest(unittest.TestCase):
         self.assertEqual(second, baseline.render(self.store, self.owner, query="page=123456789"))
 
     def test_localized_navigation_and_attribution(self):
-        for lang, expected in (("en", "My starting point"), ("uk", "Моя відправна точка")):
+        for lang, expected in (("en", "My metrics"), ("uk", "Мої метрики")):
             token = i18n._LOCALE.set(lang)
             try:
                 view = baseline.render(self.store, self.owner)

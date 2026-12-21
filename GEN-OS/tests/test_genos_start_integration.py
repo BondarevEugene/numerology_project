@@ -73,6 +73,21 @@ class StartingPointIntegrationTest(unittest.TestCase):
         self.assertNotIn(encrypted_word, self.request(BASELINE)[2])
         self.assertEqual(self.request(BASELINE, result)[0], "403 Forbidden")
 
+    def test_metrics_and_genesis_labels_reach_existing_routes(self):
+        self.closed()
+        self.login("first")
+        for locale, launch, metrics in (
+            ("ru", "Запустить Генезис", "Мои метрики"),
+            ("uk", "Запустити Генезис", "Мої метрики"),
+            ("en", "Launch Genesis", "My metrics"),
+        ):
+            with self.subTest(locale=locale):
+                for path, label in (("/start", launch), (BASELINE, metrics)):
+                    status, _, view = self.request(path + "?lang=" + locale)
+                    self.assertEqual("200 OK", status)
+                    self.assertRegex(view, rf'href="{path}" aria-current="page">.*?<span>{label}</span>')
+                self.assertIn(f'<h1>{metrics}</h1>', view)
+
     def test_week_does_not_call_ai_without_checkbox_or_send_measurements(self):
         captured = []
         def selector(context):

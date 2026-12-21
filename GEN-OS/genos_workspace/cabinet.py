@@ -15,8 +15,8 @@ ASSETS = {
 
 SECTIONS = (
     ("/account", "Обзор", "home"),
-    ("/start", "Начать развитие", "compass"),
-    ("/start/baseline", "Личные замеры", "pulse"),
+    ("/start", "Запустить Генезис", "compass"),
+    ("/start/baseline", "Мои метрики", "pulse"),
     ("/start/week", "Неделя практики", "route"),
     ("/opportunities", "Дерево возможностей", "branch"),
     ("/growth", "План развития", "graph"),

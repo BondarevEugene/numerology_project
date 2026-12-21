@@ -8,7 +8,7 @@ with demo values.
 | --- | --- | --- |
 | Overview | Latest progress and suggested next step | Personal goals beyond existing practice/weekly focus |
 | Start | Mind, Body, Soul cards with practice and library links | More reviewed material for each track |
-| Personal measurements | Optional dated observations, compared like for like | No new tests, benchmarks, or diagnoses |
+| My metrics | Optional dated observations, with a shared timeline for sleep, energy, movement and life satisfaction | No scores across metrics, causal inferences, diagnoses or AI input |
 | Practice week | Seven-day checklist, explicit completion/skip, separate tracks | More reviewed exercises, no scraped or generated-by-default tasks |
 | Opportunity tree | O*NET/ESCO relationships and skill overlap | Validate real-world relevance with reviewed vacancy evidence |
 | Development plan | Skill gaps from self-assessment, priority and actions | Broader verified methods; salary/market snapshot not mounted in hosted pilot |
@@ -23,3 +23,19 @@ with demo values.
 A navigation hint is not curriculum coverage. Keep learning resources linked to
 observable work and their published source; track participation separately from
 skill evidence.
+
+### Body planning boundary
+
+The metrics timeline is for self-observation, not a training or nutrition engine.
+A daily observation can share a date with a seven-day activity total, but they
+represent different windows. Empty fields stay unknown; the latest saved value
+for each field wins on a given date without hiding other fields from that day.
+Do not infer mental state, causal effects or training readiness from the timeline.
+
+For a future weekly Body plan, use versioned catalogs of exercises, alternatives,
+nutrition references and progression rules. Keep source, applicability and rule
+version with each suggestion. Compile the week from explicit goals, schedule,
+equipment and applicable constraints. Require the user to confirm any suggested
+change, and keep rest, a swap and skipping available. Optional sleep or energy
+observations must not silently increase load, change calorie targets, or trigger
+a health diagnosis. The personal observation store is not an AI prompt source.
