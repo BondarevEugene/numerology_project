@@ -211,8 +211,9 @@ def sign_in_form(has_guest, error="", *, closed=False):
         if has_guest else ""
     )
     notice = f'<p class="error" role="alert">{tr(error)}</p>' if error else ""
+    title = tr("Кабинет развития") if closed else "GEN–OS"
     return (
-        '<section class="panel account-panel"><p class="eyebrow">GEN–OS</p>'
+        f'<section class="panel account-panel"><p class="eyebrow">{title}</p>'
         f'<h1>{tr("Войти в GEN-OS")}</h1><p>{tr("Введи логин и ключ доступа, выданные для пилота.")}</p>{notice}'
         f'<form class="account-form" method="post" action="/account">'
         f'<label>{tr("Логин")}<input name="login" autocomplete="username" autocapitalize="none" maxlength="40" required></label>'

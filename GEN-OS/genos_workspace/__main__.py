@@ -17,15 +17,20 @@ from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
     DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
 )
-from . import skill_lab, skill_route, start_corner, work_practice
+from . import course_progress, progress_overview, skill_lab, skill_route, start_corner, work_practice
 from .progress import ProgressStore, browser_token, profile_cookie
 from .transfer import CASE_INDEX, TRANSFER_URL, TrackState, overview
 from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8") + competency_map.STYLE
 STYLE += Path(__file__).with_name("start.css").read_text(encoding="utf-8")
-def page_shell(content, *, history_enabled=False):
-    if history_enabled or accounts.signed_in():
+STYLE += Path(__file__).with_name("progress_overview.css").read_text(encoding="utf-8")
+ACTION_STYLE = Path(__file__).with_name("action_contrast.css").read_text(encoding="utf-8")
+
+def page_shell(content, *, history_enabled=False, pilot_entry=False):
+    if pilot_entry:
+        chrome = cabinet.render_entry(content)
+    elif history_enabled or accounts.signed_in():
         chrome = cabinet.render(content, signed_in=accounts.signed_in(), current_account=accounts.navigation())
     else:
         chrome = (
@@ -37,7 +42,8 @@ def page_shell(content, *, history_enabled=False):
     return (
         f'<!doctype html><html lang="{current_locale()}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f'<title>GEN-OS · {tr("Кабинет развития")}</title><style>{STYLE}{cabinet.STYLE}</style></head>'
+        f'<title>GEN-OS · {tr("Кабинет развития")}</title><style>{STYLE}{cabinet.STYLE}'
+        f'{cabinet.ENTRY_STYLE if pilot_entry else ""}{ACTION_STYLE}</style></head>'
         f'<body>{chrome}</body></html>'
     )
 
@@ -515,7 +521,7 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
                     or any(store.route_choice(guest, r.start_key) for r in skill_route.ROUTES.values())))
     if method == "GET":
         if not identity:
-            return "200 OK", page_shell(accounts.sign_in_form(has_guest, closed=closed)), []
+            return "200 OK", page_shell(accounts.sign_in_form(has_guest, closed=closed), pilot_entry=closed), []
         profile = identity.profile
         last = store.route_choice(profile, "account-last-route")
         if not last:
@@ -528,7 +534,7 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
         current = skill_route.ROUTES.get(last)
         target = current.url if current else "/route" if last == "support" else TRANSFER_URL
         page = (
-            '<section class="panel account-panel"><p class="eyebrow">GEN–OS</p>'
+            '<section id="account-settings" tabindex="-1" class="panel account-panel"><p class="eyebrow">GEN–OS</p>'
             f'<h2>{tr("Мой аккаунт")}</h2><p>{escape(identity.login)}</p>'
             f'<p>{tr("Войди на другом устройстве с тем же ключом, чтобы продолжить.")}</p>'
             f'<p><a href="{escape(target)}">{tr("Продолжить маршрут")}</a></p>'
@@ -537,7 +543,8 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
         )
         attempts = store.attempts(profile)
         return "200 OK", page_shell(
-            start_corner.entry() + skill_lab.dashboard(attempts)
+            progress_overview.render(store, profile, compact=True, course_summary=course_progress.read_summary(store, profile))
+            + start_corner.entry() + skill_lab.dashboard(attempts)
             + learning_chapter.dashboard(learning_chapter.progress(store, profile)) + page
             + possibilities.rewards(attempts), history_enabled=True), []
     if method != "POST":
@@ -555,7 +562,7 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
         error = ("В аккаунте уже есть прогресс. Войди без переноса: данные браузера останутся на месте."
                  if conflict else "Логин или ключ доступа не подошли.")
         return ("409 Conflict" if conflict else "401 Unauthorized",
-                page_shell(accounts.sign_in_form(has_guest, error, closed=closed)), [])
+                page_shell(accounts.sign_in_form(has_guest, error, closed=closed), pilot_entry=closed), [])
     headers = [("Location", "/account"), ("Set-Cookie", auth.cookie(session, accounts.SESSION_AGE))]
     if migrate:
         headers.append(("Set-Cookie", auth.cookie(name=accounts.COOKIE)))
@@ -741,6 +748,21 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                 extra_headers = [("Location", "/account?" + urlencode({"lang": current_locale()}))]
             else:
                 status, page = "401 Unauthorized", error_page(translate("Войти в GEN-OS"))
+        elif path == progress_overview.PATH and auth:
+            if not identity:
+                status, page = "303 See Other", ""
+                extra_headers = [("Location", "/account?" + urlencode({"lang": current_locale()}))]
+            elif method not in {"GET", "HEAD"}:
+                status, page = "405 Method Not Allowed", error_page(tr("Метод не поддерживается."))
+                extra_headers = [("Allow", "GET, HEAD")]
+            else:
+                page = page_shell(progress_overview.render(
+                    store, identity.profile, course_summary=course_progress.read_summary(store, identity.profile)),
+                    history_enabled=True)
+        elif path == course_progress.PATH and auth:
+            status, body, extra_headers = course_progress.serve(store, auth, identity, environ, method)
+            page = (page_shell(body, history_enabled=True) if status.startswith("200")
+                    else error_page(body) if body else "")
         elif path in start_corner.START_PATHS:
             status, body, extra_headers = start_corner.serve(
                 path, store, auth, identity, environ, method, week_selector)

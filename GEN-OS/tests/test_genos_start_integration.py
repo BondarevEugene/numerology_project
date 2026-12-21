@@ -32,6 +32,28 @@ class StartingPointIntegrationTest(unittest.TestCase):
         self.assertEqual(headers["Cache-Control"], "no-store")
         return re.search(r'name="csrf" value="([0-9a-f]{64})"', body).group(1)
 
+    def test_entry_keeps_the_closed_form_localized_and_separate(self):
+        self.closed()
+        for locale, label in (("ru", "Ключ доступа"), ("uk", "Ключ доступу"), ("en", "Access key")):
+            with self.subTest(locale=locale):
+                status, headers, body = self.request("/account?lang=" + locale)
+                self.assertEqual((status, headers["Content-Language"]), ("200 OK", locale))
+                self.assertIn('<div class="pilot-entry">', body)
+                self.assertIn(label, body)
+                self.assertIn('autocomplete="current-password"', body)
+                self.assertIn('method="post" action="/account"', body)
+                self.assertNotIn('class="account-nav"', body)
+                self.assertNotIn('name="move"', body)
+        status, _, body = self.request("/account?lang=ru", {"login": "first", "key": "wrong"})
+        self.assertEqual(status, "401 Unauthorized")
+        self.assertIn('<div class="pilot-entry">', body)
+        self.assertIn('role="alert"', body)
+        self.assertNotIn('value="wrong"', body)
+        self.login("first")
+        dashboard = self.request("/account")[2]
+        self.assertIn('class="cab-shell"', dashboard)
+        self.assertNotIn('<div class="pilot-entry">', dashboard)
+
     def test_baseline_is_private_optional_and_csrf_protected(self):
         self.closed()
         for path in ("/start", BASELINE, WEEK):

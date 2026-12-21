@@ -5,7 +5,9 @@ from .i18n import current_locale, current_path, relative_switch_links, tr
 
 ROOT = Path(__file__).parent
 STYLE = (ROOT / "cabinet.css").read_text(encoding="utf-8")
+ENTRY_STYLE = (ROOT / "entry.css").read_text(encoding="utf-8")
 ASSETS = {
+    "/assets/genos-cabinet-nav.js": (ROOT / "cabinet_nav.js").read_bytes(),
     "/assets/genos-board.js": (ROOT / "vector_board.js").read_bytes(),
     "/assets/genos-week.js": (ROOT / "week_zone.js").read_bytes(),
 }
@@ -21,7 +23,7 @@ SECTIONS = (
     ("/", "Профессии и навыки", "compass"),
     ("/practice", "Практика", "layers"),
     ("/learning", "Библиотека развития", "book"),
-    ("/history", "Мой прогресс", "pulse"),
+    ("/progress", "Мой прогресс", "pulse"),
     ("/route", "Личный маршрут", "route"),
     ("/transfer", "Смежные профессии", "branch"),
 )
@@ -36,6 +38,7 @@ ICONS = {
     "branch": "M5 19V7m0 6h7m0 0 5-6m-5 6 5 6M5 7V4m12 3h3m-3 12h3",
     "book": "M12 6v15m0-15a9 9 0 0 0-9-2v15a9 9 0 0 1 9 2 9 9 0 0 1 9-2V4a9 9 0 0 0-9 2Z",
     "menu": "M4 6h16M4 12h16M4 18h16",
+    "close": "m6 6 12 12M18 6 6 18",
 }
 
 
@@ -49,30 +52,109 @@ MARK = ('<svg class="cab-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true
         '<circle cx="20" cy="19" r="3" fill="currentColor"/></svg>')
 
 
-def link(path, label, glyph, selected):
-    active = ' aria-current="page"' if path == selected else ""
+ENTRY_ORBIT = (
+    '<svg viewBox="0 0 440 420" fill="none" aria-hidden="true" focusable="false">'
+    '<circle cx="220" cy="210" r="153" class="entry-orbit-faint"/>'
+    '<circle cx="220" cy="210" r="120" class="entry-orbit-faint"/>'
+    '<path d="M34 210h372m-186-184v368M94 84l252 252M94 336 346 84" class="entry-orbit-grid"/>'
+    '<ellipse cx="220" cy="210" rx="173" ry="56" transform="rotate(-34 220 210)" class="entry-orbit-gold"/>'
+    '<ellipse cx="220" cy="210" rx="169" ry="68" transform="rotate(38 220 210)" class="entry-orbit-green"/>'
+    '<ellipse cx="220" cy="210" rx="83" ry="157" transform="rotate(18 220 210)" class="entry-orbit-green"/>'
+    '<path d="m220 174 31 18v36l-31 18-31-18v-36zm-31 18 31 18 31-18m-31 18v36" class="entry-orbit-core"/>'
+    '<circle cx="220" cy="210" r="4" class="entry-orbit-node"/>'
+    '<circle cx="99" cy="308" r="4" class="entry-orbit-node"/>'
+    '<circle cx="342" cy="309" r="4" class="entry-orbit-node"/>'
+    '<circle cx="304" cy="102" r="3" class="entry-orbit-node"/>'
+    '</svg>'
+)
+
+
+def render_entry(content):
+    """The closed-pilot entry has its own chrome, not a dashboard or signup menu."""
+    return (
+        '<div class="pilot-entry"><header class="pilot-entry-head">'
+        f'<div class="pilot-entry-brand">{MARK}<strong>GEN–OS</strong></div>'
+        f'<nav class="language-nav" aria-label="{tr("Язык интерфейса")}">{relative_switch_links()}</nav>'
+        '</header><main class="pilot-entry-main">'
+        f'{content}<div class="pilot-entry-art" aria-hidden="true">{ENTRY_ORBIT}</div>'
+        '</main></div>'
+    )
+
+
+NAV_PARENT = {
+    "/history": "/progress",
+    "/progress/courses": "/progress",
+    "/tasks": "/",
+    "/esco": "/competency-map",
+    "/digital": "/competency-map",
+    "/work-practice": "/practice",
+    "/skill-route": "/route",
+    "/design-route": "/route",
+}
+CLOSE_MENU = {"ru": "Закрыть меню", "uk": "Закрити меню", "en": "Close menu"}
+
+
+SIDEBAR_SIGNATURE = {
+    "ru": ("Автор и архитектор", "Евгений Бондарев", "Связаться по GEN-OS"),
+    "uk": ("Автор та архітектор", "Євгеній Бондарєв", "Зв’язатися щодо GEN-OS"),
+    "en": ("Author and architect", "Yevhenii Bondariev", "Contact us about GEN-OS"),
+}
+CONTACT_URL = "https://omnifactory.up.railway.app/studio#contact"
+
+
+def sidebar_footer():
+    role, author, contact = SIDEBAR_SIGNATURE.get(current_locale(), SIDEBAR_SIGNATURE["ru"])
+    return (
+        '<footer class="cab-side-foot">'
+        '<svg viewBox="0 0 32 36" width="32" height="36" fill="none" aria-hidden="true" focusable="false">'
+        '<path d="M7 3c0 14 18 16 18 30M25 3C25 17 7 19 7 33M8 7h16M11 13h10M11 23h10M8 29h16"'
+        ' stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>'
+        '<circle cx="16" cy="18" r="2" fill="currentColor"/></svg>'
+        f'<div><span>{role}</span><strong>{author}</strong>'
+        f'<a href="{CONTACT_URL}">{contact}'
+        '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true" focusable="false">'
+        '<path d="M4 12 12 4M6 4h6v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+        '</svg></a></div></footer>'
+    )
+
+
+def link(path, label, glyph, selected, section):
+    active = ' aria-current="page"' if path == selected else ' aria-current="location"' if path == section else ""
     return f'<a href="{path}"{active}>{icon(glyph)}<span>{tr(label)}</span></a>'
 
 
 def render(content, *, signed_in, current_account):
     selected = current_path()
-    title = next((label for path, label, _ in SECTIONS if path == selected), "Рабочее пространство")
-    nav = "".join(link(path, label, glyph, selected) for path, label, glyph in SECTIONS
+    section = "/learning" if selected.startswith("/learning/") else NAV_PARENT.get(selected, selected)
+    title = next((label for path, label, _ in SECTIONS if path == section), "Рабочее пространство")
+    nav = "".join(link(path, label, glyph, selected, section) for path, label, glyph in SECTIONS
                   if signed_in or not path.startswith("/start"))
     brand = "/account" if signed_in else "/"
+    if signed_in:
+        current_account = current_account.replace('href="/account"', 'href="/account#account-settings"', 1)
+    close_menu = CLOSE_MENU.get(current_locale(), CLOSE_MENU["ru"])
     return (
         f'<a class="cab-skip" href="#cab-main">{tr("К рабочей области")}</a>'
         '<div class="cab-shell"><header class="cab-top">'
-        f'<a class="cab-brand" href="{brand}">{MARK}<span>GEN–OS<small>{tr("Рабочее пространство")}</small></span></a>'
+        '<div class="cab-brand-group">'
+        f'<a class="cab-brand" href="{brand}">{MARK}<span>GEN–OS'
+        f'<small class="cab-brand-description">{tr("Рабочее пространство")}</small>'
+        f'<small class="cab-mobile-current">{tr(title)}</small></span></a></div>'
         f'<div class="cab-crumb"><span>GEN–OS</span><i aria-hidden="true">/</i><strong>{tr(title)}</strong></div>'
         '<div class="cab-actions"><details class="cab-locale">'
         f'<summary aria-label="{tr("Язык интерфейса")}">{current_locale().upper()}</summary>'
         f'<nav class="language-nav" aria-label="{tr("Язык интерфейса")}">{relative_switch_links()}</nav></details>'
-        f'{current_account}</div></header>'
+        f'{current_account}</div>'
+        '<div class="cab-mobile-menu">'
+        f'<button type="button" class="cab-drawer-launch"'
+        f' aria-controls="cab-drawer" aria-expanded="false" aria-haspopup="dialog" hidden>'
+        f'{icon("menu")}<span>{tr("Разделы кабинета")}</span></button>'
+        '</div></header>'
         '<div class="cab-body"><aside class="cab-sidebar">'
-        f'<details class="cab-navigation"><summary>{icon("menu")}{tr("Разделы кабинета")}</summary>'
-        f'<nav class="cab-nav" aria-label="{tr("Разделы кабинета")}">'
-        f'<p>{tr("РАЗВИТИЕ")}</p>{nav}</nav></details></aside>'
+        f'<details class="cab-navigation" open><summary>{icon("menu")}{tr("Разделы кабинета")}</summary>'
+        '<div class="cab-side-panel">'
+        f'<nav class="cab-nav" id="cab-section-links" aria-label="{tr("Разделы кабинета")}">'
+        f'<p>{tr("РАЗВИТИЕ")}</p>{nav}</nav>{sidebar_footer()}</div></details></aside>'
         f'<main id="cab-main" class="cab-main">{content}</main></div>'
         '<footer class="cab-footer"><div class="cab-evolution">'
         f'<div class="cab-evolution-copy"><p><i aria-hidden="true"></i> GEN–OS / {tr("ЛИНИЯ РОСТА")}</p>'
@@ -85,10 +167,16 @@ def render(content, *, signed_in, current_account):
         f'<small>{tr("Маршрут растёт вместе с тобой.")}</small></div></div>'
         f'<section><h2>{tr("Твой маршрут")}</h2><a href="/opportunities">{tr("Дерево возможностей")}</a>'
         f'<a href="/growth">{tr("План развития")}</a>'
-        f'<a href="/history">{tr("Мой прогресс")}</a></section>'
+        f'<a href="/progress">{tr("Мой прогресс")}</a><a href="/history">{tr("История")}</a></section>'
         f'<section><h2>{tr("Справочники навыков")}</h2><a href="/learning">{tr("Библиотека развития")}</a><a href="/esco">ESCO</a><a href="/digital">DigComp</a><a href="/competency-map">{tr("Карта компетенций")}</a></section>'
         '<div class="cab-foot-line"><span>GEN–OS / GENESIS</span>'
-        f'<span>{tr("Закрытый пилот")}</span></div></footer></div><script src="/assets/genos-board.js" defer></script>'
+        f'<span>{tr("Закрытый пилот")}</span></div></footer>'
+        '<dialog class="cab-drawer" id="cab-drawer" aria-labelledby="cab-drawer-title">'
+        '<header class="cab-drawer-head">'
+        f'<div>{MARK}<div><strong>GEN–OS</strong><span id="cab-drawer-title">{tr("Разделы кабинета")}</span></div></div>'
+        f'<button type="button" class="cab-drawer-close" aria-label="{close_menu}" autofocus>{icon("close")}</button>'
+        '</header><div class="cab-drawer-links"></div></dialog></div>'
+        '<script src="/assets/genos-cabinet-nav.js" defer></script><script src="/assets/genos-board.js" defer></script>'
     )
 
 

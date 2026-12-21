@@ -1,15 +1,5 @@
 (() => {
   "use strict";
-  const menu = document.querySelector(".cab-navigation");
-  if (menu) {
-    const wide = matchMedia("(min-width: 860px)");
-    const syncMenu = () => {
-      menu.open = wide.matches;
-      menu.classList.toggle("is-docked", wide.matches);
-    };
-    syncMenu();
-    wide.addEventListener("change", syncMenu);
-  }
   const dialog = document.querySelector(".vector-board");
   const inline = document.querySelector(".board-inline");
   const root = dialog?.querySelector(".board-surface");

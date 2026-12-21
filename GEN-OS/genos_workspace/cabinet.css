@@ -284,3 +284,100 @@ body:has(.cab-shell),body:has(.cab-entry) { background:#0b0e0d; color:#e7ede7; }
   .cab-evolution { min-height:0; padding-bottom:6.3rem; }
   .cab-evolution .cab-foot-art { height:6.8rem; width:100%; mask-image:linear-gradient(to bottom,transparent,#000 24%); }
 }
+
+/* Cabinet navigation: semantic desktop sidebar, enhanced native drawer on mobile. */
+.cab-brand-group { min-width:0; display:flex; gap:.35rem; align-items:center; }
+.cab-brand-group .cab-brand { min-width:0; }
+.cab-brand-group .cab-brand span { min-width:0; }
+.cab-brand .cab-mobile-current, .cab-drawer-launch, .cab-drawer:not([open]) { display:none; }
+.cab-drawer-launch[hidden] { display:none!important; }
+.cab-navigation summary::-webkit-details-marker { display:none; }
+.cab-drawer {
+  --drawer-bg:#101b29; --drawer-border:#314151; --drawer-ink:#e8f1ef;
+  --drawer-muted:#b8c6cc; --drawer-green:#9dd5ac;
+  position:fixed; inset:0 auto 0 0; margin:0; width:min(21.5rem,calc(100% - 2rem));
+  height:100vh; height:100dvh; max-width:none; max-height:none; box-sizing:border-box;
+  padding:0; border:0; border-inline-end:1px solid var(--drawer-border);
+  background:var(--drawer-bg); color:var(--drawer-ink); overflow:hidden;
+  box-shadow:10px 0 50px #050a13a3;
+}
+.cab-drawer[open] { display:flex; flex-direction:column; animation:cab-menu-in .19s ease-out both; }
+.cab-drawer::backdrop { background:#060c16be; }
+.cab-drawer-head { display:flex; align-items:center; justify-content:space-between; flex:none;
+  min-height:72px; gap:.6rem; padding:max(.7rem,env(safe-area-inset-top)) .85rem .7rem;
+  border-block-end:1px solid var(--drawer-border); background:#162537; }
+.cab-drawer-head>div { display:flex; align-items:center; gap:.65rem; }
+.cab-drawer-head .cab-mark { color:var(--drawer-green); }
+.cab-drawer-head strong { display:block; color:var(--drawer-ink); letter-spacing:.15em; font-size:.93rem; }
+.cab-drawer-head span { color:var(--drawer-muted); font-size:.77rem; }
+.cab-shell :is(.cab-drawer-launch,.cab-drawer-close) {
+  display:inline-grid; place-items:center; padding:0; border-radius:.5rem; border:1px solid #41596b;
+  min-height:44px; min-width:44px; flex:none; color:#e6f6e9; background:#1a2b3d; cursor:pointer; }
+.cab-shell .cab-drawer-launch { display:none; }
+.cab-shell :is(.cab-drawer-launch,.cab-drawer-close):hover { background:#223d43; }
+.cab-shell :is(.cab-drawer-launch,.cab-drawer-close) svg { width:1.22rem; height:1.22rem; }
+.cab-drawer-links { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain;
+  padding-bottom:env(safe-area-inset-bottom); }
+.cab-shell .cab-drawer .cab-nav { grid-template-columns:minmax(0,1fr); gap:.23rem; }
+.cab-shell .cab-drawer .cab-nav a { color:var(--drawer-muted); }
+.cab-shell .cab-drawer .cab-nav a:not([aria-current]):hover { color:var(--drawer-ink); background:#1b3141; }
+.cab-shell .cab-drawer .cab-nav [aria-current] {
+  color:#eff9ef; background:#1c3b39; border-color:#426d60; box-shadow:inset 3px 0 var(--drawer-green); }
+.cab-shell .cab-drawer .cab-nav svg { color:var(--drawer-green); }
+@keyframes cab-menu-in { from { transform:translateX(-100%); } to { transform:none; } }
+@media (prefers-reduced-motion:reduce) {
+  .cab-drawer[open] { animation:none; }
+}
+@media (min-width:860px) {
+  .cab-navigation>summary { display:none; }
+}
+@media (max-width:859px) {
+  .cab-shell.cab-drawer-ready .cab-sidebar { display:none; }
+  .cab-shell.cab-drawer-ready .cab-drawer-launch { display:inline-grid; margin-inline-start:.6rem; }
+  .cab-brand-group .cab-brand { padding-inline-start:.35rem; }
+  .cab-brand .cab-brand-description { display:none; }
+  .cab-brand .cab-mobile-current { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html.cab-drawer-open { overflow:hidden; }
+}
+@media (max-width:380px) {
+  .cab-drawer-ready .cab-brand-group .cab-mark { display:none; }
+}
+
+/* Keep the signature in the rail while the section list scrolls independently. */
+.cab-side-panel { display:flex; flex-direction:column; min-height:0; min-width:0; }
+.cab-side-panel .cab-nav { min-height:0; overscroll-behavior:contain; scroll-padding:.65rem; }
+.cab-side-foot { padding:.85rem .8rem; background:#101b17; border-block-start:1px solid #344a3d;
+  display:flex; align-items:flex-start; flex:none; gap:.65rem; }
+.cab-side-foot>svg { flex:none; color:#8cbd9b; }
+.cab-side-foot>div { min-width:0; }
+.cab-side-foot div>span { display:block; font-size:.68rem; color:#b5c7bb; }
+.cab-side-foot strong { display:block; margin:.12rem 0 .25rem; font-size:.86rem; color:#e8f1e9; overflow-wrap:anywhere; }
+.cab-shell .cab-side-foot a { display:inline-flex; align-items:center; flex-wrap:wrap; column-gap:.25rem;
+  min-height:44px; color:#abd4b6; font-size:.75rem; text-underline-offset:.24em; }
+.cab-mobile-menu { display:none; }
+.cab-drawer-links { display:flex; padding:0; overflow:hidden; }
+.cab-drawer-links .cab-side-panel { flex:1; }
+.cab-drawer-links .cab-side-foot { padding-block-end:max(.85rem,env(safe-area-inset-bottom)); }
+.cab-shell .cab-drawer-links .cab-nav { flex:1; overflow:auto; padding-block:.45rem .5rem; gap:.10rem; }
+.cab-drawer-links .cab-nav a { min-height:44px; }
+@media (min-width:860px) {
+  .cab-navigation { overflow:visible; }
+  .cab-side-panel { height:calc(100vh - 66px); height:calc(100dvh - 66px); }
+  .cab-side-panel .cab-nav { flex:1; overflow:auto; }
+}
+@media (max-width:859px) {
+  .cab-shell.cab-drawer-ready .cab-mobile-menu { display:flex; grid-column:1/-1; padding:.38rem .65rem;
+    border-block-start:1px solid var(--line); }
+  .cab-shell.cab-drawer-ready .cab-drawer-launch { display:inline-flex; align-items:center; gap:.48rem; margin:0;
+    padding:0 .68rem; font-size:.84rem; }
+  .cab-shell.cab-drawer-ready .cab-brand { padding-inline-start:.65rem; }
+  .cab-drawer-ready .cab-brand-group .cab-mark { display:block; }
+}
+@media (max-height:340px) {
+  .cab-drawer-head { min-height:52px; padding-block:.18rem; }
+  .cab-side-foot { padding-block:.35rem; }
+  .cab-drawer-links .cab-side-foot { padding-block-end:max(.35rem,env(safe-area-inset-bottom)); }
+}
+@media (min-width:860px) and (max-height:300px) {
+  .cab-side-panel { display:block; overflow:auto; }
+}
