@@ -27,6 +27,8 @@ jobs:
             if curl --fail --silent --max-time 2 http://127.0.0.1:8080/healthz; then
               curl --fail --silent --max-time 5 -d 'birth=2020-10-01' http://127.0.0.1:8080/ > /tmp/hr-response
               grep -q 'Психоматрица' /tmp/hr-response
+              curl --fail --silent --max-time 5 -X POST http://127.0.0.1:8080/nexus/matrix > /tmp/nexus-response
+              grep -q 'Проверка пройдена' /tmp/nexus-response
               exit 0
             fi
             sleep 1

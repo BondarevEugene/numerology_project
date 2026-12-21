@@ -23,6 +23,7 @@
       {% if report %}<button class="secondary" type="submit" name="action" value="pdf">Скачать PDF</button>{% endif %}
     </form>
     <p class="subtle">Даты нужны только для расчёта; этот модуль не записывает их в базу и не хранит историю.</p>
+    <nav aria-label="Разделы Genesis"><a href="{{ url_for('hr_nexus') }}">Открыть Nexus</a></nav>
     {% if report %}
     <nav aria-label="Разделы отчёта">
       <a href="#matrix">Психоматрица</a>

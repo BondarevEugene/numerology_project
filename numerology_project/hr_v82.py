@@ -14,6 +14,7 @@ from reportlab.pdfgen.canvas import Canvas
 from compatibility_logic import calculate_pair_compatibility
 from content import ARCHETYPES, ARCHETYPE_EXTRAS
 from data import ARCHETYPE_EXTRAS as SYMBOLS
+from hr_nexus import register_nexus
 from mind_logic import calculate_full_matrix_logic, sum_digits
 from pythagoras.analyser import PersonalityAdvancedAnalyser
 
@@ -141,3 +142,6 @@ def index():
         "hr_v82.html", report=report, error=error, notice=NOTICE,
         birth=birth_value, partner=partner_value, today=date.today().isoformat(),
     ), 400 if error else 200
+
+
+register_nexus(app, make_report, make_pdf, NOTICE)
