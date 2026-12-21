@@ -2,7 +2,7 @@
 .cm-roles { display:flex; flex-wrap:wrap; gap:.55rem; }
 .cm-roles a { display:inline-flex; align-items:center; min-block-size:44px; padding:.35rem .7rem;
   border:1px solid #536853; border-radius:5px; }
-.cm-roles a[aria-current] { background:#213a2a; }
+.cm-roles a[aria-current] { background:#ecf2ee; }
 .cm-scroll { max-width:100%; overflow:auto; overscroll-behavior-inline:contain; border:1px solid #435949;
   border-radius:8px; background:#0e1511; }
 .cm-board { min-width:780px; height:27rem; position:relative;
@@ -12,15 +12,15 @@
 .cm-board svg .cm-line.on { stroke:#acdaa7; stroke-width:3.2; }
 .cm-board svg .cm-line.dashed { stroke-dasharray:5 6; }
 .cm-board .cm-node { position:absolute; top:var(--y); left:var(--x); width:21%; transform:translate(-50%,-50%);
-  border:1px solid #688471; border-radius:6px; background:#18241c; padding:.6rem .7rem;
-  color:#f0f1eb; text-decoration:none; display:grid; gap:.18rem; }
+  border:1px solid #688471; border-radius:6px; background:#eaedeb; padding:.6rem .7rem;
+  color:var(--type-ink); text-decoration:none; display:grid; gap:.18rem; }
 .cm-node strong { font-size:.94rem; line-height:1.25; overflow-wrap:anywhere; }
-.cm-node small { font-size:.69rem; color:#b9ccbf; letter-spacing:.045em; text-transform:uppercase; }
-.cm-board a.cm-competency { background:#294633; border-color:#9bc393; }
-.cm-board a.cm-requirement { background:#292518; border-color:#8f7950; }
+.cm-node small { font-size:.69rem; color:var(--type-quiet); letter-spacing:.045em; text-transform:uppercase; }
+.cm-board a.cm-competency { background:#eef5f0; border-color:#9bc393; }
+.cm-board a.cm-requirement { background:#eeedea; border-color:#8f7950; }
 .cm-board a.cm-search { border-style:dashed; }
 .cm-board a[aria-current] { outline:2px solid #add8a6; outline-offset:3px; }
-.cm-inspector { margin-top:1rem; background:#111a13; border-inline-start:3px solid #81b28b; }
+.cm-inspector { margin-top:1rem; background:#e8eae9; border-inline-start:3px solid #81b28b; }
 #map-inspector { scroll-margin-top:5rem; }
 .cm-inspector li p { margin:.2rem 0 .65rem; }
 .cm-inspect-link { display:inline-flex; align-items:center; min-block-size:44px; }
