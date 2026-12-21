@@ -8,6 +8,7 @@ from genos_workspace.i18n import _LOCALE, _PATH
 class CabinetMarkup(HTMLParser):
     def __init__(self, markup):
         super().__init__()
+        self.markup = markup
         self.elements = []
         self.feed(markup)
 
@@ -58,6 +59,18 @@ class CabinetNavigationTest(unittest.TestCase):
                 current = [attrs for tag, attrs in render(path).elements
                            if tag == "a" and attrs.get("aria-current") in ("page", "location")]
                 self.assertEqual([(link, marker)], [(a["href"], a["aria-current"]) for a in current])
+
+    def test_signature_in_shared_panel_and_existing_contact_form(self):
+        for lang, author in (
+            ("ru", "Евгений Бондарев"), ("uk", "Євгеній Бондарєв"), ("en", "Yevhenii Bondariev"),
+        ):
+            with self.subTest(lang=lang):
+                markup = render("/account", lang).markup
+                aside = markup[markup.index('<aside class="cab-sidebar">'):markup.index('</aside>')]
+                self.assertEqual(1, markup.count('class="cab-side-foot"'))
+                self.assertIn(author, aside)
+                self.assertIn('href="https://omnifactory.up.railway.app/studio#contact"', aside)
+                self.assertLess(aside.index('id="cab-section-links"'), aside.index('class="cab-side-foot"'))
 
     def test_close_label_in_three_locales(self):
         for lang, label in (("ru", "Закрыть меню"), ("uk", "Закрити меню"), ("en", "Close menu")):

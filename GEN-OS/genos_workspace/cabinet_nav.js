@@ -3,15 +3,16 @@
   const shell = document.querySelector(".cab-shell");
   const drawer = shell?.querySelector("#cab-drawer");
   const navigation = shell?.querySelector(".cab-navigation");
-  const links = navigation?.querySelector("#cab-section-links");
+  const panel = navigation?.querySelector(".cab-side-panel");
+  const links = panel?.querySelector("#cab-section-links");
   const launcher = shell?.querySelector(".cab-drawer-launch");
   const close = drawer?.querySelector(".cab-drawer-close");
   const target = drawer?.querySelector(".cab-drawer-links");
-  if (!links || !launcher || !close || !target || typeof drawer.showModal !== "function") return;
+  if (!panel || !links || !launcher || !close || !target || typeof drawer.showModal !== "function") return;
   const desktop = matchMedia("(min-width: 860px)");
 
-  const restoreLinks = () => {
-    navigation.append(links);
+  const restorePanel = () => {
+    navigation.append(panel);
     navigation.open = true;
     launcher.setAttribute("aria-expanded", "false");
     document.documentElement.classList.remove("cab-drawer-open");
@@ -19,11 +20,11 @@
 
   launcher.addEventListener("click", () => {
     if (desktop.matches || drawer.open) return;
-    target.append(links);
+    target.append(panel);
     try {
       drawer.showModal();
     } catch {
-      restoreLinks();
+      restorePanel();
       shell.classList.remove("cab-drawer-ready");
       launcher.hidden = true;
       navigation.querySelector("summary")?.focus();
@@ -53,7 +54,7 @@
   });
 
   drawer.addEventListener("close", () => {
-    restoreLinks();
+    restorePanel();
     if (desktop.matches) (links.querySelector("[aria-current]") || links.querySelector("a"))?.focus();
     else launcher.focus();
   });

@@ -342,3 +342,42 @@ body:has(.cab-shell),body:has(.cab-entry) { background:#0b0e0d; color:#e7ede7; }
 @media (max-width:380px) {
   .cab-drawer-ready .cab-brand-group .cab-mark { display:none; }
 }
+
+/* Keep the signature in the rail while the section list scrolls independently. */
+.cab-side-panel { display:flex; flex-direction:column; min-height:0; min-width:0; }
+.cab-side-panel .cab-nav { min-height:0; overscroll-behavior:contain; scroll-padding:.65rem; }
+.cab-side-foot { padding:.85rem .8rem; background:#101b17; border-block-start:1px solid #344a3d;
+  display:flex; align-items:flex-start; flex:none; gap:.65rem; }
+.cab-side-foot>svg { flex:none; color:#8cbd9b; }
+.cab-side-foot>div { min-width:0; }
+.cab-side-foot div>span { display:block; font-size:.68rem; color:#b5c7bb; }
+.cab-side-foot strong { display:block; margin:.12rem 0 .25rem; font-size:.86rem; color:#e8f1e9; overflow-wrap:anywhere; }
+.cab-shell .cab-side-foot a { display:inline-flex; align-items:center; flex-wrap:wrap; column-gap:.25rem;
+  min-height:44px; color:#abd4b6; font-size:.75rem; text-underline-offset:.24em; }
+.cab-mobile-menu { display:none; }
+.cab-drawer-links { display:flex; padding:0; overflow:hidden; }
+.cab-drawer-links .cab-side-panel { flex:1; }
+.cab-drawer-links .cab-side-foot { padding-block-end:max(.85rem,env(safe-area-inset-bottom)); }
+.cab-shell .cab-drawer-links .cab-nav { flex:1; overflow:auto; padding-block:.45rem .5rem; gap:.10rem; }
+.cab-drawer-links .cab-nav a { min-height:44px; }
+@media (min-width:860px) {
+  .cab-navigation { overflow:visible; }
+  .cab-side-panel { height:calc(100vh - 66px); height:calc(100dvh - 66px); }
+  .cab-side-panel .cab-nav { flex:1; overflow:auto; }
+}
+@media (max-width:859px) {
+  .cab-shell.cab-drawer-ready .cab-mobile-menu { display:flex; grid-column:1/-1; padding:.38rem .65rem;
+    border-block-start:1px solid var(--line); }
+  .cab-shell.cab-drawer-ready .cab-drawer-launch { display:inline-flex; align-items:center; gap:.48rem; margin:0;
+    padding:0 .68rem; font-size:.84rem; }
+  .cab-shell.cab-drawer-ready .cab-brand { padding-inline-start:.65rem; }
+  .cab-drawer-ready .cab-brand-group .cab-mark { display:block; }
+}
+@media (max-height:340px) {
+  .cab-drawer-head { min-height:52px; padding-block:.18rem; }
+  .cab-side-foot { padding-block:.35rem; }
+  .cab-drawer-links .cab-side-foot { padding-block-end:max(.35rem,env(safe-area-inset-bottom)); }
+}
+@media (min-width:860px) and (max-height:300px) {
+  .cab-side-panel { display:block; overflow:auto; }
+}

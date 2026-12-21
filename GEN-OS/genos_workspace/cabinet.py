@@ -94,6 +94,30 @@ NAV_PARENT = {
 CLOSE_MENU = {"ru": "Закрыть меню", "uk": "Закрити меню", "en": "Close menu"}
 
 
+SIDEBAR_SIGNATURE = {
+    "ru": ("Автор и архитектор", "Евгений Бондарев", "Связаться по GEN-OS"),
+    "uk": ("Автор та архітектор", "Євгеній Бондарєв", "Зв’язатися щодо GEN-OS"),
+    "en": ("Author and architect", "Yevhenii Bondariev", "Contact us about GEN-OS"),
+}
+CONTACT_URL = "https://omnifactory.up.railway.app/studio#contact"
+
+
+def sidebar_footer():
+    role, author, contact = SIDEBAR_SIGNATURE.get(current_locale(), SIDEBAR_SIGNATURE["ru"])
+    return (
+        '<footer class="cab-side-foot">'
+        '<svg viewBox="0 0 32 36" width="32" height="36" fill="none" aria-hidden="true" focusable="false">'
+        '<path d="M7 3c0 14 18 16 18 30M25 3C25 17 7 19 7 33M8 7h16M11 13h10M11 23h10M8 29h16"'
+        ' stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>'
+        '<circle cx="16" cy="18" r="2" fill="currentColor"/></svg>'
+        f'<div><span>{role}</span><strong>{author}</strong>'
+        f'<a href="{CONTACT_URL}">{contact}'
+        '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true" focusable="false">'
+        '<path d="M4 12 12 4M6 4h6v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+        '</svg></a></div></footer>'
+    )
+
+
 def link(path, label, glyph, selected, section):
     active = ' aria-current="page"' if path == selected else ' aria-current="location"' if path == section else ""
     return f'<a href="{path}"{active}>{icon(glyph)}<span>{tr(label)}</span></a>'
@@ -113,8 +137,6 @@ def render(content, *, signed_in, current_account):
         f'<a class="cab-skip" href="#cab-main">{tr("К рабочей области")}</a>'
         '<div class="cab-shell"><header class="cab-top">'
         '<div class="cab-brand-group">'
-        f'<button type="button" class="cab-drawer-launch" aria-label="{tr("Разделы кабинета")}"'
-        f' aria-controls="cab-drawer" aria-expanded="false" aria-haspopup="dialog" hidden>{icon("menu")}</button>'
         f'<a class="cab-brand" href="{brand}">{MARK}<span>GEN–OS'
         f'<small class="cab-brand-description">{tr("Рабочее пространство")}</small>'
         f'<small class="cab-mobile-current">{tr(title)}</small></span></a></div>'
@@ -122,11 +144,17 @@ def render(content, *, signed_in, current_account):
         '<div class="cab-actions"><details class="cab-locale">'
         f'<summary aria-label="{tr("Язык интерфейса")}">{current_locale().upper()}</summary>'
         f'<nav class="language-nav" aria-label="{tr("Язык интерфейса")}">{relative_switch_links()}</nav></details>'
-        f'{current_account}</div></header>'
+        f'{current_account}</div>'
+        '<div class="cab-mobile-menu">'
+        f'<button type="button" class="cab-drawer-launch"'
+        f' aria-controls="cab-drawer" aria-expanded="false" aria-haspopup="dialog" hidden>'
+        f'{icon("menu")}<span>{tr("Разделы кабинета")}</span></button>'
+        '</div></header>'
         '<div class="cab-body"><aside class="cab-sidebar">'
         f'<details class="cab-navigation" open><summary>{icon("menu")}{tr("Разделы кабинета")}</summary>'
+        '<div class="cab-side-panel">'
         f'<nav class="cab-nav" id="cab-section-links" aria-label="{tr("Разделы кабинета")}">'
-        f'<p>{tr("РАЗВИТИЕ")}</p>{nav}</nav></details></aside>'
+        f'<p>{tr("РАЗВИТИЕ")}</p>{nav}</nav>{sidebar_footer()}</div></details></aside>'
         f'<main id="cab-main" class="cab-main">{content}</main></div>'
         '<footer class="cab-footer"><div class="cab-evolution">'
         f'<div class="cab-evolution-copy"><p><i aria-hidden="true"></i> GEN–OS / {tr("ЛИНИЯ РОСТА")}</p>'
