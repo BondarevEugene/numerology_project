@@ -1,43 +1,46 @@
-<!doctype html>
-<html lang="ru">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Личный кабинет · Numerology</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='client-cabinet.css') }}">
-</head>
-<body>
-    <header class="top">
-        <a href="/">Numerology</a>
-        <form action="{{ url_for('profile.cabinet_logout') }}" method="post">
-            <input type="hidden" name="csrf_token" value="{{ logout_token }}">
-            <button type="submit">Выйти</button>
-        </form>
-    </header>
-    <main>
-        <h1>Личный кабинет</h1>
-        <nav aria-label="Разделы кабинета"><a href="#account">Профиль</a><a href="#history">История</a><a href="{{ url_for('dashboard.index_v3') }}">Новый расчёт</a></nav>
-        <section aria-labelledby="account">
-            <h2 id="account">Профиль</h2>
-            <dl>
-                <div><dt>Имя</dt><dd>{{ account.full_name or 'Не указано' }}</dd></div>
-                <div><dt>Email</dt><dd>{{ account.email }}</dd></div>
-                <div><dt>Дата рождения</dt><dd>{{ account.birth_date.strftime('%d.%m.%Y') if account.birth_date else 'Не указана' }}</dd></div>
-            </dl>
-        </section>
-        <section aria-labelledby="history">
-            <h2 id="history">История</h2>
-            {% if history %}
-            <table>
-                <thead><tr><th scope="col">Дата</th><th scope="col">Запись</th></tr></thead>
-                <tbody>
-                {% for item in history %}
-                    <tr><td>{{ item.timestamp.strftime('%d.%m.%Y') if item.timestamp else '—' }}</td><td>{{ item.archetype_title or 'Сохранённая запись' }}</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-            {% else %}<p>Сохранённых записей пока нет.</p>{% endif %}
-        </section>
-    </main>
-</body>
-</html>
+{% extends "client_cabinet_base.html" %}
+{% block cabinet_body %}
+<header class="hero">
+    <div>
+        <p class="kicker">Личный кабинет</p>
+        <h1>Мои расчёты</h1>
+        <p>Сделай расчёт по своей дате и сохрани то, к чему захочешь вернуться.</p>
+        <a class="action" href="{{ url_for('profile.cabinet_calculation') }}">Новый расчёт <span aria-hidden="true">↗</span></a>
+    </div>
+    <span class="hero-mark" aria-hidden="true">✳</span>
+</header>
+<section aria-labelledby="history">
+    <div class="section-title"><h2 id="history">История</h2><span class="count" aria-label="Записей: {{ page.total }}">{{ page.total }}</span></div>
+    {% if page.items %}
+    <ul class="history">
+    {% for item in page.items %}
+        <li>
+            <div><strong>{{ item.archetype_title or 'Сохранённая запись' }}</strong>
+            <span>{{ item.timestamp.strftime('%d.%m.%Y') if item.timestamp else 'Дата не указана' }}{% if item.report_type != report_version %} · Архив{% endif %}</span></div>
+            {% if item.report_type == report_version %}
+            <a href="{{ url_for('profile.cabinet_record',entry_id=item.id) }}">Открыть <span aria-hidden="true">→</span></a>
+            {% endif %}
+        </li>
+    {% endfor %}
+    </ul>
+    {% if page.has_prev or page.has_next %}
+    <nav class="pagination" aria-label="Страницы истории">
+        {% if page.has_prev %}<a href="{{ url_for('profile.cabinet',page=page.prev_num) }}#history">← Назад</a>{% endif %}
+        {% if page.has_next %}<a href="{{ url_for('profile.cabinet',page=page.next_num) }}#history">Дальше →</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% elif page.total %}
+    <p>Такой страницы нет. <a href="{{ url_for('profile.cabinet') }}#history">К началу истории</a></p>
+    {% else %}
+    <p>История пока пуста. Первый расчёт появится здесь, когда ты его сохранишь.</p>
+    {% endif %}
+</section>
+<details class="profile">
+    <summary>Мой профиль</summary>
+    <dl>
+        <div><dt>Имя</dt><dd>{{ account.full_name or 'Не указано' }}</dd></div>
+        <div><dt>Email</dt><dd>{{ account.email }}</dd></div>
+        <div><dt>Дата рождения</dt><dd>{{ account.birth_date.strftime('%d.%m.%Y') if account.birth_date else 'Не указана' }}</dd></div>
+    </dl>
+</details>
+{% endblock %}

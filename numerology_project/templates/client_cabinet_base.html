@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Личный кабинет{% endblock %} · Numerology</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='client-cabinet.css', v=2) }}">
+</head>
+<body>
+    <header class="top">
+        <a href="/">Numerology</a>
+        <form action="{{ url_for('profile.cabinet_logout') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="quiet" type="submit">Выйти</button>
+        </form>
+    </header>
+    <main>{% block cabinet_body %}{% endblock %}</main>
+</body>
+</html>

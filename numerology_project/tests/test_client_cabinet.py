@@ -75,3 +75,46 @@ def test_logout_requires_form_token(cabinet_app):
         token = session["cabinet_logout_token"]
     assert client.post("/cabinet/logout", data={"csrf_token": token}).status_code == 303
     assert urlsplit(client.get("/cabinet").location).path == "/login"
+
+
+def test_preview_save_reopen_and_isolate_result(cabinet_app):
+    from models import SessionArchive
+
+    app, owner_id, _ = cabinet_app
+    owner = app.test_client()
+    peer = app.test_client()
+    sign_in(owner, "first@example.test")
+    sign_in(peer, "second@example.test")
+    path = "/cabinet/calculation"
+    preview = owner.get(path)
+    assert preview.status_code == 200 and "Сотрудничество" in preview.text
+    assert "Сохранить в историю" in preview.text
+    with app.app_context():
+        assert SessionArchive.query.filter_by(user_id=owner_id, report_type="cabinet_v1").count() == 0
+    assert owner.post(path, data={"note": "without token"}).status_code == 403
+    with owner.session_transaction() as session:
+        token = session["cabinet_logout_token"]
+    assert owner.post(path, data={"csrf_token": token, "note": "x" * 1001}).status_code == 422
+    saved = owner.post(path, data={
+        "csrf_token": token, "note": "Личная заметка <strong>проверка</strong>",
+        "birth_date": "2001-01-17",
+    })
+    assert saved.status_code == 303
+    detail = owner.get(saved.location)
+    assert detail.status_code == 200 and "Сохранённый расчёт" in detail.text
+    assert "02.04.1992" in detail.text and "17.01.2001" not in detail.text
+    assert "Личная заметка &lt;strong&gt;" in detail.text
+    assert detail.headers["Cache-Control"] == "private, no-store"
+    assert saved.location in owner.get("/cabinet").text
+    assert "First saved entry" in owner.get("/cabinet").text
+    assert peer.get(saved.location).status_code == 404
+    assert app.test_client().get(saved.location).status_code == 302
+    assert "Личная заметка" not in peer.get("/cabinet").text
+
+
+def test_symbolic_day_number_not_sum_of_birth_year():
+    from core.cabinet_calculation import calculate
+
+    report = calculate(date(1988, 7, 17))
+    assert report["number"] == 8
+    assert len(report["matrix"]) == 9
