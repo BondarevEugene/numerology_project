@@ -17,13 +17,16 @@ from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
     DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
 )
-from . import skill_lab, skill_route, start_corner, work_practice
+from . import course_progress, progress_overview, skill_lab, skill_route, start_corner, work_practice
 from .progress import ProgressStore, browser_token, profile_cookie
 from .transfer import CASE_INDEX, TRANSFER_URL, TrackState, overview
 from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8") + competency_map.STYLE
 STYLE += Path(__file__).with_name("start.css").read_text(encoding="utf-8")
+STYLE += Path(__file__).with_name("progress_overview.css").read_text(encoding="utf-8")
+ACTION_STYLE = Path(__file__).with_name("action_contrast.css").read_text(encoding="utf-8")
+
 def page_shell(content, *, history_enabled=False, pilot_entry=False):
     if pilot_entry:
         chrome = cabinet.render_entry(content)
@@ -40,7 +43,7 @@ def page_shell(content, *, history_enabled=False, pilot_entry=False):
         f'<!doctype html><html lang="{current_locale()}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f'<title>GEN-OS · {tr("Кабинет развития")}</title><style>{STYLE}{cabinet.STYLE}'
-        f'{cabinet.ENTRY_STYLE if pilot_entry else ""}</style></head>'
+        f'{cabinet.ENTRY_STYLE if pilot_entry else ""}{ACTION_STYLE}</style></head>'
         f'<body>{chrome}</body></html>'
     )
 
@@ -531,7 +534,7 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
         current = skill_route.ROUTES.get(last)
         target = current.url if current else "/route" if last == "support" else TRANSFER_URL
         page = (
-            '<section class="panel account-panel"><p class="eyebrow">GEN–OS</p>'
+            '<section id="account-settings" tabindex="-1" class="panel account-panel"><p class="eyebrow">GEN–OS</p>'
             f'<h2>{tr("Мой аккаунт")}</h2><p>{escape(identity.login)}</p>'
             f'<p>{tr("Войди на другом устройстве с тем же ключом, чтобы продолжить.")}</p>'
             f'<p><a href="{escape(target)}">{tr("Продолжить маршрут")}</a></p>'
@@ -540,7 +543,8 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
         )
         attempts = store.attempts(profile)
         return "200 OK", page_shell(
-            start_corner.entry() + skill_lab.dashboard(attempts)
+            progress_overview.render(store, profile, compact=True, course_summary=course_progress.read_summary(store, profile))
+            + start_corner.entry() + skill_lab.dashboard(attempts)
             + learning_chapter.dashboard(learning_chapter.progress(store, profile)) + page
             + possibilities.rewards(attempts), history_enabled=True), []
     if method != "POST":
@@ -744,6 +748,21 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                 extra_headers = [("Location", "/account?" + urlencode({"lang": current_locale()}))]
             else:
                 status, page = "401 Unauthorized", error_page(translate("Войти в GEN-OS"))
+        elif path == progress_overview.PATH and auth:
+            if not identity:
+                status, page = "303 See Other", ""
+                extra_headers = [("Location", "/account?" + urlencode({"lang": current_locale()}))]
+            elif method not in {"GET", "HEAD"}:
+                status, page = "405 Method Not Allowed", error_page(tr("Метод не поддерживается."))
+                extra_headers = [("Allow", "GET, HEAD")]
+            else:
+                page = page_shell(progress_overview.render(
+                    store, identity.profile, course_summary=course_progress.read_summary(store, identity.profile)),
+                    history_enabled=True)
+        elif path == course_progress.PATH and auth:
+            status, body, extra_headers = course_progress.serve(store, auth, identity, environ, method)
+            page = (page_shell(body, history_enabled=True) if status.startswith("200")
+                    else error_page(body) if body else "")
         elif path in start_corner.START_PATHS:
             status, body, extra_headers = start_corner.serve(
                 path, store, auth, identity, environ, method, week_selector)

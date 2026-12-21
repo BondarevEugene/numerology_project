@@ -1,0 +1,33 @@
+/* Black ink is reserved for action controls on sufficiently light surfaces.
+   Links in narrative text remain ordinary links; the cabinet stays dark. */
+:is(.cab-shell,.pilot-entry) {
+  --action-ink:#111310;
+  --action-stone:#ddc3a1;
+  --action-sage:#bad0b9;
+  --action-hover:#ead4b6;
+  --action-edge:#8c9c88;
+}
+:is(.cab-shell,.pilot-entry) :is(button,input[type="submit"],input[type="button"],a.route-cta,a.lc-action,a.lc-lane-next,a.account-nav,a.cab-action,summary.cab-action,.cab-locale>summary,.cab-navigation>summary) {
+  color:var(--action-ink)!important;
+}
+:is(.cab-shell,.pilot-entry) :is(button,input[type="submit"],input[type="button"],a.route-cta,a.lc-action,a.lc-lane-next,a.account-nav,a.cab-action,summary.cab-action,.cab-locale>summary,.cab-navigation>summary) :is(span:not([aria-hidden]),strong,b,small) {
+  color:var(--action-ink)!important;
+}
+.cab-shell button:not(.board-card),.cab-shell :is(input[type="submit"],input[type="button"],a.route-cta,a.lc-action,a.lc-lane-next,a.cab-action,summary.cab-action) {
+  background:var(--action-stone)!important; border-color:var(--action-edge);
+}
+.cab-shell :is(a.account-nav,.cab-locale>summary,.cab-navigation>summary),.pilot-entry .account-form button {
+  background:var(--action-sage)!important; border-color:var(--action-edge);
+}
+.cab-shell .cab-navigation>summary svg { color:var(--action-ink); }
+.cab-shell button[aria-pressed="true"]:not(.board-card) {
+  background:var(--action-sage)!important; box-shadow:inset 0 0 0 2px #374e40;
+}
+.cab-shell button:not(.board-card):hover,.cab-shell :is(a.route-cta,a.lc-action,a.lc-lane-next,a.account-nav,a.cab-action,summary.cab-action,.cab-locale>summary,.cab-navigation>summary):hover,
+.pilot-entry .account-form button:hover { background:var(--action-hover)!important; }
+.cab-shell .board-card { background:#d6c8aa!important; background:color-mix(in srgb,var(--route,#9cb79e) 36%,#deccac)!important; }
+.cab-shell .board-card.is-selected { box-shadow:inset 0 0 0 2px #394c3f; }
+.cab-shell :is(button,input[type="submit"],input[type="button"]):disabled { opacity:.85; cursor:not-allowed; }
+#account-settings { scroll-margin-top:6rem; }
+#account-settings:target { border-block-start-color:#d2bb97; }
+.cab-main .panel.start-welcome { padding:clamp(1rem,3vw,1.65rem); }
