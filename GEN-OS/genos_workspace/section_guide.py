@@ -24,6 +24,12 @@ GUIDES = {
          "Save a dated observation if you want to compare it with the same measure later. It is not a diagnosis or personality rating."),
         "/progress", ("Где появится запись", "Де з’явиться запис", "Where the entry appears"),
     ),
+    "/start/body": (
+        ("Собери неделю движения, отмечай фактические занятия и выбери следующий шаг после пересмотра.",
+         "Склади тиждень руху, позначай фактичні заняття й обери наступний крок після перегляду.",
+         "Build a movement week, log what you did, and choose the next step after review."),
+        "/start/baseline", ("Мои метрики", "Мої метрики", "My metrics"),
+    ),
     "/start/week": (
         ("Отметь одно сегодняшнее действие. Его выполнение появится в истории и счётчике своего направления.",
          "Познач одну сьогоднішню дію. Її виконання з’явиться в історії та лічильнику свого напряму.",

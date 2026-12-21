@@ -18,6 +18,7 @@ SECTIONS = (
     ("/start", "Начать развитие", "compass"),
     ("/start/baseline", "Личные замеры", "pulse"),
     ("/start/week", "Неделя практики", "route"),
+    ("/start/body", "Тело: движение", "pulse"),
     ("/opportunities", "Дерево возможностей", "branch"),
     ("/growth", "План развития", "graph"),
     ("/competency-map", "Карта компетенций", "graph"),

@@ -1,0 +1,402 @@
+{
+  "title": {
+    "ru": "Тело · движение",
+    "uk": "Тіло · рух",
+    "en": "Body · movement"
+  },
+  "intro": {
+    "ru": "Выбери цель, собери неделю и посмотри, что получилось. План можно менять без штрафов.",
+    "uk": "Обери ціль, склади тиждень і подивися, що вдалося. План можна змінювати без штрафів.",
+    "en": "Pick a goal, build your week, and see what worked. Change the plan without penalties."
+  },
+  "metrics": {
+    "ru": "Мои метрики",
+    "uk": "Мої метрики",
+    "en": "My metrics"
+  },
+  "setup": {
+    "ru": "Собрать первую неделю",
+    "uk": "Скласти перший тиждень",
+    "en": "Build your first week"
+  },
+  "limits": {
+    "ru": "Это начальный план для взрослых без ограничений на выбранную нагрузку. Для силового варианта выбери помещение и отметь, что есть устойчивый стул или свободная стена.",
+    "uk": "Це початковий план для дорослих без обмежень щодо обраного навантаження. Для силового варіанта обери приміщення й познач, що є стійкий стілець або вільна стіна.",
+    "en": "This is a starter plan for adults without restrictions on the selected activity. For strength, allow indoor activities and select a stable chair or a clear wall."
+  },
+  "eligible": {
+    "ru": "Мне 18 или больше, я не беременна и не в послеродовом периоде. У меня нет ограничений, травмы или симптомов, из-за которых эту нагрузку нужно согласовать со специалистом.",
+    "uk": "Мені 18 або більше, я не вагітна й не в післяпологовому періоді. У мене немає обмежень, травми чи симптомів, через які це навантаження потрібно погодити з фахівцем.",
+    "en": "I’m 18 or older, not pregnant or postpartum, and have no restrictions, injury, or symptoms that require professional advice before doing this activity."
+  },
+  "goal": {
+    "ru": "Что хочешь развить?",
+    "uk": "Що хочеш розвинути?",
+    "en": "What do you want to develop?"
+  },
+  "habit": {
+    "ru": "Регулярность",
+    "uk": "Регулярність",
+    "en": "Move more regularly"
+  },
+  "endurance": {
+    "ru": "Выносливость",
+    "uk": "Витривалість",
+    "en": "Build endurance"
+  },
+  "strength": {
+    "ru": "Базовая сила",
+    "uk": "Базова сила",
+    "en": "Build basic strength"
+  },
+  "routine": {
+    "ru": "Текущий опыт",
+    "uk": "Поточний досвід",
+    "en": "Current experience"
+  },
+  "new": {
+    "ru": "Только начинаю",
+    "uk": "Лише починаю",
+    "en": "Just starting"
+  },
+  "familiar": {
+    "ru": "Уже двигаюсь регулярно",
+    "uk": "Вже рухаюся регулярно",
+    "en": "Already active regularly"
+  },
+  "days": {
+    "ru": "Занятий в неделю",
+    "uk": "Занять на тиждень",
+    "en": "Sessions per week"
+  },
+  "two": {
+    "ru": "2 занятия",
+    "uk": "2 заняття",
+    "en": "2 sessions"
+  },
+  "three": {
+    "ru": "3 занятия",
+    "uk": "3 заняття",
+    "en": "3 sessions"
+  },
+  "time": {
+    "ru": "Сколько времени есть?",
+    "uk": "Скільки є часу?",
+    "en": "Time available"
+  },
+  "min5": {
+    "ru": "5 минут",
+    "uk": "5 хвилин",
+    "en": "5 minutes"
+  },
+  "min10": {
+    "ru": "10 минут",
+    "uk": "10 хвилин",
+    "en": "10 minutes"
+  },
+  "min15": {
+    "ru": "15 минут",
+    "uk": "15 хвилин",
+    "en": "15 minutes"
+  },
+  "space": {
+    "ru": "Где удобно заниматься?",
+    "uk": "Де зручно займатися?",
+    "en": "Where can you move?"
+  },
+  "both": {
+    "ru": "Дома и на улице",
+    "uk": "Удома й надворі",
+    "en": "Indoors or outdoors"
+  },
+  "indoors": {
+    "ru": "Только в помещении",
+    "uk": "Лише в приміщенні",
+    "en": "Indoors only"
+  },
+  "outdoors": {
+    "ru": "Только на улице",
+    "uk": "Лише надворі",
+    "en": "Outdoors only"
+  },
+  "zone": {
+    "ru": "Часовой пояс",
+    "uk": "Часовий пояс",
+    "en": "Time zone"
+  },
+  "equipment": {
+    "ru": "Что есть под рукой для силовой практики?",
+    "uk": "Що є під рукою для силової практики?",
+    "en": "What do you have for strength practice?"
+  },
+  "chair_ok": {
+    "ru": "Устойчивый стул без колёс",
+    "uk": "Стійкий стілець без коліщат",
+    "en": "Stable chair without wheels"
+  },
+  "wall_ok": {
+    "ru": "Свободная стена",
+    "uk": "Вільна стіна",
+    "en": "Clear wall"
+  },
+  "start": {
+    "ru": "Собрать план",
+    "uk": "Скласти план",
+    "en": "Build plan"
+  },
+  "your_week": {
+    "ru": "Твоя неделя",
+    "uk": "Твій тиждень",
+    "en": "Your week"
+  },
+  "completed": {
+    "ru": "Отмечено занятий",
+    "uk": "Позначено занять",
+    "en": "Sessions logged as done"
+  },
+  "logged_minutes": {
+    "ru": "Минут записано",
+    "uk": "Хвилин записано",
+    "en": "Minutes logged"
+  },
+  "skips": {
+    "ru": "Пропуски",
+    "uk": "Пропуски",
+    "en": "Skipped"
+  },
+  "why": {
+    "ru": "Почему такой план?",
+    "uk": "Чому такий план?",
+    "en": "Why this plan?"
+  },
+  "rationale": {
+    "ru": "Занятия разнесены по датам. Место и инвентарь определяют доступные замены. Указанное время — окно в расписании, а не время непрерывной работы или обязательная норма.",
+    "uk": "Заняття рознесено за датами. Місце й інвентар визначають доступні заміни. Вказаний час — вікно в розкладі, а не час безперервної роботи чи обов’язкова норма.",
+    "en": "Sessions are spaced out. Location and equipment decide which alternatives fit. The time shown is a calendar window, not a required duration or time under continuous effort."
+  },
+  "habit_why": {
+    "ru": "Выбрано простое повторяемое действие. Сейчас важнее найти удобное место и время, чем повысить темп.",
+    "uk": "Обрано просту повторювану дію. Зараз важливіше знайти зручне місце й час, ніж підвищувати темп.",
+    "en": "The starting task is simple and repeatable. Find a time and place that work before focusing on pace."
+  },
+  "endurance_why": {
+    "ru": "Сначала попробуй повторить комфортную продолжительность. Система не будет автоматически повышать темп.",
+    "uk": "Спершу спробуй повторити комфортну тривалість. Система не підвищуватиме темп автоматично.",
+    "en": "First try repeating a comfortable duration. The system will not automatically increase your pace."
+  },
+  "strength_why": {
+    "ru": "В стартовом плане одно базовое движение без дополнительного веса. Есть паузы, а замена не добавляет сопротивления.",
+    "uk": "У початковому плані один базовий рух без додаткової ваги. Є паузи, а заміна не додає опору.",
+    "en": "The starter plan uses one basic movement without added weight. Rest is allowed, and swaps don’t increase resistance."
+  },
+  "today": {
+    "ru": "Сегодня",
+    "uk": "Сьогодні",
+    "en": "Today"
+  },
+  "rest": {
+    "ru": "Нет занятия по плану",
+    "uk": "Немає заняття за планом",
+    "en": "No session scheduled"
+  },
+  "planned": {
+    "ru": "В плане",
+    "uk": "У плані",
+    "en": "Planned"
+  },
+  "unlogged": {
+    "ru": "Нет отметки",
+    "uk": "Немає позначки",
+    "en": "Not logged"
+  },
+  "done": {
+    "ru": "Выполнено",
+    "uk": "Виконано",
+    "en": "Done"
+  },
+  "skip": {
+    "ru": "Пропустить",
+    "uk": "Пропустити",
+    "en": "Skip"
+  },
+  "skipped": {
+    "ru": "Пропущено",
+    "uk": "Пропущено",
+    "en": "Skipped"
+  },
+  "clear": {
+    "ru": "Убрать отметку",
+    "uk": "Прибрати позначку",
+    "en": "Clear check-in"
+  },
+  "actual": {
+    "ru": "Фактические минуты",
+    "uk": "Фактичні хвилини",
+    "en": "Actual minutes"
+  },
+  "done_action": {
+    "ru": "Сохранить занятие",
+    "uk": "Зберегти заняття",
+    "en": "Log session"
+  },
+  "minutes": {
+    "ru": "мин",
+    "uk": "хв",
+    "en": "min"
+  },
+  "window": {
+    "ru": "мин в расписании",
+    "uk": "хв у розкладі",
+    "en": "min reserved"
+  },
+  "details": {
+    "ru": "Действие и отметка",
+    "uk": "Дія й позначка",
+    "en": "Session and check-in"
+  },
+  "alternative": {
+    "ru": "Подходящая замена",
+    "uk": "Відповідна заміна",
+    "en": "Available alternative"
+  },
+  "swap": {
+    "ru": "Заменить",
+    "uk": "Замінити",
+    "en": "Swap"
+  },
+  "walk": {
+    "ru": "Прогулка",
+    "uk": "Прогулянка",
+    "en": "Outdoor walk"
+  },
+  "walk_how": {
+    "ru": "Пройди знакомый ровный маршрут в комфортном темпе.",
+    "uk": "Пройди знайомий рівний маршрут у комфортному темпі.",
+    "en": "Walk a familiar, even route at a comfortable pace."
+  },
+  "indoor": {
+    "ru": "Ходьба в помещении",
+    "uk": "Ходьба у приміщенні",
+    "en": "Indoor walk"
+  },
+  "indoor_how": {
+    "ru": "Выбери свободный проход без препятствий и пройдись в удобном темпе.",
+    "uk": "Обери вільний прохід без перешкод і пройдися в зручному темпі.",
+    "en": "Choose a clear path and walk at a comfortable pace."
+  },
+  "pace": {
+    "ru": "Если трудно говорить целыми фразами, сбавь темп или остановись.",
+    "uk": "Якщо важко говорити цілими фразами, сповільнися або зупинися.",
+    "en": "If speaking in full sentences gets difficult, slow down or stop."
+  },
+  "chair": {
+    "ru": "Вставание со стула",
+    "uk": "Вставання зі стільця",
+    "en": "Sit to stand"
+  },
+  "chair_how": {
+    "ru": "Используй устойчивый стул без колёс. Сделай несколько удобных вставаний и садись обратно плавно.",
+    "uk": "Використовуй стійкий стілець без коліщат. Зроби кілька комфортних вставань і сідай назад плавно.",
+    "en": "Use a stable chair without wheels. Do a few comfortable stands, sitting back down smoothly."
+  },
+  "wall": {
+    "ru": "Отжимания от стены",
+    "uk": "Віджимання від стіни",
+    "en": "Wall press-ups"
+  },
+  "wall_how": {
+    "ru": "Упрись ладонями в стену и плавно согни и разогни руки. Выбери небольшую, комфортную амплитуду.",
+    "uk": "Уприся долонями в стіну й плавно зігни та розігни руки. Обери невелику, комфортну амплітуду.",
+    "en": "Place your palms against a wall and slowly bend and straighten your arms. Keep the range small and comfortable."
+  },
+  "strength_cue": {
+    "ru": "Делай паузы. Не нужно заниматься все отведённые минуты или продолжать через боль.",
+    "uk": "Роби паузи. Не потрібно займатися всі відведені хвилини чи продовжувати через біль.",
+    "en": "Take breaks. You don’t need to fill the time window or push through pain."
+  },
+  "review": {
+    "ru": "Пересмотреть неделю",
+    "uk": "Переглянути тиждень",
+    "en": "Review the week"
+  },
+  "review_hint": {
+    "ru": "Посмотри журнал и реши сам, что оставить. Метрики не изменяют план автоматически.",
+    "uk": "Переглянь журнал і виріши самостійно, що залишити. Метрики не змінюють план автоматично.",
+    "en": "Review your log and choose what to keep. Personal metrics don’t change your plan automatically."
+  },
+  "keep": {
+    "ru": "Сохранить объём",
+    "uk": "Зберегти обсяг",
+    "en": "Keep the same schedule"
+  },
+  "ease": {
+    "ru": "Сократить занятия",
+    "uk": "Скоротити заняття",
+    "en": "Make sessions shorter or fewer"
+  },
+  "change": {
+    "ru": "Сменить движение",
+    "uk": "Змінити рух",
+    "en": "Choose the other activity"
+  },
+  "next": {
+    "ru": "Собрать следующую неделю",
+    "uk": "Скласти наступний тиждень",
+    "en": "Build next week"
+  },
+  "pause": {
+    "ru": "Поставить план на паузу",
+    "uk": "Поставити план на паузу",
+    "en": "Pause plan"
+  },
+  "paused": {
+    "ru": "Пауза",
+    "uk": "Пауза",
+    "en": "Paused"
+  },
+  "history": {
+    "ru": "Последние недели",
+    "uk": "Останні тижні",
+    "en": "Recent weeks"
+  },
+  "sources": {
+    "ru": "Методики и границы",
+    "uk": "Методики й межі",
+    "en": "References and limits"
+  },
+  "scope": {
+    "ru": "Ориентиры ВОЗ для населения не являются стартовой нормой кабинета. Дозировки занятий в плане — консервативные правила GEN-OS, не медицинские назначения. При боли или необычных симптомах остановись. Для беременности, послеродового периода, восстановления после травм и медицинских ограничений нужен подход, согласованный со специалистом.",
+    "uk": "Орієнтири ВООЗ для населення не є стартовою нормою кабінету. Навантаження у плані — консервативні правила GEN-OS, а не медичні призначення. У разі болю чи незвичних симптомів зупинися. Для вагітності, післяпологового періоду, відновлення після травм і медичних обмежень потрібен підхід, погоджений із фахівцем.",
+    "en": "WHO population guidance is not the starting target for this planner. Session lengths use conservative GEN-OS rules, not medical prescriptions. Stop if you experience pain or unusual symptoms. Pregnancy, postpartum recovery, injury recovery and medical restrictions need a plan discussed with a professional."
+  },
+  "who": {
+    "ru": "ВОЗ · физическая активность",
+    "uk": "ВООЗ · фізична активність",
+    "en": "WHO · physical activity"
+  },
+  "cdc": {
+    "ru": "CDC · оценка интенсивности",
+    "uk": "CDC · оцінка інтенсивності",
+    "en": "CDC · gauging intensity"
+  },
+  "nhs": {
+    "ru": "NHS · базовые упражнения",
+    "uk": "NHS · базові вправи",
+    "en": "NHS · basic strengthening"
+  },
+  "keep_hint": {
+    "ru": "Оставим то же число занятий и тот же лимит времени.",
+    "uk": "Залишимо ту саму кількість занять і той самий ліміт часу.",
+    "en": "Keep the same number of sessions and the same time allowance."
+  },
+  "ease_hint": {
+    "ru": "Сократим окно на две минут, не ниже трёх минут на занятие; из трёх занятий оставим два.",
+    "uk": "Скоротимо вікно на дві хвилин, не нижче трьох хвилин на заняття; з трьох занять залишимо два.",
+    "en": "Shorten sessions by up to two minutes, down to three minutes per session; three sessions become two."
+  },
+  "change_hint": {
+    "ru": "Возьмём другое доступное движение без прибавки времени или занятий.",
+    "uk": "Візьмемо інший доступний рух без збільшення часу чи кількості занять.",
+    "en": "Use the other available activity without adding time or sessions."
+  }
+}
