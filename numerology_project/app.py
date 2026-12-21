@@ -28,7 +28,7 @@ from flask import Flask, render_template, request, redirect, url_for, flash, jso
 from flask_login import LoginManager, login_required, current_user, login_user, logout_user
 from flask_mail import Mail, Message
 import pdfkit
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
 from pythagoras.analyser import PersonalityAdvancedAnalyser
 
@@ -56,7 +56,6 @@ try:
     from routes.auth import auth_bp
     from routes.dashboard import dashboard_bp
     from routes.profile import profile_bp
-    from routes.admin import admin_bp
 
 except ImportError as e:
     print(f"❌ [CRITICAL ERROR]: Системные модули не найдены. Ошибка: {e}")
@@ -64,35 +63,24 @@ except ImportError as e:
 
 # --- [INITIALIZATION] ---
 app = Flask(__name__)
-app.secret_key = 'genesis_secret_key_0602'
+app.secret_key = os.environ["NUMEROLOGY_WEB_SECRET"]
+secure_cookie = os.getenv("NUMEROLOGY_WEB_COOKIE_SECURE", "1") != "0"
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=secure_cookie, REMEMBER_COOKIE_HTTPONLY=True,
+                  REMEMBER_COOKIE_SECURE=secure_cookie, REMEMBER_COOKIE_SAMESITE="Lax")
 
 # РЕГИСТРАЦИЯ ТЕХНОЛОГИЧНОЙ АВТОРИЗАЦИИ (Blueprint)
 app.register_blueprint(auth_bp)
 app.register_blueprint(dashboard_bp)
 app.register_blueprint(profile_bp)
-app.register_blueprint(admin_bp)
 
 # --- [DATABASE CONFIGURATION] Конфигурация и Failover-логика ---
-NEON_URL = "postgresql://neondb_owner:npg_EFN09eZPMqai@ep-damp-math-al92xna7-pooler.c-3.eu-central-1.aws.neon.tech/neondb?sslmode=require"
 LOCAL_DB_URL = "sqlite:///genesis_final_v2.db"
 
 
-def get_db_uri():
-    """Проверка доступности основной базы и автоматический выбор узла."""
-    uri = os.getenv('DATABASE_URL', NEON_URL).strip()
-    try:
-        # Проверка линка (таймаут 3 секунды)
-        engine = create_engine(uri, connect_args={'connect_timeout': 3})
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-        print(f"✅ [SYSTEM]: Внешний узел DB активен.")
-        return uri
-    except Exception:
-        print("⚠️ [SYSTEM]: Внешний узел недоступен. Переход на локальный протокол (SQLite).")
-        return LOCAL_DB_URL
 
 
-app.config['SQLALCHEMY_DATABASE_URI'] = get_db_uri()
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL", LOCAL_DB_URL).strip()
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 # --- [DATABASE FAILSAFE ENGINE OPTIONS] ---
@@ -112,7 +100,7 @@ app.config.update(
     MAIL_PORT=587,
     MAIL_USE_TLS=True,
     MAIL_USERNAME='projectnumerology@gmail.com',
-    MAIL_PASSWORD='ohkzqberuempfqhn',
+    MAIL_PASSWORD=os.getenv("NUMEROLOGY_WEB_MAIL_PASSWORD"),
     MAIL_DEFAULT_SENDER='projectnumerology@gmail.com'
 )
 
@@ -309,9 +297,7 @@ def index():
             data['result'] = empty_result
 
     # Передаем распакованный словарь, чтобы в HTML были доступны все поля
-    template_name = request.args.get("template", "index.html")
-
-    return render_template(template_name, **data)
+    return render_template("templates_v3/index.html", **data)
 
 #=======v3=================v3=================v3=================v3=================v3==========
 from flask import request
@@ -356,35 +342,11 @@ def compatibility():
 
 
 
-@app.route('/profile')
+@app.route("/profile")
+@app.route("/profile_nexus")
 @login_required
 def profile():
-    """Личный кабинет субъекта с аналитикой матрицы."""
-    try:
-        u_date = current_user.birth_date
-        d, m, y = u_date.day, u_date.month, u_date.year
-
-        # Полная логика вычисления из модуля utils
-        matrix, *_ = calculate_full_matrix_logic(d, m, y)
-        arcane_key = str(sum_digits(d + m + y))
-
-        content_data = ARCHETYPES.get(arcane_key, {})
-        extra_data = ARCHETYPE_EXTRAS.get(arcane_key, {})
-
-        # Архив последних сессий доступа
-        user_sessions = SessionArchive.query.filter_by(user_id=current_user.id) \
-            .order_by(SessionArchive.created_at.desc()).limit(5).all()
-
-        return render_template('profile.html',
-                               user=current_user,
-                               matrix=matrix,
-                               arcane_key=arcane_key,
-                               content=content_data,
-                               extra=extra_data,
-                               user_sessions=user_sessions)
-    except Exception as e:
-        print(f"❌ [PROFILE_ERROR]: {e}")
-        return redirect(url_for('index'))
+    return redirect(url_for("profile.cabinet"))
 
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -399,18 +361,8 @@ def register():
     return render_template('register.html')
 
 
-@app.route('/nexus_admin')
-@login_required
-def nexus_admin():
-    # Если нужно проверять доступ:
-    # if not current_user.is_nexus_admin: return "Access Denied", 403
-    return render_template('nexus_admin.html')
 
 
-@app.route('/profile_nexus')
-@login_required
-def profile_nexus():  # <--- ИМЯ ФУНКЦИИ ДОЛЖНО БЫТЬ УНИКАЛЬНЫМ!
-    return render_template('profile_nexus.html')
 
 
 # --- [PDF GENERATION ENGINE] ---
@@ -486,10 +438,6 @@ if __name__ == '__main__':
 
     # --- [БЛОК NEXUS] Продвинутые и расширенные страницы ---
     # Путь для секретного хаба
-    @app.route('/nexus')
-    @login_required
-    def nexus_hub():
-        return render_template('nexus_hub.html')
 
 
     # Путь для игры Лила
@@ -513,10 +461,12 @@ if __name__ == '__main__':
 @app.route('/api/get_vocations/<int:vector_id>')
 def get_vocations(vector_id):
     # Данные подключения к твоей базе Neon
-    DATABASE_URL = "postgres://user:password@your-neon-host.aws.neon.tech/neondb"
+    dsn = os.getenv("NUMEROLOGY_WEB_VOCATIONS_DSN")
+    if not dsn:
+        return jsonify({"error": "Vocation data is not configured"}), 503
 
     try:
-        conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+        conn = psycopg2.connect(dsn, cursor_factory=RealDictCursor, connect_timeout=3)
         cur = conn.cursor()
 
         # Запрос к нашей новой расширенной таблице
@@ -537,4 +487,5 @@ def get_vocations(vector_id):
 
 
 
-app.run(debug=True, port=5000)
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000)

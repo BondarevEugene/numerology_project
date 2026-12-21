@@ -1,0 +1,26 @@
+name: Numerology client cabinet
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/numerology_client_cabinet.yml'
+      - 'numerology_project/**'
+
+permissions:
+  contents: read
+
+jobs:
+  client-cabinet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: numerology_project
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install flask flask-login flask-mail flask-sqlalchemy flask-migrate pdfkit psycopg2-binary requests pytest
+      - run: python -m pytest -q tests/test_client_cabinet.py
