@@ -5,10 +5,16 @@ from .i18n import current_locale, current_path, relative_switch_links, tr
 
 ROOT = Path(__file__).parent
 STYLE = (ROOT / "cabinet.css").read_text(encoding="utf-8")
-ASSETS = {"/assets/genos-board.js": (ROOT / "vector_board.js").read_bytes()}
+ASSETS = {
+    "/assets/genos-board.js": (ROOT / "vector_board.js").read_bytes(),
+    "/assets/genos-week.js": (ROOT / "week_zone.js").read_bytes(),
+}
 
 SECTIONS = (
     ("/account", "Обзор", "home"),
+    ("/start", "Начать развитие", "compass"),
+    ("/start/baseline", "Личные замеры", "pulse"),
+    ("/start/week", "Неделя практики", "route"),
     ("/opportunities", "Дерево возможностей", "branch"),
     ("/growth", "План развития", "graph"),
     ("/competency-map", "Карта компетенций", "graph"),
@@ -51,7 +57,8 @@ def link(path, label, glyph, selected):
 def render(content, *, signed_in, current_account):
     selected = current_path()
     title = next((label for path, label, _ in SECTIONS if path == selected), "Рабочее пространство")
-    nav = "".join(link(path, label, glyph, selected) for path, label, glyph in SECTIONS)
+    nav = "".join(link(path, label, glyph, selected) for path, label, glyph in SECTIONS
+                  if signed_in or not path.startswith("/start"))
     brand = "/account" if signed_in else "/"
     return (
         f'<a class="cab-skip" href="#cab-main">{tr("К рабочей области")}</a>'

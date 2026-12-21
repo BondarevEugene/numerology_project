@@ -9,11 +9,12 @@ from .__main__ import create_app
 from .accounts import Accounts
 from .progress import ProgressStore
 from .reference import Reference
+from .week_ai import selector_from_environment
 
 DATA_MOUNT = "/data"
 
 
-def create_pilot(catalog_file, data_directory, origin, login, digest, *, material_export=()):
+def create_pilot(catalog_file, data_directory, origin, login, digest, *, material_export=(), week_selector=None):
     parsed = urlsplit(origin)
     if parsed.scheme != "https":
         raise ValueError("Hosted pilot requires an HTTPS origin")
@@ -28,7 +29,7 @@ def create_pilot(catalog_file, data_directory, origin, login, digest, *, materia
     auth = Accounts(store, origin)
     auth.bootstrap_digest(login, digest)
     app = create_app(reference.onet_catalog(), store, reference, account_origin=origin, closed=True,
-                     material_export=material_export)
+                     material_export=material_export, week_selector=week_selector)
 
     def guarded(env, respond):
         method = env.get("REQUEST_METHOD", "GET")
@@ -56,7 +57,8 @@ def main():
     extras = material_finder.load_export(export_path) if export_path else ()
     app = create_pilot(Path(environ.get("GENOS_PILOT_CATALOG", "/app/reference.sqlite3")),
                        Path(DATA_MOUNT), origin, environ.get("GENOS_PILOT_LOGIN", ""),
-                       environ.get("GENOS_PILOT_ACCESS_DIGEST", ""), material_export=extras)
+                       environ.get("GENOS_PILOT_ACCESS_DIGEST", ""), material_export=extras,
+                       week_selector=selector_from_environment(environ))
     serve(app, host="0.0.0.0", port=int(environ.get("PORT", "8080")), threads=2,
           max_request_body_size=65536, max_request_header_size=16384, channel_timeout=30)
 
