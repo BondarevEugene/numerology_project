@@ -17,12 +17,13 @@ from .practice import CASES, ROUTE_CASES, case_url, exercise_page, parse_attempt
 from .reference import (
     DEFAULT_DB, DIGCOMP_ARCHIVE, DIGCOMP_URL, ESCO_ARCHIVE, ESCO_URL, Reference, rebuild,
 )
-from . import skill_lab, skill_route, work_practice
+from . import skill_lab, skill_route, start_corner, work_practice
 from .progress import ProgressStore, browser_token, profile_cookie
 from .transfer import CASE_INDEX, TRANSFER_URL, TrackState, overview
 from .route import ADVANCED, BRANCHES, ROLE, ROUTE_KEY, route_page, route_state
 
 STYLE = Path(__file__).with_name("workspace.css").read_text(encoding="utf-8") + competency_map.STYLE
+STYLE += Path(__file__).with_name("start.css").read_text(encoding="utf-8")
 def page_shell(content, *, history_enabled=False):
     if history_enabled or accounts.signed_in():
         chrome = cabinet.render(content, signed_in=accounts.signed_in(), current_account=accounts.navigation())
@@ -536,7 +537,7 @@ def serve_account(auth, store, environ, method, identity, guest, *, closed=False
         )
         attempts = store.attempts(profile)
         return "200 OK", page_shell(
-            skill_lab.dashboard(attempts)
+            start_corner.entry() + skill_lab.dashboard(attempts)
             + learning_chapter.dashboard(learning_chapter.progress(store, profile)) + page
             + possibilities.rewards(attempts), history_enabled=True), []
     if method != "POST":
@@ -708,7 +709,7 @@ def serve_growth(catalog, reference, snapshot, store, token, environ, method):
         return "400 Bad Request", error_page(translate("Некорректные параметры.")), []
 
 def create_app(catalog, store=None, reference=None, *, account_origin=None, market=None,
-               closed=False, competency_evidence=None, material_export=()):
+               closed=False, competency_evidence=None, material_export=(), week_selector=None):
     material_index = material_finder.default_index(material_export)
     auth = accounts.Accounts(store, account_origin) if account_origin and store else None
     if competency_evidence and not closed:
@@ -740,6 +741,11 @@ def create_app(catalog, store=None, reference=None, *, account_origin=None, mark
                 extra_headers = [("Location", "/account?" + urlencode({"lang": current_locale()}))]
             else:
                 status, page = "401 Unauthorized", error_page(translate("Войти в GEN-OS"))
+        elif path in start_corner.START_PATHS:
+            status, body, extra_headers = start_corner.serve(
+                path, store, auth, identity, environ, method, week_selector)
+            page = (page_shell(body, history_enabled=True) if status.startswith("200")
+                    else error_page(body) if body else "")
         elif path in cabinet.ASSETS and method in {"GET", "HEAD"}:
             asset = cabinet.ASSETS[path]
             start_response("200 OK", [("Content-Type", "text/javascript; charset=utf-8"),

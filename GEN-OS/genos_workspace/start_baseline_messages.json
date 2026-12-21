@@ -1,0 +1,63 @@
+{
+  "title": {"ru": "Моя отправная точка", "uk": "Моя відправна точка", "en": "My starting point"},
+  "intro": {
+    "ru": "Запиши только то, что хочешь отслеживать. Любой блок можно пропустить. Записи остаются в твоём кабинете, не передаются ИИ-ассистенту и не влияют на уровни или награды.",
+    "uk": "Запиши лише те, що хочеш відстежувати. Будь-який блок можна пропустити. Записи залишаються у твоєму кабінеті, не передаються ШІ-асистенту й не впливають на рівні чи нагороди.",
+    "en": "Record only what you want to track. Every section is optional. Entries stay in your account, aren't sent to the AI mentor, and don't affect levels or rewards."
+  },
+  "life": {"ru": "Жизнь • самооценка", "uk": "Життя • самооцінка", "en": "Life • self-report"},
+  "life_hint": {
+    "ru": "В целом насколько ты сейчас доволен или довольна своей жизнью? 0 — совсем нет, 10 — полностью. Вопрос адаптирован из рекомендаций ОЭСР: это личная самооценка, а не диагноз или валидированный тест GEN-OS.",
+    "uk": "Загалом наскільки ти зараз задоволений або задоволена своїм життям? 0 — зовсім ні, 10 — повністю. Запитання адаптовано з рекомендацій ОЕСР: це особиста самооцінка, а не діагноз чи валідований тест GEN-OS.",
+    "en": "Thinking about your life as a whole, how satisfied do you feel right now? 0 means not at all, 10 means completely. This is an adaptation of the OECD item for personal reflection, not a diagnosis or a validated GEN-OS test."
+  },
+  "oecd_source": {"ru": "Методика ОЭСР", "uk": "Методика ОЕСР", "en": "OECD measurement guidelines"},
+  "body": {"ru": "Тело • движение и наблюдения", "uk": "Тіло • рух і спостереження", "en": "Body • movement and observations"},
+  "body_hint": {
+    "ru": "Вес — по желанию. Для движения запиши минуты обычной активности за семь дней, заканчивающихся указанной датой. Если уже прошёл привычный лёгкий маршрут, можно записать его длительность и ощущение усилия: 0 — без усилий, 10 — самое тяжёлое по твоему ощущению. Это не проверка выносливости и не повод увеличивать нагрузку.",
+    "uk": "Вага — за бажанням. Для руху запиши хвилини звичайної активності за сім днів, що закінчуються вказаною датою. Якщо вже пройшов звичний легкий маршрут, можна записати його тривалість і відчуття зусилля: 0 — без зусиль, 10 — найважче за твоїм відчуттям. Це не перевірка витривалості й не привід збільшувати навантаження.",
+    "en": "Weight is optional. For movement, enter minutes of usual activity over the seven days ending on the date shown. If you already walked a familiar, easy route, you can note the duration and how hard it felt: 0 is no effort; 10 is the hardest effort you can imagine. This is not an endurance test or a reason to push harder."
+  },
+  "swls": {"ru": "Жизнь • результат SWLS", "uk": "Життя • результат SWLS", "en": "Life • SWLS result"},
+  "swls_hint": {
+    "ru": "Если уже прошёл SWLS из пяти вопросов со шкалой 1–7, можно сохранить итог, дату прохождения и язык. GEN-OS не переводит и не проводит эту шкалу. Результат не является диагнозом.",
+    "uk": "Якщо вже пройшов SWLS із п’яти запитань за шкалою 1–7, можна зберегти підсумок, дату проходження та мову. GEN-OS не перекладає й не проводить цю шкалу. Результат не є діагнозом.",
+    "en": "If you already took the five-item SWLS with 1–7 response options, you can record the total, date and language. GEN-OS does not administer or translate this scale. The result is not a diagnosis."
+  },
+  "swls_source": {"ru": "Оригинальная шкала SWLS (Diener и соавторы)", "uk": "Оригінальна шкала SWLS (Diener та співавтори)", "en": "Original SWLS (Diener and colleagues)"},
+  "iq": {"ru": "Разум • результат внешней оценки IQ", "uk": "Розум • результат зовнішнього оцінювання IQ", "en": "Mind • external IQ assessment result"},
+  "iq_hint": {
+    "ru": "Только если у тебя уже есть результат стандартизованного теста, проведённого специалистом. Укажи точное название, язык и дату теста. GEN-OS не проводит IQ-тесты и не сравнивает результаты разных методик.",
+    "uk": "Лише якщо вже маєш результат стандартизованого тесту, проведеного фахівцем. Зазнач точну назву, мову й дату тесту. GEN-OS не проводить IQ-тести й не порівнює результати різних методик.",
+    "en": "Use this only if you already have a standardized IQ result from a qualified professional. Enter the exact test name, language and date. GEN-OS does not administer IQ tests or compare results from different instruments."
+  },
+  "interests": {"ru": "Разум • профессиональные интересы", "uk": "Розум • професійні інтереси", "en": "Mind • career interests"},
+  "interests_hint": {
+    "ru": "Не знаешь, к чему тянет? Анкета O*NET подскажет виды работы, которые стоит попробовать. Это не оценка способностей. Ответы сюда не импортируются.",
+    "uk": "Не знаєш, до чого тягне? Анкета O*NET підкаже види роботи, які варто спробувати. Це не оцінювання здібностей. Відповіді сюди не імпортуються.",
+    "en": "Not sure what interests you? The O*NET questionnaire suggests kinds of work you might want to try. It does not measure ability. Responses are not imported here."
+  },
+  "onet_source": {"ru": "Открыть O*NET Interest Profiler (английский)", "uk": "Відкрити O*NET Interest Profiler (англійська)", "en": "Open O*NET Interest Profiler"},
+  "satisfaction": {"ru": "Удовлетворённость жизнью (0–10)", "uk": "Задоволеність життям (0–10)", "en": "Life satisfaction (0–10)"},
+  "weight": {"ru": "Вес (кг)", "uk": "Вага (кг)", "en": "Weight (kg)"},
+  "movement": {"ru": "Обычная активность за 7 дней (мин)", "uk": "Звичайна активність за 7 днів (хв)", "en": "Usual activity over 7 days (min)"},
+  "route_minutes": {"ru": "Длительность лёгкого маршрута (мин)", "uk": "Тривалість легкого маршруту (хв)", "en": "Easy route duration (min)"},
+  "effort": {"ru": "Как ощущалось усилие (0–10)", "uk": "Як відчувалося зусилля (0–10)", "en": "Perceived effort (0–10)"},
+  "swls_score": {"ru": "Сумма SWLS (5–35)", "uk": "Сума SWLS (5–35)", "en": "SWLS total (5–35)"},
+  "iq_score": {"ru": "Результат IQ (балл из отчёта)", "uk": "Результат IQ (бал із звіту)", "en": "IQ score as reported"},
+  "test_language": {"ru": "Язык теста", "uk": "Мова тесту", "en": "Test language"},
+  "test_name": {"ru": "Название и версия теста", "uk": "Назва й версія тесту", "en": "Test name and version"},
+  "date": {"ru": "Дата наблюдения или теста", "uk": "Дата спостереження або тесту", "en": "Observation or test date"},
+  "save": {"ru": "Сохранить запись", "uk": "Зберегти запис", "en": "Save entry"},
+  "delete": {"ru": "Удалить запись", "uk": "Видалити запис", "en": "Delete entry"},
+  "history": {"ru": "История измерений", "uk": "Історія вимірювань", "en": "Measurement history"},
+  "empty": {"ru": "Записей пока нет.", "uk": "Записів поки немає.", "en": "No entries yet."},
+  "comparison": {"ru": "Два последних наблюдения", "uk": "Два останні спостереження", "en": "Two most recent observations"},
+  "comparison_hint": {
+    "ru": "Сравниваем только свои записи одного показателя за разные даты. Разница не означает улучшение или ухудшение.",
+    "uk": "Порівнюємо лише власні записи одного показника за різні дати. Різниця не означає покращення чи погіршення.",
+    "en": "Compare your own entries for the same measure on different dates. A difference isn't necessarily an improvement or a decline."
+  },
+  "newer": {"ru": "← Новее", "uk": "← Новіші", "en": "← Newer"},
+  "older": {"ru": "Старее →", "uk": "Старіші →", "en": "Older →"}
+}
