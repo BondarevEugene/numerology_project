@@ -1,0 +1,143 @@
+"""Isolated Genesis HR v8.2 recovery entry point. No database or mail is used."""
+from datetime import date
+from io import BytesIO
+from pathlib import Path
+import re
+from textwrap import wrap
+
+from flask import Flask, render_template, request, send_file
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen.canvas import Canvas
+
+from compatibility_logic import calculate_pair_compatibility
+from content import ARCHETYPES, ARCHETYPE_EXTRAS
+from data import ARCHETYPE_EXTRAS as SYMBOLS
+from mind_logic import calculate_full_matrix_logic, sum_digits
+from pythagoras.analyser import PersonalityAdvancedAnalyser
+
+ROOT = Path(__file__).resolve().parent
+NOTICE = ("Нумерологическая интерпретация для саморефлексии. Это не психологический тест, "
+          "не прогноз и не оценка здоровья, профессии или отношений.")
+app = Flask(__name__, static_folder=str(ROOT / "static"), template_folder=str(ROOT / "templates"))
+app.config["MAX_CONTENT_LENGTH"] = 4096
+pdfmetrics.registerFont(TTFont("GenesisText", str(ROOT / "static/fonts/DejaVuSans.ttf")))
+
+
+def parse_birth(value):
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise ValueError
+    birth = date.fromisoformat(value)
+    if birth.year < 1900 or birth > date.today():
+        raise ValueError
+    return birth
+
+
+def make_report(birth, partner=None):
+    day, month, year = birth.day, birth.month, birth.year
+    matrix, *_ = calculate_full_matrix_logic(day, month, year)
+    # The legacy calculator emits a dash for an empty cell. The analyzer expects digits only.
+    matrix = {k: value if value != "-" else "" for k, value in matrix.items()}
+    number = str(sum_digits(day + month + year))
+    edition = ARCHETYPES[number]
+    extra = ARCHETYPE_EXTRAS.get(number, {})
+    advanced = PersonalityAdvancedAnalyser(matrix).get_full_analysis()
+    return {
+        "birth": birth.strftime("%d.%m.%Y"),
+        "number": number,
+        "title": edition["title"].strip("᚛᚜ "),
+        "text": edition["full_text"].strip(),
+        "planet": extra.get("planet", "—"),
+        "element": extra.get("element", "—"),
+        "arcane": SYMBOLS.get(number, {}).get("arcane"),
+        "jobs": extra.get("jobs", []),
+        "vector": extra.get("description", ""),
+        "matrix": matrix,
+        "advanced": advanced,
+        # The archived implementation returned the same 85% for every pair.
+        # Recover the actual symbolic number only; never display that placeholder.
+        "pair": calculate_pair_compatibility(birth, partner)["arcane"] if partner else None,
+    }
+
+
+def make_pdf(report):
+    output = BytesIO()
+    canvas = Canvas(output, pagesize=A4, pageCompression=1)
+    canvas.setTitle("Genesis HR v8.2 PRO")
+    canvas.setAuthor("Genesis HR")
+    width, height = A4
+    y = height - 50
+
+    def line(text, size=11):
+        nonlocal y
+        if y < 54:
+            canvas.showPage()
+            y = height - 50
+        canvas.setFillColorRGB(0.16, 0.13, 0.09)
+        canvas.setFont("GenesisText", size)
+        canvas.drawString(44, y, text)
+        y -= 18
+
+    line("GENESIS HR   /   v8.2 PRO", 16)
+    line("Нумерологический отчёт", 14)
+    line(f"Дата: {report['birth']} · Архетип: {report['number']}")
+    for part in wrap(NOTICE, 77):
+        line(part, 10)
+    y -= 10
+    line("Психоматрица", 14)
+    for row in ("147", "258", "369"):
+        line("      |      ".join(report["matrix"][key] or "—" for key in row))
+    if report["pair"] is not None:
+        line(f"Символический аркан пары: {report['pair']}")
+    y -= 10
+    line(report["title"], 13)
+    for paragraph in report["text"].splitlines():
+        for part in wrap(paragraph.replace("**", "").lstrip("# "), 74) or [""]:
+            line(part)
+    canvas.save()
+    output.seek(0)
+    return output
+
+
+@app.after_request
+def privacy(response):
+    if request.endpoint != "static":
+        response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; style-src 'self'; "
+        "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    )
+    return response
+
+
+@app.get("/healthz")
+def health():
+    return {"status": "ok", "service": "genesis-hr-v82"}
+
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    report = None
+    error = None
+    birth_value = partner_value = ""
+    if request.method == "POST":
+        birth_value = request.form.get("birth", "")
+        partner_value = request.form.get("partner", "")
+        try:
+            birth = parse_birth(birth_value)
+            partner = parse_birth(partner_value) if partner_value else None
+        except ValueError:
+            error = "Проверь обе даты: не раньше 1900 года и не позже сегодняшнего дня."
+        else:
+            report = make_report(birth, partner)
+            if request.form.get("action") == "pdf":
+                return send_file(make_pdf(report), mimetype="application/pdf",
+                                 as_attachment=True, download_name="genesis-hr-report.pdf")
+    return render_template(
+        "hr_v82.html", report=report, error=error, notice=NOTICE,
+        birth=birth_value, partner=partner_value, today=date.today().isoformat(),
+    ), 400 if error else 200
