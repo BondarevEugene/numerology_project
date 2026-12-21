@@ -46,3 +46,4 @@
 .start-week-state{display:inline-block;margin-left:5px;color:var(--type-ink);font-size:.8rem;font-weight:400}
 .start-week-days details{padding:7px 0;border-bottom:1px solid #87958c4d}
 .start-week-days summary{max-width:fit-content;cursor:pointer}
+.panel.start-welcome{padding:clamp(16px,2.5vw,34px)}
