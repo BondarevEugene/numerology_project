@@ -3651,6 +3651,10 @@
     "uk": "Збіг за завданням і предметом",
     "en": "Matches the task and subject"
   },
+  "Распознано по смыслу задачи": {
+    "uk": "Розпізнано за змістом завдання",
+    "en": "Task recognized from your wording"
+  },
   "В запросе опознаны": {
     "uk": "У запиті розпізнано",
     "en": "Recognized in your query"

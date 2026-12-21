@@ -60,6 +60,13 @@ class MaterialFinderTest(unittest.TestCase):
         _, headers, _ = self.request("/account", {"login": "reviewer", "key": key})
         self.cookie = headers["Set-Cookie"].split(";", 1)[0]
         self.assertEqual(self.request(finder.PATH)[0], "200 OK")
+        status, _, page = self.request(finder.url(q="Як підготувати PDF для друку?") + "&lang=uk")
+        self.assertEqual(status, "200 OK")
+        self.assertIn("Розпізнано за змістом завдання", page)
+        self.assertIn("<strong>підготувати</strong><strong>pdf для друку</strong>", page)
+        self.assertIn('data-resource="adobe-preflight"', page)
+        _, _, page = self.request(finder.url(q="Перевірити PDF для друку на віруси") + "&lang=uk")
+        self.assertNotIn('class="find-result"', page)
 
     def test_reviewed_export_loads_no_content_and_rejects_duplicates(self):
         row = {
@@ -80,6 +87,18 @@ class MaterialFinderTest(unittest.TestCase):
             self.assertIn("Конкретный раздел", page)
             with self.assertRaises(ValueError):
                 finder.default_index(entries * 2)
+            row["concepts"] = {"actions": ["count-frequency"], "targets": []}
+            row["match"]["targets"] = ["inventory code"]
+            path.write_text(json.dumps({"version": 3, "entries": [row]}))
+            entries = finder.load_export(path)
+            found = finder.default_index(entries).search("How many times does that inventory code occur?")
+            self.assertEqual([result.entry.key for result in found], ["approved-laser-metadata"])
+            self.assertTrue(found[0].paraphrase)
+            row["concepts"]["actions"] = ["missing-concept"]
+            path.write_text(json.dumps({"version": 3, "entries": [row]}))
+            with self.assertRaises(ValueError):
+                finder.load_export(path)
+            del row["concepts"]
             row["resource"]["links"]["en"] = "javascript:alert(1)"
             path.write_text(json.dumps({"version": 2, "entries": [row]}))
             with self.assertRaises(ValueError):
