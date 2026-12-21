@@ -243,13 +243,16 @@ def _form(action, csrf, label, **args):
     return f'<form method="post" action="{PATH}">{fields}<button type="submit">{label}</button></form>'
 
 
-def _setup(ai_available, csrf, week):
+def _setup(ai_available, csrf, week, focus):
     default_zone = week["zone"] if week else "UTC"
     default_minutes = week["minutes"] if week else 5
     detect_zone = 0 if week else 1
-    picks = "".join(f'<option value="{key}">{_label(key)}</option>' for key in ("balanced", *VECTORS))
+    picks = "".join(
+        f'<option value="{key}"{" selected" if key == focus else ""}>{_label(key)}</option>'
+        for key in ("balanced", *VECTORS)
+    )
     vectors = "".join(
-        f'<label><input type="checkbox" name="vectors" value="{vector}" checked> {_label(vector)}</label>'
+        f'<label><input type="checkbox" name="vectors" value="{vector}"{" checked" if focus in ("balanced", vector) else ""}> {_label(vector)}</label>'
         for vector in VECTORS
     )
     budgets = "".join(
@@ -343,7 +346,10 @@ def render(store, owner, query="", *, ai_available=False, csrf=""):
     today = _today(week["zone"]).isoformat() if week else ""
     if not week or closed_week:
         ended = f'<p>{_label("closed")}</p>' if week else ""
-        return header + status + ended + _setup(ai_available, csrf, week) + history + "</section>"
+        active_focus = next(
+            (vector for vector in VECTORS if f"focus={vector}" in query[:1024].split("&")), "balanced"
+        )
+        return header + status + ended + _setup(ai_available, csrf, week, active_focus) + history + "</section>"
     priority = week["priority"]
     focus = f'<p>{_label("priority")} <strong>{_label(priority)}</strong></p>'
     paused = week["paused"]

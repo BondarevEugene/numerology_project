@@ -1,6 +1,7 @@
 """Shared cabinet chrome and same-origin browser assets."""
 from pathlib import Path
 
+from . import section_guide
 from .i18n import current_locale, current_path, relative_switch_links, tr
 
 ROOT = Path(__file__).parent
@@ -155,7 +156,7 @@ def render(content, *, signed_in, current_account):
         '<div class="cab-side-panel">'
         f'<nav class="cab-nav" id="cab-section-links" aria-label="{tr("Разделы кабинета")}">'
         f'<p>{tr("РАЗВИТИЕ")}</p>{nav}</nav>{sidebar_footer()}</div></details></aside>'
-        f'<main id="cab-main" class="cab-main">{content}</main></div>'
+        f'<main id="cab-main" class="cab-main">{section_guide.render(selected) if signed_in else ""}{content}</main></div>'
         '<footer class="cab-footer"><div class="cab-evolution">'
         f'<div class="cab-evolution-copy"><p><i aria-hidden="true"></i> GEN–OS / {tr("ЛИНИЯ РОСТА")}</p>'
         f'<h2>{tr("Развитие не по прямой.")}</h2>'

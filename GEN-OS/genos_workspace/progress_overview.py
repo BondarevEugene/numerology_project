@@ -76,6 +76,14 @@ _WORDS = {
     "mind": ("Разум", "Розум", "Mind"),
     "body": ("Тело", "Тіло", "Body"),
     "soul": ("Душа", "Душа", "Soul"),
+    "track_progress": ("Практика по направлениям", "Практика за напрямами", "Practice by track"),
+    "track_name": ("Направление", "Напрям", "Track"),
+    "week_done": ("В последнем плане", "В останньому плані", "In the latest plan"),
+    "all_done": ("Выполнено за всё время", "Виконано за весь час", "Done all time"),
+    "no_track_plan": ("Нет в плане", "Немає в плані", "Not in the plan"),
+    "track_note": ("Это твои отметки о выполнении, а не уровни навыков, здоровья или личных качеств.",
+                   "Це твої позначки про виконання, а не рівні навичок, здоров’я чи особистих якостей.",
+                   "These are your completion check-ins, not ratings of skill, health or personal qualities."),
     "balanced": ("Без одного приоритета", "Без одного пріоритету", "No single focus"),
     "chapters": ("Главы развития", "Розділи розвитку", "Development chapters"),
     "chapters_done": ("Завершено глав", "Завершено розділів", "Completed chapters"),
@@ -128,6 +136,7 @@ class WeekSummary:
     state: str
     counts: dict[str, int]
     today_open: bool
+    tracks: dict
 
 
 @dataclass(frozen=True)
@@ -145,6 +154,7 @@ class ProgressSummary:
     recent: tuple
     chapters: tuple[ChapterSummary, ...]
     baseline_date: str | None
+    tracks: tuple
 
 
 class _Reader:
@@ -179,10 +189,14 @@ def _week(db, key):
         return None, ()
     today = start_week._today(plan["zone"]).isoformat()
     state = "closed" if today > plan["ends"] else "paused" if plan["paused"] else "active"
-    tasks = db.execute("SELECT day,state FROM genos_week_task WHERE week=?", (plan["id"],))
+    tasks = db.execute("SELECT day,state,vector FROM genos_week_task WHERE week=?", (plan["id"],))
     counts = dict.fromkeys(("total", "done", "planned", "skipped", "unmarked"), 0)
     today_open = False
-    for day, status in tasks:
+    tracks = {}
+    for day, status, vector in tasks:
+        row = tracks.setdefault(vector, [0, 0])
+        row[0] += int(status == "done")
+        row[1] += 1
         counts["total"] += 1
         if status in ("done", "skipped"):
             counts[status] += 1
@@ -194,7 +208,7 @@ def _week(db, key):
            WHERE w.profile=? AND t.state IN ('done','skipped') ORDER BY t.day DESC,t.vector LIMIT 6""",
         (key,),
     ))
-    return WeekSummary(plan["starts"], plan["ends"], plan["priority"], state, counts, today_open), recent
+    return WeekSummary(plan["starts"], plan["ends"], plan["priority"], state, counts, today_open, tracks), recent
 
 
 def read(store, owner):
@@ -227,7 +241,13 @@ def read(store, owner):
         baseline_date = db.execute(
             "SELECT MAX(measured_on) FROM start_baseline_entry WHERE profile=?", (owner.key,),
         ).fetchone()[0] if "start_baseline_entry" in tables else None
-    return ProgressSummary(route_state, week, recent, tuple(chapters), baseline_date)
+        lifetime = dict(db.execute(
+            "SELECT t.vector,COUNT(*) FROM genos_week_task t JOIN genos_week w ON t.week=w.id "
+            "WHERE w.profile=? AND t.state='done' GROUP BY t.vector", (owner.key,),
+        )) if week else {}
+        tracks = tuple((vector, week.tracks.get(vector) if week else None, lifetime.get(vector, 0))
+                       for vector in start_week.VECTORS)
+    return ProgressSummary(route_state, week, recent, tuple(chapters), baseline_date, tracks)
 
 
 def _next(summary):
@@ -346,6 +366,10 @@ def render(store, owner, *, compact=False, course_summary=None):
         for chapter in model.chapters if chapter.state != "locked"
     )
     chapter_list = _table("chapters", ("column_chapter", "core_steps", "left"), chapter_rows)
+    track_table = _table("track_progress", ("track_name", "week_done", "all_done"), (
+        (_t(vector), f"{counts[0]}/{counts[1]}" if counts else _t("no_track_plan"), str(lifetime))
+        for vector, counts, lifetime in model.tracks
+    ))
     measurement = (f'<p>{_t("baseline_date")}: {_day(model.baseline_date)}</p>' if model.baseline_date
                    else f'<p>{_t("baseline_empty")}</p>')
     return (
@@ -354,6 +378,7 @@ def render(store, owner, *, compact=False, course_summary=None):
         + next_panel
         + '<div class="progress-grid">'
         + _panel("goals", goals) + _panel("weekly", week_details)
+        + _panel("track_progress", track_table + f'<p>{_t("track_note")}</p>')
         + _panel("chapters", _counters(chapter_counts) + chapter_list)
         + _panel("recent", history)
         + _panel("materials", f'<p>{_t("materials_info")}</p><p>{_t("course_manual")}</p>' + course_counts
