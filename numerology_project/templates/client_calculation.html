@@ -1,0 +1,40 @@
+{% extends "client_cabinet_base.html" %}
+{% block title %}Расчёт по дате{% endblock %}
+{% block cabinet_body %}
+<a class="back" href="{{ url_for('profile.cabinet') }}">← Мои расчёты</a>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if report %}
+<header class="hero reading">
+    <div><p class="kicker">{{ 'Сохранённый расчёт' if entry else 'Расчёт по дате' }} · {{ report.birth }}</p>
+    <h1>{{ report.theme }}</h1>
+    <p>Складываем цифры дня рождения: {{ report.day }} → {{ report.number }}.</p></div>
+    <strong class="hero-mark number" aria-label="Число {{ report.number }}">{{ report.number }}</strong>
+</header>
+<div class="reading-layout">
+    <section aria-labelledby="matrix">
+        <h2 id="matrix">Матрица цифр</h2>
+        <dl class="matrix">
+        {% for digit, value in report.matrix %}
+            <div><dt>{{ digit }}</dt><dd>{{ value }}</dd></div>
+        {% endfor %}
+        </dl>
+        <p class="small">Где цифры в расчёте нет, стоит прочерк. Это не оценка качеств, тест или прогноз.</p>
+    </section>
+    <section aria-labelledby="prompt">
+        <h2 id="prompt">Вопрос к себе</h2>
+        <p class="prompt">{{ report.prompt }}</p>
+        {% if entry %}
+            {% if entry.notes %}<h3>Моя заметка</h3><p class="note">{{ entry.notes }}</p>{% endif %}
+            <a href="{{ url_for('profile.cabinet') }}#history">К истории расчётов →</a>
+        {% else %}
+            <form method="post" class="note-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="note">Моя заметка <small>(необязательно)</small></label>
+                <textarea id="note" name="note" maxlength="1000" rows="3" placeholder="Что я хочу попробовать на практике?">{{ note or '' }}</textarea>
+                <button class="action" type="submit">Сохранить в историю</button>
+            </form>
+        {% endif %}
+    </section>
+</div>
+{% endif %}
+{% endblock %}
