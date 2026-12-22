@@ -1,0 +1,35 @@
+name: Genesis HR v8.2 recovery
+on:
+  pull_request:
+    paths:
+      - "numerology_project/**"
+      - ".github/workflows/hr_v82.yml"
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: numerology_project
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-hr-v82.txt
+      - run: python -m unittest discover -s tests -q
+      - run: docker build -f Dockerfile.hr-v82 -t genesis-hr-v82 .
+      - run: |
+          docker run -d --name hr-v82 -p 127.0.0.1:8080:8080 genesis-hr-v82
+          trap 'docker rm -f hr-v82 >/dev/null 2>&1 || true' EXIT
+          for attempt in {1..20}; do
+            if curl --fail --silent --max-time 2 http://127.0.0.1:8080/healthz; then
+              curl --fail --silent --max-time 5 -d 'birth=2020-10-01' http://127.0.0.1:8080/ > /tmp/hr-response
+              grep -q 'Психоматрица' /tmp/hr-response
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs hr-v82
+          exit 1
