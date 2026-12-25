@@ -21,6 +21,14 @@ class SuiteTest(unittest.TestCase):
             }),Response)
             portal=client.get("/")
             assert portal.status_code==200 and "/numerology/" in portal.text
+            assert portal.text.count('class="nm-orbit-node"')==9
+            assert 'id="nm-pause-motion"' in portal.text and '/static/numerology-orbit.css' in portal.text
+            animation=client.get("/static/numerology-orbit.css")
+            assert animation.status_code==200 and b"prefers-reduced-motion" in animation.data
+            animation.close()
+            art=client.get("/numerology/static/images/vitruvian.png")
+            assert art.status_code==200 and art.data.startswith(b"\x89PNG")
+            art.close()
             legacy=client.get("/numerology/")
             assert legacy.status_code==200 and "Нумерология" in legacy.text
             assert 'action="/numerology/"' in legacy.text and "/numerology/static/hr_v82.css" in legacy.text

@@ -3,6 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Numerology · Символы и смыслы</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
+{% if view == "home" %}<link rel="stylesheet" href="{{ url_for('static', filename='numerology-orbit.css') }}">{% endif %}
 </head>
 <body><header class="nm-shell nm-header">
 <a class="nm-logo" href="{{ url_for('home') }}"><span aria-hidden="true">◇</span> NUMEROLOGY</a>
@@ -16,7 +17,7 @@
 <p>Исследуй символическую сторону своего дня рождения: нумерологический архетип, квадрат Пифагора и интерпретацию двух дат.</p>
 <div class="nm-actions"><a class="nm-primary" href="/numerology/">Рассчитать по дате ↗</a><a href="{{ url_for('cabinet' if g.user else 'login') }}">Личный кабинет →</a></div>
 <small>Для саморефлексии и развлечения. Не диагноз, не прогноз и не психологический тест.</small></div>
-<div class="nm-orbit" aria-hidden="true"><div class="nm-matrix">{% for n in (1,4,7,2,5,8,3,6,9) %}<span>{{ n }}</span>{% endfor %}</div><i>✦</i><b>◇</b></div>
+{% include "numerology_orbit.html" %}
 </section>
 <section class="nm-grid"><article><span>01 · ◇</span><h2>Архетип</h2><p>Архивная символическая трактовка числа.</p><a href="/numerology/">Открыть →</a></article><article><span>02 · ▦</span><h2>Психоматрица</h2><p>Структура расчёта и частоты цифр.</p><a href="/numerology/">Открыть →</a></article><article><span>03 · ♧</span><h2>Две даты</h2><p>Символический расчёт без оценки отношений.</p><a href="/numerology/">Открыть →</a></article><article><span>04 · ↓</span><h2>Личный PDF</h2><p>Сформируй отчёт после расчёта.</p><a href="/numerology/">Открыть →</a></article></section>
 {% else %}
