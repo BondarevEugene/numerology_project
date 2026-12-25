@@ -45,6 +45,7 @@ from numerology_bot.i18n import LANGUAGES, ui
 from numerology_bot.magazine import COPY as JOURNAL
 from numerology_bot.monitoring import Metrics
 from numerology_bot.observations import LABELS
+from numerology_bot.portal_bridge import WORDS as BRIDGE_WORDS, PortalBridge
 from numerology_bot.pdf_report import render_pdf
 from numerology_bot.report import details, summary
 from numerology_bot.stars_flow import MESSAGES, StarsPDF
@@ -362,7 +363,8 @@ async def _question(message, visit, url=None):
 def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: str = "",
                  stars: StarsPDF | None = None, metrics: Metrics | None = None,
                  editorial_catalog: EditorialCatalog | None = None,
-                 guide_catalog: GuideCatalog | None = None) -> Router:
+                 guide_catalog: GuideCatalog | None = None,
+                 portal_bridge: PortalBridge | None = None) -> Router:
     url = portal_link(portal_url)
     router = Router(name="numerology")
     payments = stars or StarsPDF(metrics=metrics)
@@ -420,7 +422,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
     payments.attach(router, permits=permits)
 
     async def access(message: Message) -> bool:
-        if not message.from_user or not permits(message.from_user.id):
+        if not message.from_user or message.chat.id != message.from_user.id or not permits(message.from_user.id):
             await message.answer(CLOSED)
             return False
         return True
@@ -509,6 +511,24 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
     async def switch_language(message: Message, user_id: int, lang: str):
         await show_home(message, lang, visits.put(user_id, lang))
 
+    def bridge_locale(message):
+        visit = visits.get(message.from_user.id)
+        lang = visit.lang if visit else (message.from_user.language_code or "en").lower().split("-",1)[0]
+        return lang if lang in BRIDGE_WORDS else "en"
+
+    async def open_linked_portal(message, lang):
+        if portal_bridge is None:
+            return False
+        words = BRIDGE_WORDS[lang]
+        ticket = await portal_bridge.issue(message.from_user.id)
+        if ticket:
+            await message.answer(words[3], reply_markup=_keyboard([[InlineKeyboardButton(text=words[2], url=ticket)]]),
+                                 link_preview_options=LinkPreviewOptions(is_disabled=True))
+        else:
+            await message.answer(words[4], reply_markup=_keyboard([[InlineKeyboardButton(text=words[2], url=portal_bridge.origin+"/telegram")]]),
+                                 link_preview_options=LinkPreviewOptions(is_disabled=True))
+        return True
+
     async def run_menu(message: Message, user_id: int, lang: str, action: str):
         current = visits.get(user_id)
         if action in {"start", "language"}:
@@ -530,6 +550,8 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         elif action == "help":
             await message.answer(help_text(lang, paid=payments.settings.enabled), reply_markup=help_keys(lang))
         elif action == "portal":
+            if await open_linked_portal(message, lang):
+                return
             copy = MENU_INTRO[lang][1]
             await message.answer(cta.INVITE[lang] if url else copy,
                                  reply_markup=_keyboard(portal_row(lang, url)) if url else None,
@@ -583,8 +605,21 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
     @router.message(CommandStart(), F.chat.type == "private")
     async def start(message: Message):
         if await access(message):
+            payload = (message.text or "").split(maxsplit=1)
+            if len(payload)==2 and payload[1].startswith("pair_"):
+                words = BRIDGE_WORDS[bridge_locale(message)]
+                code = await portal_bridge.claim(payload[1][5:], message.from_user.id) if portal_bridge else None
+                await message.answer(words[0].format(code) if code else words[1])
+                return
             visits.forget(message.from_user.id)
             await message.answer(WELCOME, reply_markup=languages())
+
+    @router.message(Command("portal"), F.chat.type == "private")
+    async def linked_portal(message: Message):
+        if await access(message):
+            lang=bridge_locale(message)
+            if not await open_linked_portal(message,lang):
+                await run_menu(message,message.from_user.id,lang,"portal")
 
     @router.message(F.chat.type == "private", F.text.in_(LANGUAGE_LOOKUP))
     async def select_language(message: Message):

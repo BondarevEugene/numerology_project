@@ -10,6 +10,7 @@
   <header class="shell bar">
     <a class="brand" href="{{ url_for('home') }}"><span class="sigil" aria-hidden="true">◇</span> NUMEROLOGY</a>
     {% if g.user %}
+      {% if bridge_enabled %}<a class="quiet" href="{{ url_for('telegram_settings') }}">↔ Telegram</a>{% endif %}
       <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet">Выйти</button></form>
     {% else %}
       <a class="quiet" href="{{ url_for('login') }}">Войти</a>
@@ -31,6 +32,30 @@
       <article><span>01</span><h2>Выбери цель</h2><p>От общения и профессии до здоровья, хобби и денег.</p></article>
       <article><span>02</span><h2>Сделай шаг</h2><p>Один посильный шаг вместо большого плана без начала.</p></article>
       <article><span>03</span><h2>Отметь результат</h2><p>Граф покажет, что уже сделано и что дальше.</p></article>
+    </section>
+  {% elif view == "telegram" %}
+    <section class="auth">
+      <a class="quiet" href="{{ url_for('graph') }}">← Мой маршрут</a>
+      <p class="eyebrow">◇ &nbsp; МОИ СЕРВИСЫ</p><h1>Связь с Telegram</h1>
+      <p>Только подтверждённый аккаунт. Даты рождения, ответы и расчёты не передаются.</p>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      {% if linked %}
+        <p class="progress">✓ Telegram подключён</p>
+        <p>В личном чате с ботом команда /portal откроет одноразовый вход в этот кабинет.</p>
+        <form class="fields" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="revoke"><label><input type="checkbox" name="confirm" value="1" required> Отключить Telegram, не удаляя маршрут</label><button class="quiet">Отключить</button></form>
+      {% else %}
+        <form class="fields" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary" name="action" value="begin">Получить ссылку на бота ↗</button></form>
+        {% if link %}<a class="primary" href="{{ link }}" rel="noreferrer">Открыть Telegram и получить код ↗</a><p>Ссылка действует 5 минут.</p>{% endif %}
+        {% if pending %}<form class="fields" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><label>6 цифр из личного чата с ботом<input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required></label><button class="primary" name="action" value="confirm">Подтвердить связь</button></form>{% endif %}
+      {% endif %}
+    </section>
+  {% elif view == "telegram_login" %}
+    <section class="auth"><h1>Войти через Telegram</h1>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <p>Подтверди вход. Одноразовая ссылка действительна 90 секунд.</p>
+      <form class="fields" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Код входа<input id="telegram-ticket" type="password" name="token" maxlength="32" autocomplete="off" required></label><button class="primary">Войти в мой кабинет ↗</button></form>
+      <script src="{{ url_for('static',filename='telegram-login.js') }}" defer></script>
+      <a class="quiet" href="{{ url_for('login') }}">Вход по логину и паролю</a>
     </section>
   {% elif view in ("register", "login") %}
     <section class="auth">
