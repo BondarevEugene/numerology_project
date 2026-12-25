@@ -64,7 +64,8 @@ def test_dsn_readonly_verified_and_only_two_bound_parameters(monkeypatch):
 def test_if_database_missing_timeout_invalid_and_cache_no_mixed_languages(monkeypatch, caplog):
     async def case():
         now = [1000.0]
-        clock = lambda: now[0]
+        def clock():
+            return now[0]
         calls = []
         mode = ["valid"]
 

@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if view == "graph" %}Мой маршрут{% elif view == "register" %}Регистрация{% elif view == "login" %}Вход{% else %}Личный граф развития{% endif %} · Numerology</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
+  {% if suite_enabled %}<link rel="stylesheet" href="{{ url_for('static', filename='numerology-auth.css') }}">{% endif %}
 </head>
 <body>
   <header class="shell bar">
     <a class="brand" href="{{ url_for('home') }}"><span class="sigil" aria-hidden="true">◇</span> NUMEROLOGY</a>
+    {% if suite_enabled %}<a class="quiet" href="/numerology/">◇ Расчёт по дате</a>{% endif %}
     {% if g.user %}
       {% if bridge_enabled %}<a class="quiet" href="{{ url_for('telegram_settings') }}">↔ Telegram</a>{% endif %}
       <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet">Выйти</button></form>
@@ -24,6 +26,7 @@
         <h1>Выбери, <em>куда расти.</em></h1>
         <p class="lead">Портрет по дате даёт повод задуматься. Здесь ты выбираешь важное для себя и превращаешь его в первый шаг на неделю.</p>
         <a class="primary" href="{{ url_for('graph' if g.user else 'register') }}">Построить мой маршрут <span aria-hidden="true">↗</span></a>
+        {% if suite_enabled %}<p><a class="quiet" href="/numerology/">Нумерологический расчёт и PDF ↗</a></p>{% endif %}
         <p class="fine">Закрытый пилот · Не нужен номер телефона или дата рождения</p>
       </div>
       <div class="orbit" aria-hidden="true"><span>ТЫ</span><i>◉</i><i>◇</i><i>✦</i><i>↗</i></div>
@@ -35,7 +38,7 @@
     </section>
   {% elif view == "telegram" %}
     <section class="auth">
-      <a class="quiet" href="{{ url_for('graph') }}">← Мой маршрут</a>
+      <a class="quiet" href="{{ url_for('cabinet' if suite_enabled else 'graph') }}">← Личный кабинет</a>
       <p class="eyebrow">◇ &nbsp; МОИ СЕРВИСЫ</p><h1>Связь с Telegram</h1>
       <p>Только подтверждённый аккаунт. Даты рождения, ответы и расчёты не передаются.</p>
       {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
@@ -61,22 +64,22 @@
     <section class="auth">
       <a class="quiet" href="{{ url_for('home') }}">← На главную</a>
       <p class="eyebrow">◇ &nbsp; ЛИЧНОЕ ПРОСТРАНСТВО</p>
-      <h1>{{ 'Начни свой маршрут' if view == 'register' else 'Вернись к маршруту' }}</h1>
-      {% if view == "register" %}<p>Для пилота нужны только логин, пароль и выданный код. Дату рождения и данные Telegram не просим.</p>{% endif %}
+      <h1>{{ ('Создай личный кабинет' if suite_enabled else 'Начни свой маршрут') if view == 'register' else ('Войди в кабинет' if suite_enabled else 'Вернись к маршруту') }}</h1>
+      {% if view == "register" %}<p>Для закрытого доступа нужны только логин, пароль и выданный код. Дату рождения и данные Telegram не просим.</p>{% endif %}
       {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
       <form class="fields" method="post">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <label>Логин<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" required></label>
         <label>Пароль<input type="password" name="password" autocomplete="{{ 'new-password' if view == 'register' else 'current-password' }}" minlength="12" maxlength="128" required></label>
         {% if view == "register" %}<label>Код пилота<input type="password" name="invite" autocomplete="off" minlength="16" maxlength="128" required></label>{% endif %}
-        <button class="primary">{{ 'Создать мой маршрут' if view == 'register' else 'Войти' }} <span aria-hidden="true">↗</span></button>
+        <button class="primary">{{ ('Создать аккаунт' if suite_enabled else 'Создать мой маршрут') if view == 'register' else 'Войти' }} <span aria-hidden="true">↗</span></button>
       </form>
     </section>
   {% else %}
     <section class="graph-title">
-      <p class="eyebrow">◇ &nbsp; ТВОЯ КАРТА</p>
-      <h1>Мой маршрут</h1>
-      <p class="lead">{{ 'Продолжай в своём темпе или начни другое направление.' if routes else 'Выбери, что важно сейчас. В каждом направлении один маршрут на первую неделю.' }}</p>
+      <p class="eyebrow">◇ &nbsp; {{ "ЛИЧНЫЙ АРХИВ" if suite_enabled else "ТВОЯ КАРТА" }}</p>
+      <h1>{{ "Архив маршрутов" if suite_enabled else "Мой маршрут" }}</h1>
+      {% if suite_enabled %}<p class="lead">Прежние записи сохранены. Новое развитие продолжается отдельно в GEN-OS.</p><a class="quiet" href="{{ url_for('cabinet') }}">← Кабинет</a>{% else %}<p class="lead">{{ 'Продолжай в своём темпе или начни другое направление.' if routes else 'Выбери, что важно сейчас. В каждом направлении один маршрут на первую неделю.' }}</p>{% endif %}
     </section>
     <section class="graph" aria-label="Семь направлений развития">
       <div class="hub"><span aria-hidden="true">◇</span><strong>Моя точка старта</strong></div>
@@ -100,9 +103,9 @@
                   <strong>{{ label }}</strong>
                   {% if loop.index <= route.completed %}<small>Готово</small>{% elif loop.index == route.completed + 1 %}
                     <p>{{ detail }}</p>
-                    <form action="{{ url_for('finish_step', slug=slug, step=loop.index) }}" method="post">
+                    {% if not suite_enabled %}<form action="{{ url_for('finish_step', slug=slug, step=loop.index) }}" method="post">
                       <input type="hidden" name="csrf" value="{{ csrf }}"><button class="action">Отметить выполненным ✓</button>
-                    </form>
+                    </form>{% endif %}
                   {% else %}<small>После предыдущего шага</small>{% endif %}
                 </div>
               </li>
@@ -116,6 +119,6 @@
     <p class="fine limits">Это образовательные шаги, не медицинские или финансовые рекомендации. Ответы и дневник о здоровье не собираются.</p>
   {% endif %}
   </main>
-  <footer class="shell foot"><span>◇ &nbsp; NUMEROLOGY</span><span>Личный граф · Закрытый пилот</span></footer>
+  <footer class="shell foot"><span>◇ &nbsp; NUMEROLOGY</span><span>{{ "Личный кабинет · Закрытый доступ" if suite_enabled else "Личный граф · Закрытый пилот" }}</span></footer>
 </body>
 </html>

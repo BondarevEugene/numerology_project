@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Numerology · Символы и смыслы</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
+</head>
+<body><header class="nm-shell nm-header">
+<a class="nm-logo" href="{{ url_for('home') }}"><span aria-hidden="true">◇</span> NUMEROLOGY</a>
+<nav><a href="/numerology/">Расчёты</a>{% if g.user %}<a href="{{ url_for('cabinet') }}">Кабинет</a><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Выйти</button></form>{% else %}<a href="{{ url_for('login') }}">Войти</a>{% endif %}</nav>
+</header>
+<main class="nm-shell">
+{% if view=="home" %}
+<section class="nm-hero">
+<div><p class="nm-eyebrow">◇ &nbsp; ЧИСЛА · СИМВОЛЫ · СМЫСЛЫ</p>
+<h1>Твоя дата.<br><em>Твоя история.</em></h1>
+<p>Исследуй символическую сторону своего дня рождения: нумерологический архетип, квадрат Пифагора и интерпретацию двух дат.</p>
+<div class="nm-actions"><a class="nm-primary" href="/numerology/">Рассчитать по дате ↗</a><a href="{{ url_for('cabinet' if g.user else 'login') }}">Личный кабинет →</a></div>
+<small>Для саморефлексии и развлечения. Не диагноз, не прогноз и не психологический тест.</small></div>
+<div class="nm-orbit" aria-hidden="true"><div class="nm-matrix">{% for n in (1,4,7,2,5,8,3,6,9) %}<span>{{ n }}</span>{% endfor %}</div><i>✦</i><b>◇</b></div>
+</section>
+<section class="nm-grid"><article><span>01 · ◇</span><h2>Архетип</h2><p>Архивная символическая трактовка числа.</p><a href="/numerology/">Открыть →</a></article><article><span>02 · ▦</span><h2>Психоматрица</h2><p>Структура расчёта и частоты цифр.</p><a href="/numerology/">Открыть →</a></article><article><span>03 · ♧</span><h2>Две даты</h2><p>Символический расчёт без оценки отношений.</p><a href="/numerology/">Открыть →</a></article><article><span>04 · ↓</span><h2>Личный PDF</h2><p>Сформируй отчёт после расчёта.</p><a href="/numerology/">Открыть →</a></article></section>
+{% else %}
+<section class="nm-cab"><p class="nm-eyebrow">◇ &nbsp; ЛИЧНОЕ ПРОСТРАНСТВО</p><h1>Мой кабинет</h1><p>Привет, {{ g.user.login }}. Выбирай расчёт или открой связанный сервис.</p></section>
+<section class="nm-grid"><article><span>01 · ◇</span><h2>Новый расчёт</h2><p>Дата рождения, символическая матрица, архетип и PDF.</p><a href="{{ url_for('cabinet_reading') }}">Открыть →</a></article>
+{% if bridge_enabled %}<article><span>02 · ↔</span><h2>Telegram</h2><p>{{ '✓ Подключён' if linked else 'Подключи личного бота для одноразового входа.' }}</p><a href="{{ url_for('telegram_settings') }}">Настройки связи →</a></article>{% endif %}
+{% if archived %}<article><span>03 · ▤</span><h2>Архив прежних маршрутов</h2><p>Сохранено направлений: {{ archived }}. Эти записи не удалены.</p><a href="{{ url_for('graph') }}">Открыть архив →</a></article>{% endif %}
+</section>
+<section class="nm-history"><h2>Мои сохранённые расчёты</h2>
+{% if readings %}<ul>{% for row in readings %}<li><a href="{{ url_for('cabinet_reading',id=row.id) }}">{{ row.birth }} · Открыть расчёт →</a><small>Дата сохранения: {{ row.saved[:10] }}</small></li>{% endfor %}</ul>{% else %}<p>Здесь будут только отчёты, которые ты явно сохранишь.</p>{% endif %}
+</section>
+{% endif %}
+</main><footer class="nm-shell nm-footer"><div><b>◇ NUMEROLOGY</b><small>Символическая интерпретация · отдельный продукт OmniFactory</small></div><div><small>Автор: Yevhenii Bondariev</small><small>Данные расчёта не передаются в GEN-OS.</small></div></footer></body></html>

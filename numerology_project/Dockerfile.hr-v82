@@ -1,0 +1,12 @@
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements-hr-v82.txt .
+RUN pip install --no-cache-dir -r requirements-hr-v82.txt
+COPY hr_v82.py compatibility_logic.py mind_logic.py content.py data.py ./
+COPY pythagoras/analyser.py ./pythagoras/analyser.py
+COPY templates/hr_v82.html ./templates/hr_v82.html
+COPY static/hr_v82.css ./static/hr_v82.css
+COPY static/fonts/DejaVuSans.ttf ./static/fonts/DejaVuSans.ttf
+COPY static/images/vitruvian.png ./static/images/vitruvian.png
+USER 65534:65534
+CMD ["sh", "-c", "exec gunicorn --workers 2 --threads 2 --bind 0.0.0.0:${PORT:-8080} hr_v82:app"]

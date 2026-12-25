@@ -50,7 +50,7 @@ from numerology_bot.pdf_report import render_pdf
 from numerology_bot.report import details, summary
 from numerology_bot.stars_flow import MESSAGES, StarsPDF
 
-WELCOME = "🧬 GENESIS\n\nОбери мову · Выбери язык · Choose a language"
+WELCOME = "◇ NUMEROLOGY\n\nОбери мову · Выбери язык · Choose a language"
 CLOSED = "Пілот закритий · Пилот закрыт · Private pilot"
 EXAMPLE = date(1992, 9, 14)
 
@@ -74,11 +74,11 @@ NAV_LOOKUP = {
     for action, label in zip(NAV_ACTIONS, labels, strict=True)
 }
 MAIN_CHOICES = {
-    "ru": (("🧠 Разбор по дате", "🧪 Как я действую"), ("🤝 Совместимость", "🧬 GENESIS"),
+    "ru": (("🧠 Разбор по дате", "🧪 Как я действую"), ("🤝 Совместимость", "◇ NUMEROLOGY"),
            ("🌐 Язык", "❔ Помощь")),
-    "uk": (("🧠 Розбір за датою", "🧪 Як я дію"), ("🤝 Сумісність", "🧬 GENESIS"),
+    "uk": (("🧠 Розбір за датою", "🧪 Як я дію"), ("🤝 Сумісність", "◇ NUMEROLOGY"),
            ("🌐 Мова", "❔ Допомога")),
-    "en": (("🧠 Birth-date reading", "🧪 How I act"), ("🤝 Compatibility", "🧬 GENESIS"),
+    "en": (("🧠 Birth-date reading", "🧪 How I act"), ("🤝 Compatibility", "◇ NUMEROLOGY"),
            ("🌐 Language", "❔ Help")),
 }
 MAIN_ACTIONS = (("create", "practice"), ("pair", "portal"), ("language", "help"))
@@ -87,12 +87,13 @@ for _locale, _rows in MAIN_CHOICES.items():
         for _label, _action in zip(_labels, _actions, strict=True):
             if _action != "portal":
                 NAV_LOOKUP[_label] = (_locale, _action)
-PORTAL_TAP = "🧬 GENESIS"
+PORTAL_TAP = "◇ NUMEROLOGY"
+PORTAL_LABELS = {PORTAL_TAP, "🧬 GENESIS"}
 LANGUAGE_LOOKUP = {label: lang for lang, label in LANGUAGES.items()}
 MENU_INTRO = {
-    "ru": ("С чего хочешь начать? Все разделы на клавиатуре внизу.", "Портал GENESIS сейчас недоступен."),
-    "uk": ("З чого хочеш почати? Усі розділи на клавіатурі внизу.", "Портал GENESIS зараз недоступний."),
-    "en": ("Where would you like to start? All sections are on the keyboard below.", "The GENESIS portal is unavailable."),
+    "ru": ("С чего хочешь начать? Все разделы на клавиатуре внизу.", "Портал Numerology сейчас недоступен."),
+    "uk": ("З чого хочеш почати? Усі розділи на клавіатурі внизу.", "Портал Numerology зараз недоступний."),
+    "en": ("Where would you like to start? All sections are on the keyboard below.", "The Numerology portal is unavailable."),
 }
 NAV_HINT = {
     "uk": "🏠 Додому можна повернутися з будь-якого кроку.",
@@ -207,7 +208,7 @@ def help_keys(lang: str) -> InlineKeyboardMarkup:
 
 
 def portal_row(lang: str, url: str | None) -> list:
-    return [[InlineKeyboardButton(text="🧬 GENESIS · " + cta.BUTTON[lang], url=url)]] if url else []
+    return [[InlineKeyboardButton(text="◇ NUMEROLOGY · " + cta.BUTTON[lang], url=url)]] if url else []
 
 
 def pair_keys(visit: Visit, url: str | None, *, result=False) -> InlineKeyboardMarkup:
@@ -833,13 +834,13 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         elif action == "reset":
             await run_menu(message, query.from_user.id, visit.lang, "create")
 
-    @router.message(F.chat.type == "private", F.text.in_(NAV_LOOKUP.keys() | {PORTAL_TAP}))
+    @router.message(F.chat.type == "private", F.text.in_(NAV_LOOKUP.keys() | PORTAL_LABELS))
     async def bottom_action(message: Message):
         if not await access(message):
             return
         user_id = message.from_user.id
         current = visits.get(user_id)
-        if message.text == PORTAL_TAP:
+        if message.text in PORTAL_LABELS:
             locale = (message.from_user.language_code or "").lower().replace("_", "-").split("-", 1)[0]
             label_lang, action = (locale if locale in LANGUAGES else "en"), "portal"
         else:

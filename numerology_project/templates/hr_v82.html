@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if request.script_root == "/numerology" %}Numerology · Расчёт по дате{% else %}Genesis HR® | Intelligence Systems v8.2 PRO{% endif %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='hr_v82.css') }}">
+</head>
+<body>
+  <aside class="rail">
+    <a class="brand" href="{{ url_for('index') }}">{{ "NUMEROLOGY" if request.script_root == "/numerology" else "GENESIS" }}</a>
+    {% if request.script_root == "/numerology" %}<p><a href="/">← Numerology</a></p>{% endif %}
+    <p class="eyebrow">{{ "СИМВОЛИЧЕСКИЙ РАСЧЁТ" if request.script_root == "/numerology" else "v8.2 PRO · SUBJECT IDENTIFICATION" }}</p>
+    <form method="post" action="{{ url_for('index') }}">
+      <label for="birth">Дата рождения</label>
+      <input type="date" id="birth" name="birth" min="1900-01-01" max="{{ today }}" value="{{ birth }}" required>
+      <details{% if partner %} open{% endif %}>
+        <summary>Дата партнёра (необязательно)</summary>
+        <label for="partner">Дата рождения партнёра</label>
+        <input type="date" id="partner" name="partner" min="1900-01-01" max="{{ today }}" value="{{ partner }}">
+      </details>
+      {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+      <button type="submit" name="action" value="report">Рассчитать</button>
+      {% if report %}<button class="secondary" type="submit" name="action" value="pdf">Скачать PDF</button>{% endif %}
+    </form>
+    <p class="subtle">Даты нужны только для расчёта; этот модуль не записывает их в базу и не хранит историю.</p>
+    {% if report %}
+    <nav aria-label="Разделы отчёта">
+      <a href="#matrix">Психоматрица</a>
+      <a href="#archetype">Архетип</a>
+      {% if report.pair is not none %}<a href="#pair">Аркан пары</a>{% endif %}
+    </nav>
+    {% endif %}
+  </aside>
+  <main>
+    <header class="hero">
+      <div>
+        <p class="eyebrow">◇ {{ "NUMEROLOGY · АРХИВНАЯ ФОРМУЛА v8.2" if request.script_root == "/numerology" else "GENESIS HUMAN RESOURCES · v8.2 PRO" }}</p>
+        <h1>Нумерология</h1>
+        <p>{{ notice }}</p>
+      </div>
+      <img src="{{ url_for('static', filename='images/vitruvian.png') }}" alt="" width="260" height="260">
+    </header>
+    {% if report %}
+    <section id="matrix">
+      <h2>Психоматрица</h2>
+      <p class="subtle">Цифры в каждой ячейке показывают, сколько раз этот знак встречается в нумерологическом расчёте.</p>
+      <table aria-label="Психоматрица">
+        <tbody>{% for row in ('147', '258', '369') %}
+        <tr>{% for digit in row %}
+          <td><span class="eyebrow">{{ digit }}</span><strong>{{ report.matrix[digit] or '—' }}</strong></td>
+        {% endfor %}</tr>
+        {% endfor %}</tbody>
+      </table>
+      <details>
+        <summary>График частот</summary>
+        <p class="subtle">Это количество цифр в расчёте, не оценка качеств человека.</p>
+        <div class="counts">
+          {% for count in report.advanced.chart_data['values'] %}
+          <div><span id="digit-{{ loop.index }}">Цифра {{ loop.index }}</span>
+            <meter min="0" max="{{ report.advanced.chart_data['values'] | max }}" value="{{ count }}" aria-labelledby="digit-{{ loop.index }}">{{ count }}</meter>
+            <strong>{{ count }}</strong></div>
+          {% endfor %}
+        </div>
+      </details>
+    </section>
+    <section id="archetype">
+      <p class="eyebrow">Архетип {{ report.number }} · {{ report.birth }}</p>
+      <h2>{{ report.title }}</h2>
+      <dl class="symbols">
+        {% if report.arcane %}<div><dt>Аркан</dt><dd>{{ report.arcane }}</dd></div>{% endif %}
+        <div><dt>Планета</dt><dd>{{ report.planet }}</dd></div>
+        <div><dt>Стихия</dt><dd>{{ report.element }}</dd></div>
+      </dl>
+      <details open><summary>Архивная трактовка</summary><p class="archive-text">{{ report.text }}</p></details>
+      {% if report.jobs %}
+      <details><summary>Профессиональные ассоциации</summary>
+        <p>Ассоциации из справочника проекта. Не рекомендации по выбору профессии.</p>
+        <p>{{ report.vector }}</p><ul>{% for job in report.jobs %}<li>{{ job }}</li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+    </section>
+    {% if report.pair is not none %}
+    <section id="pair">
+      <p class="eyebrow">Символический расчёт для двух дат</p>
+      <h2>Аркан пары: {{ report.pair }}</h2>
+      <p>Складываем однозначные числа дней рождения. Результат не измеряет совместимость людей.</p>
+    </section>
+    {% endif %}
+    {% else %}
+    <section>
+      <p class="eyebrow">ОЖИДАНИЕ ДАННЫХ</p>
+      <h2>От даты к психоматрице</h2>
+      <p>Введи дату рождения. Появятся квадрат Пифагора, архетип и его архивная трактовка. PDF можно скачать без регистрации.</p>
+    </section>
+    {% endif %}
+    <footer>GENESIS HR® · Intelligence Systems · Архивная редакция</footer>
+  </main>
+</body>
+</html>

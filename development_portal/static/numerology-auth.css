@@ -1,0 +1,3 @@
+/* Gold-only theme for the unified Numerology runtime, including legacy account pages. */
+:root{--paper:#f4eddf;--muted:#b5ada0;--brass:#dfbd85;--mint:#d0ae76;--line:#63533c;--canvas:#11100f;--panel:#1a1815;background:#11100f}
+body{background:radial-gradient(ellipse at 78% 25%,#3c312326,transparent 50%)}.primary{background:linear-gradient(130deg,#e0c493,#b18b52);color:#1a160f}.primary:hover{background:#e5c997}.action{background:#2d261b;color:var(--mint);border-color:#78613e}.action:hover{background:#3a2f20}.fields input{border-color:#78613e}.fields input[type=checkbox]{width:1.15rem;min-height:1.15rem;accent-color:var(--gold)}.hub{background:#241e17}.branch.active{border-color:#a78a5a}.steps .dot{background:#3b3021}.steps .current .dot{color:#1a160f}

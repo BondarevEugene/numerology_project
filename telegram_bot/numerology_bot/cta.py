@@ -1,26 +1,26 @@
-"""Shared transition copy for the Telegram and PDF editions."""
+"""Shared transition copy for the Numerology Telegram and PDF editions."""
 BUTTON = {
-    "ru": "Построить мой маршрут",
-    "uk": "Побудувати мій маршрут",
-    "en": "Build my growth path",
+    "ru": "Открыть Numerology",
+    "uk": "Відкрити Numerology",
+    "en": "Open Numerology",
 }
 TITLE = {
-    "ru": "От портрета к действию",
-    "uk": "Від портрета до дії",
-    "en": "From reflection to action",
+    "ru": "Продолжить на сайте",
+    "uk": "Продовжити на сайті",
+    "en": "Continue on the website",
 }
 INVITE = {
-    "ru": "Выбери, что хочешь развить: профессиональный навык, общение или привычку. GENESIS поможет выбрать первый шаг и отслеживать изменения.",
-    "uk": "Обери, що хочеш розвинути: професійну навичку, спілкування чи звичку. GENESIS допоможе вибрати перший крок і відстежувати зміни.",
-    "en": "Choose what you want to develop: a professional skill, communication, or a habit. GENESIS helps you choose a first step and track changes.",
+    "ru": "На сайте Numerology доступны символические расчёты, квадрат Пифагора и PDF. Можно открыть личный кабинет.",
+    "uk": "На сайті Numerology доступні символічні розрахунки, квадрат Піфагора й PDF. Можна відкрити особистий кабінет.",
+    "en": "The Numerology website offers symbolic readings, a Pythagorean square and PDF reports. Open your personal workspace.",
 }
 SEPARATE = {
-    "ru": "Маршрут строится по твоим целям и действиям, не по дате рождения.",
-    "uk": "Маршрут будується за твоїми цілями й діями, а не за датою народження.",
-    "en": "Your path is based on your goals and actions, not your date of birth.",
+    "ru": "Символические трактовки не являются психологической диагностикой или прогнозом.",
+    "uk": "Символічні трактування не є психологічною діагностикою чи прогнозом.",
+    "en": "Symbolic readings are not psychological diagnoses or predictions.",
 }
 OFFLINE = {
-    "ru": "Выбери один шаг из отчёта и запиши, что получилось. Это начало твоего маршрута.",
-    "uk": "Обери один крок зі звіту й запиши, що вдалося. Це початок твого маршруту.",
-    "en": "Choose one step from this report and write down what happened. That is the start of your path.",
+    "ru": "Выбери один вопрос из отчёта и запиши свои размышления.",
+    "uk": "Обери одне запитання зі звіту й занотуй свої роздуми.",
+    "en": "Choose a question from the report and write down your own reflections.",
 }

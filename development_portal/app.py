@@ -35,6 +35,10 @@ CREATE TABLE IF NOT EXISTS route (
         CHECK(completed BETWEEN 0 AND 3),
     PRIMARY KEY(user_id, track)
 );
+CREATE TABLE IF NOT EXISTS numerology_reading (
+    id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES account(id) ON DELETE CASCADE,
+    birth TEXT NOT NULL, saved TEXT NOT NULL, UNIQUE(user_id,birth)
+);
 """
 
 
@@ -53,6 +57,7 @@ def create_app(settings=None):
         SESSION_COOKIE_SAMESITE="Lax",
         PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
         MAX_CONTENT_LENGTH=4096,
+        SUITE_ENABLED=False,
         TELEGRAM_BRIDGE_TOKEN=os.getenv("DEVELOPMENT_PORTAL_TELEGRAM_TOKEN", ""),
         TELEGRAM_PEPPER=os.getenv("DEVELOPMENT_PORTAL_TELEGRAM_PEPPER", ""),
         TELEGRAM_BOT_USERNAME=os.getenv("DEVELOPMENT_PORTAL_BOT_USERNAME", ""),
@@ -133,22 +138,176 @@ def create_app(settings=None):
     def form_helpers():
         if "csrf" not in session:
             session["csrf"] = secrets.token_urlsafe(32)
-        return {"csrf": session["csrf"], "bridge_enabled": enabled}
+        return {
+            "csrf": session["csrf"],
+            "bridge_enabled": enabled,
+            "suite_enabled": app.config["SUITE_ENABLED"],
+        }
 
     def sign_in(uid):
         session.clear()
         session.permanent = True
         session["uid"] = uid
-        return redirect(url_for("graph"), code=303)
+        return redirect(
+            url_for("cabinet" if app.config["SUITE_ENABLED"] else "graph"), code=303
+        )
 
     @app.get("/")
     def home():
+        if app.config["SUITE_ENABLED"]:
+            return render_template("numerology_home.html", view="home")
         return render_template("portal.html", view="home")
+
+    @app.get("/cabinet")
+    def cabinet():
+        if not app.config["SUITE_ENABLED"]:
+            return redirect(url_for("graph"))
+        if not g.user:
+            return redirect(url_for("login"))
+        count = (
+            db()
+            .execute("SELECT COUNT(*) FROM route WHERE user_id=?", (g.user["id"],))
+            .fetchone()[0]
+        )
+        linked = bool(
+            db()
+            .execute("SELECT 1 FROM telegram_link WHERE user_id=?", (g.user["id"],))
+            .fetchone()
+        )
+        readings = (
+            db()
+            .execute(
+                "SELECT id,birth,saved FROM numerology_reading WHERE user_id=? ORDER BY id DESC LIMIT 50",
+                (g.user["id"],),
+            )
+            .fetchall()
+        )
+        return render_template(
+            "numerology_home.html",
+            view="cabinet",
+            archived=count,
+            linked=linked,
+            readings=readings,
+        )
+
+    @app.route("/cabinet/reading", methods=["GET", "POST"])
+    def cabinet_reading():
+        if not app.config["SUITE_ENABLED"]:
+            abort(404)
+        if not g.user:
+            return redirect(url_for("login"))
+        from hr_v82 import make_report, parse_birth, make_pdf
+        from flask import send_file
+
+        uid = g.user["id"]
+        report = error = None
+        birth = ""
+        reading_id = request.args.get("id", type=int)
+        if reading_id is not None:
+            row = (
+                db()
+                .execute(
+                    "SELECT birth FROM numerology_reading WHERE user_id=? AND id=?",
+                    (uid, reading_id),
+                )
+                .fetchone()
+            )
+            if not row:
+                abort(404)
+            birth = row["birth"]
+            report = make_report(parse_birth(birth))
+        if request.method == "POST":
+            action = request.form.get("action")
+            if action == "delete":
+                try:
+                    entry_id = int(request.form.get("id", ""))
+                except ValueError:
+                    abort(400)
+                if request.form.get("confirm") != "1":
+                    abort(400)
+                with db():
+                    if (
+                        not db()
+                        .execute(
+                            "DELETE FROM numerology_reading WHERE user_id=? AND id=?",
+                            (uid, entry_id),
+                        )
+                        .rowcount
+                    ):
+                        abort(404)
+                return redirect(url_for("cabinet"), code=303)
+            if action not in {"preview", "save", "pdf"}:
+                abort(400)
+            birth = request.form.get("birth", "")
+            try:
+                value = parse_birth(birth)
+                report = make_report(value)
+            except ValueError:
+                error = "Введите корректную дату."
+            if report and action == "pdf":
+                return send_file(
+                    make_pdf(report),
+                    mimetype="application/pdf",
+                    as_attachment=True,
+                    download_name="Numerology-reading.pdf",
+                )
+            if report and action == "save":
+                if request.form.get("confirm") != "1":
+                    error = "Подтверди сохранение даты расчёта в личном кабинете."
+                else:
+                    with db():
+                        db().execute("BEGIN IMMEDIATE")
+                        exists = (
+                            db()
+                            .execute(
+                                "SELECT id FROM numerology_reading WHERE user_id=? AND birth=?",
+                                (uid, birth),
+                            )
+                            .fetchone()
+                        )
+                        if exists:
+                            entry_id = exists[0]
+                        else:
+                            total = (
+                                db()
+                                .execute(
+                                    "SELECT COUNT(*) FROM numerology_reading WHERE user_id=?",
+                                    (uid,),
+                                )
+                                .fetchone()[0]
+                            )
+                            if total >= 50:
+                                error = (
+                                    "В архиве уже 50 расчётов. Удали ненужную запись."
+                                )
+                            else:
+                                entry_id = (
+                                    db()
+                                    .execute(
+                                        "INSERT INTO numerology_reading(user_id,birth,saved) VALUES(?,?,?)",
+                                        (uid, birth, datetime.now(UTC).isoformat()),
+                                    )
+                                    .lastrowid
+                                )
+                    if not error:
+                        return redirect(
+                            url_for("cabinet_reading", id=entry_id), code=303
+                        )
+        return render_template(
+            "numerology_reading.html",
+            report=report,
+            birth=birth,
+            error=error,
+            reading_id=reading_id,
+            today=datetime.now(UTC).date().isoformat(),
+        ), 400 if error else 200
 
     @app.route("/register", methods=["GET", "POST"])
     def register():
         if g.user:
-            return redirect(url_for("graph"), code=303)
+            return redirect(
+                url_for("cabinet" if app.config["SUITE_ENABLED"] else "graph"), code=303
+            )
         error = None
         if request.method == "POST":
             login = request.form.get("login", "").strip().lower()
@@ -175,7 +334,9 @@ def create_app(settings=None):
     @app.route("/login", methods=["GET", "POST"])
     def login():
         if g.user:
-            return redirect(url_for("graph"), code=303)
+            return redirect(
+                url_for("cabinet" if app.config["SUITE_ENABLED"] else "graph"), code=303
+            )
         error = None
         if request.method == "POST":
             name = request.form.get("login", "").strip().lower()
@@ -309,12 +470,19 @@ def create_app(settings=None):
             .fetchall()
         )
         routes = {row["track"]: row for row in rows}
+        tracks = (
+            {k: v for k, v in TRACKS.items() if k in routes}
+            if app.config["SUITE_ENABLED"]
+            else TRACKS
+        )
         return render_template(
-            "portal.html", view="graph", tracks=TRACKS, routes=routes
+            "portal.html", view="graph", tracks=tracks, routes=routes
         )
 
     @app.post("/tracks/<slug>/start")
     def start_track(slug):
+        if app.config["SUITE_ENABLED"]:
+            abort(403)
         if not g.user or slug not in TRACKS:
             abort(404)
         started = datetime.now(UTC).date().isoformat()
@@ -327,6 +495,8 @@ def create_app(settings=None):
 
     @app.post("/tracks/<slug>/steps/<int:step>")
     def finish_step(slug, step):
+        if app.config["SUITE_ENABLED"]:
+            abort(403)
         if not g.user or slug not in TRACKS or not 1 <= step <= len(TRACKS[slug].steps):
             abort(404)
         with db():

@@ -1,0 +1,25 @@
+name: Numerology web suite
+on:
+  pull_request:
+    paths:
+      - 'numerology_suite.py'
+      - 'Dockerfile.numerology-suite*'
+      - 'development_portal/**'
+      - 'numerology_project/**'
+      - 'tests/test_numerology_suite.py'
+      - '.github/workflows/numerology_suite.yml'
+permissions:
+  contents: read
+jobs:
+  combined-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r development_portal/requirements.txt -r numerology_project/requirements-hr-v82.txt
+      - run: python -m unittest discover -s tests -p test_numerology_suite.py -v
+      - run: cd numerology_project && python -m unittest discover -s tests -p test_hr_v82.py -v
+      - run: docker build -f Dockerfile.numerology-suite -t numerology-suite .
