@@ -6,111 +6,75 @@
   </label>
   <svg class="nm-astrolabe-svg" viewBox="0 0 600 600" aria-hidden="true" focusable="false">
     <defs>
-      <radialGradient id="nm-halo"><stop offset="0" stop-color="#b98d4a" stop-opacity=".17"/><stop offset=".62" stop-color="#624723" stop-opacity=".08"/><stop offset="1" stop-color="#13110f" stop-opacity="0"/></radialGradient>
-      <linearGradient id="nm-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#78522b"/><stop offset=".42" stop-color="#f9dda1"/><stop offset=".68" stop-color="#bc935b"/><stop offset="1" stop-color="#795631"/></linearGradient>
-      <mask id="nm-human-mask" maskUnits="userSpaceOnUse" x="125" y="125" width="350" height="350" mask-type="alpha">
-        <image href="/numerology/static/images/vitruvian.png" x="130" y="125" width="340" height="350" preserveAspectRatio="xMidYMid meet"/>
+      <radialGradient id="nm-halo">
+        <stop offset="0" stop-color="#427d77" stop-opacity=".19"/>
+        <stop offset=".48" stop-color="#477e77" stop-opacity=".07"/>
+        <stop offset="1" stop-color="#13110f" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="nm-metal" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#967444"/><stop offset=".4" stop-color="#f4d7a1"/>
+        <stop offset=".7" stop-color="#bbad88"/><stop offset="1" stop-color="#779b92"/>
+      </linearGradient>
+      <mask id="nm-human-mask" maskUnits="userSpaceOnUse" x="105" y="105" width="390" height="390" mask-type="alpha">
+        <image href="/numerology/static/images/vitruvian.png" x="110" y="105" width="380" height="390" preserveAspectRatio="xMidYMid meet"/>
       </mask>
+      <g id="nm-molecular-fragment">
+        <path d="M-17 -8L0 -18L17 -8L17 11L0 21L-17 11Z M17 -8L32 -17 M-17 11L-30 20" class="nm-bond"/>
+        <circle cx="-17" cy="-8" r="2.4" class="nm-atom"/>
+        <circle cx="0" cy="-18" r="2.4" class="nm-atom"/>
+        <circle cx="17" cy="-8" r="2.1" class="nm-atom"/>
+        <circle cx="17" cy="11" r="2.4" class="nm-atom"/>
+        <circle cx="0" cy="21" r="2.1" class="nm-atom"/>
+        <circle cx="-17" cy="11" r="2.4" class="nm-atom"/>
+        <circle cx="32" cy="-17" r="2" class="nm-atom-accent"/>
+        <circle cx="-30" cy="20" r="2" class="nm-atom-accent"/>
+      </g>
     </defs>
-    <circle cx="300" cy="300" r="280" fill="url(#nm-halo)"/>
-    <g class="nm-dial"><circle cx="300" cy="300" r="272" class="nm-ring-fine"/><circle cx="300" cy="300" r="255" class="nm-ring-fine"/>
-      <line x1="300.00" y1="43.00" x2="300.00" y2="29.00" class="nm-tick-major"/>
-      <line x1="322.92" y1="38.00" x2="323.62" y2="30.03" class="nm-tick"/>
-      <line x1="345.67" y1="41.00" x2="347.06" y2="33.12" class="nm-tick"/>
-      <line x1="368.07" y1="45.96" x2="370.14" y2="38.23" class="nm-tick"/>
-      <line x1="387.90" y1="58.50" x2="392.69" y2="45.34" class="nm-tick-major"/>
-      <line x1="411.15" y1="61.64" x2="414.53" y2="54.39" class="nm-tick"/>
-      <line x1="431.50" y1="72.24" x2="435.50" y2="65.31" class="nm-tick"/>
-      <line x1="450.85" y1="84.56" x2="455.44" y2="78.01" class="nm-tick"/>
-      <line x1="465.20" y1="103.13" x2="474.20" y2="92.40" class="nm-tick-major"/>
-      <line x1="485.97" y1="114.03" x2="491.63" y2="108.37" class="nm-tick"/>
-      <line x1="501.47" y1="130.95" x2="507.60" y2="125.80" class="nm-tick"/>
-      <line x1="515.44" y1="149.15" x2="521.99" y2="144.56" class="nm-tick"/>
-      <line x1="522.57" y1="171.50" x2="534.69" y2="164.50" class="nm-tick-major"/>
-      <line x1="538.36" y1="188.85" x2="545.61" y2="185.47" class="nm-tick"/>
-      <line x1="547.14" y1="210.05" x2="554.66" y2="207.31" class="nm-tick"/>
-      <line x1="554.04" y1="231.93" x2="561.77" y2="229.86" class="nm-tick"/>
-      <line x1="553.10" y1="255.37" x2="566.88" y2="252.94" class="nm-tick-major"/>
-      <line x1="562.00" y1="277.08" x2="569.97" y2="276.38" class="nm-tick"/>
-      <line x1="563.00" y1="300.00" x2="571.00" y2="300.00" class="nm-tick"/>
-      <line x1="562.00" y1="322.92" x2="569.97" y2="323.62" class="nm-tick"/>
-      <line x1="553.10" y1="344.63" x2="566.88" y2="347.06" class="nm-tick-major"/>
-      <line x1="554.04" y1="368.07" x2="561.77" y2="370.14" class="nm-tick"/>
-      <line x1="547.14" y1="389.95" x2="554.66" y2="392.69" class="nm-tick"/>
-      <line x1="538.36" y1="411.15" x2="545.61" y2="414.53" class="nm-tick"/>
-      <line x1="522.57" y1="428.50" x2="534.69" y2="435.50" class="nm-tick-major"/>
-      <line x1="515.44" y1="450.85" x2="521.99" y2="455.44" class="nm-tick"/>
-      <line x1="501.47" y1="469.05" x2="507.60" y2="474.20" class="nm-tick"/>
-      <line x1="485.97" y1="485.97" x2="491.63" y2="491.63" class="nm-tick"/>
-      <line x1="465.20" y1="496.87" x2="474.20" y2="507.60" class="nm-tick-major"/>
-      <line x1="450.85" y1="515.44" x2="455.44" y2="521.99" class="nm-tick"/>
-      <line x1="431.50" y1="527.76" x2="435.50" y2="534.69" class="nm-tick"/>
-      <line x1="411.15" y1="538.36" x2="414.53" y2="545.61" class="nm-tick"/>
-      <line x1="387.90" y1="541.50" x2="392.69" y2="554.66" class="nm-tick-major"/>
-      <line x1="368.07" y1="554.04" x2="370.14" y2="561.77" class="nm-tick"/>
-      <line x1="345.67" y1="559.00" x2="347.06" y2="566.88" class="nm-tick"/>
-      <line x1="322.92" y1="562.00" x2="323.62" y2="569.97" class="nm-tick"/>
-      <line x1="300.00" y1="557.00" x2="300.00" y2="571.00" class="nm-tick-major"/>
-      <line x1="277.08" y1="562.00" x2="276.38" y2="569.97" class="nm-tick"/>
-      <line x1="254.33" y1="559.00" x2="252.94" y2="566.88" class="nm-tick"/>
-      <line x1="231.93" y1="554.04" x2="229.86" y2="561.77" class="nm-tick"/>
-      <line x1="212.10" y1="541.50" x2="207.31" y2="554.66" class="nm-tick-major"/>
-      <line x1="188.85" y1="538.36" x2="185.47" y2="545.61" class="nm-tick"/>
-      <line x1="168.50" y1="527.76" x2="164.50" y2="534.69" class="nm-tick"/>
-      <line x1="149.15" y1="515.44" x2="144.56" y2="521.99" class="nm-tick"/>
-      <line x1="134.80" y1="496.87" x2="125.80" y2="507.60" class="nm-tick-major"/>
-      <line x1="114.03" y1="485.97" x2="108.37" y2="491.63" class="nm-tick"/>
-      <line x1="98.53" y1="469.05" x2="92.40" y2="474.20" class="nm-tick"/>
-      <line x1="84.56" y1="450.85" x2="78.01" y2="455.44" class="nm-tick"/>
-      <line x1="77.43" y1="428.50" x2="65.31" y2="435.50" class="nm-tick-major"/>
-      <line x1="61.64" y1="411.15" x2="54.39" y2="414.53" class="nm-tick"/>
-      <line x1="52.86" y1="389.95" x2="45.34" y2="392.69" class="nm-tick"/>
-      <line x1="45.96" y1="368.07" x2="38.23" y2="370.14" class="nm-tick"/>
-      <line x1="46.90" y1="344.63" x2="33.12" y2="347.06" class="nm-tick-major"/>
-      <line x1="38.00" y1="322.92" x2="30.03" y2="323.62" class="nm-tick"/>
-      <line x1="37.00" y1="300.00" x2="29.00" y2="300.00" class="nm-tick"/>
-      <line x1="38.00" y1="277.08" x2="30.03" y2="276.38" class="nm-tick"/>
-      <line x1="46.90" y1="255.37" x2="33.12" y2="252.94" class="nm-tick-major"/>
-      <line x1="45.96" y1="231.93" x2="38.23" y2="229.86" class="nm-tick"/>
-      <line x1="52.86" y1="210.05" x2="45.34" y2="207.31" class="nm-tick"/>
-      <line x1="61.64" y1="188.85" x2="54.39" y2="185.47" class="nm-tick"/>
-      <line x1="77.43" y1="171.50" x2="65.31" y2="164.50" class="nm-tick-major"/>
-      <line x1="84.56" y1="149.15" x2="78.01" y2="144.56" class="nm-tick"/>
-      <line x1="98.53" y1="130.95" x2="92.40" y2="125.80" class="nm-tick"/>
-      <line x1="114.03" y1="114.03" x2="108.37" y2="108.37" class="nm-tick"/>
-      <line x1="134.80" y1="103.13" x2="125.80" y2="92.40" class="nm-tick-major"/>
-      <line x1="149.15" y1="84.56" x2="144.56" y2="78.01" class="nm-tick"/>
-      <line x1="168.50" y1="72.24" x2="164.50" y2="65.31" class="nm-tick"/>
-      <line x1="188.85" y1="61.64" x2="185.47" y2="54.39" class="nm-tick"/>
-      <line x1="212.10" y1="58.50" x2="207.31" y2="45.34" class="nm-tick-major"/>
-      <line x1="231.93" y1="45.96" x2="229.86" y2="38.23" class="nm-tick"/>
-      <line x1="254.33" y1="41.00" x2="252.94" y2="33.12" class="nm-tick"/>
-      <line x1="277.08" y1="38.00" x2="276.38" y2="30.03" class="nm-tick"/>
-      <circle cx="300" cy="300" r="234" class="nm-ring-main"/><circle cx="300" cy="300" r="202" class="nm-ring-fine"/>
-      <circle cx="300" cy="300" r="188" class="nm-ring-dashed"/>
-      <path d="M300 29v28M300 543v28M29 300h28M543 300h28" class="nm-compass"/>
-      <path d="M300 94l3 9 9 3-9 3-3 9-3-9-9-3 9-3z M300 482l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" class="nm-star"/>
+    <circle cx="300" cy="300" r="290" fill="url(#nm-halo)"/>
+    <!-- A faint structural network and three spatial orbital planes. -->
+    <g class="nm-network">
+      <path d="M45 164L87 135L127 151L167 105 M87 135L87 92 M435 103L474 129L516 109L550 136 M474 129L480 169 M43 435L83 461L121 440L158 473 M83 461L87 499 M439 470L480 446L518 469L555 442 M518 469L523 511" class="nm-bond"/>
+      {% for x,y in [(45,164),(87,135),(127,151),(167,105),(87,92),(435,103),(474,129),(516,109),(550,136),(480,169),(43,435),(83,461),(121,440),(158,473),(87,499),(439,470),(480,446),(518,469),(555,442),(523,511)] %}
+      <circle cx="{{ x }}" cy="{{ y }}" r="1.8" class="nm-atom"/>
+      {% endfor %}
     </g>
-    <g class="nm-ellipse-back"><ellipse cx="300" cy="300" rx="250" ry="109" class="nm-ring-elliptic" transform="rotate(-28 300 300)"/>
-      <ellipse cx="300" cy="300" rx="247" ry="97" class="nm-ring-elliptic" transform="rotate(28 300 300)"/>
-      <circle cx="520" cy="185" r="3.5" class="nm-star"/><circle cx="83" cy="415" r="2.5" class="nm-star"/></g>
+    <g class="nm-spatial-orbits">
+      <g transform="translate(300 300) rotate(-31)">
+        <ellipse rx="258" ry="111" class="nm-electron-track"/>
+        <ellipse rx="263" ry="116" class="nm-electron-trace"/>
+        <g transform="scale(1 .43023256)"><g class="nm-electron-motion nm-motion-one">
+          <circle cx="258" cy="0" r="3.7" class="nm-electron"/>
+          <circle cx="-258" cy="0" r="2.4" class="nm-electron-secondary"/>
+        </g></g>
+      </g>
+      <g transform="translate(300 300) rotate(29)">
+        <ellipse rx="252" ry="122" class="nm-electron-track nm-track-secondary"/>
+        <g transform="scale(1 .48412698)"><g class="nm-electron-motion nm-motion-two">
+          <circle cx="252" cy="0" r="3.2" class="nm-electron"/>
+        </g></g>
+      </g>
+      <g transform="translate(300 300) rotate(88)">
+        <ellipse rx="241" ry="94" class="nm-electron-track nm-track-tertiary"/>
+        <g transform="scale(1 .39004149)"><g class="nm-electron-motion nm-motion-three">
+          <circle cx="241" cy="0" r="2.9" class="nm-electron-secondary"/>
+        </g></g>
+      </g>
+    </g>
+    <!-- Bonded fragments move as structures, rather than loose numbered balls. -->
+    <g class="nm-molecule-field">
+      <g transform="translate(113 166)"><g class="nm-molecule-turn nm-molecule-a"><use href="#nm-molecular-fragment"/></g></g>
+      <g transform="translate(490 168) scale(.76)"><g class="nm-molecule-turn nm-molecule-b"><use href="#nm-molecular-fragment"/></g></g>
+      <g transform="translate(465 475) scale(.82)"><g class="nm-molecule-turn nm-molecule-c"><use href="#nm-molecular-fragment"/></g></g>
+    </g>
     <g class="nm-vinci">
-      <rect x="125" y="125" width="350" height="350" fill="url(#nm-metal)" mask="url(#nm-human-mask)"/>
+      <rect x="105" y="105" width="390" height="390" fill="url(#nm-metal)" mask="url(#nm-human-mask)"/>
     </g>
-    <g class="nm-ellipse-front"><path d="M80 262C128 380 315 440 520 360" class="nm-orbit-front" />
-      <path d="M80 340C147 213 337 177 523 236" class="nm-orbit-front nm-orbit-front-faint"/>
-      <circle cx="80" cy="262" r="4" class="nm-star"/><circle cx="520" cy="360" r="4" class="nm-star"/></g>
-    <g class="nm-number-ring">
-      <g class="nm-orbit-node"><circle cx="300.00" cy="66.00" r="19"/><text x="300.00" y="66.00" dy=".34em">1</text></g>
-      <g class="nm-orbit-node"><circle cx="450.41" cy="120.75" r="19"/><text x="450.41" y="120.75" dy=".34em">2</text></g>
-      <g class="nm-orbit-node"><circle cx="530.45" cy="259.37" r="19"/><text x="530.45" y="259.37" dy=".34em">3</text></g>
-      <g class="nm-orbit-node"><circle cx="502.65" cy="417.00" r="19"/><text x="502.65" y="417.00" dy=".34em">4</text></g>
-      <g class="nm-orbit-node"><circle cx="380.03" cy="519.89" r="19"/><text x="380.03" y="519.89" dy=".34em">5</text></g>
-      <g class="nm-orbit-node"><circle cx="219.97" cy="519.89" r="19"/><text x="219.97" y="519.89" dy=".34em">6</text></g>
-      <g class="nm-orbit-node"><circle cx="97.35" cy="417.00" r="19"/><text x="97.35" y="417.00" dy=".34em">7</text></g>
-      <g class="nm-orbit-node"><circle cx="69.55" cy="259.37" r="19"/><text x="69.55" y="259.37" dy=".34em">8</text></g>
-      <g class="nm-orbit-node"><circle cx="149.59" cy="120.75" r="19"/><text x="149.59" y="120.75" dy=".34em">9</text></g>
+    <!-- Front half of each orbital plane for visible spatial depth. -->
+    <g class="nm-front-orbits">
+      <g transform="translate(300 300) rotate(-31)"><path d="M-258 0 A258 111 0 0 0 258 0" class="nm-orbit-front"/></g>
+      <g transform="translate(300 300) rotate(29)"><path d="M-252 0 A252 122 0 0 0 252 0" class="nm-orbit-front nm-front-secondary"/></g>
+      <g transform="translate(300 300) rotate(88)"><path d="M-241 0 A241 94 0 0 0 241 0" class="nm-orbit-front nm-front-tertiary"/></g>
     </g>
   </svg>
-  <figcaption><span>◈ &nbsp; ATLAS · NUMEROLOGY</span><span>Девять чисел · декоративная композиция</span></figcaption>
+  <figcaption><span>◈ &nbsp; NUMEROLOGY</span><span>Человек · живая структура</span></figcaption>
 </figure>

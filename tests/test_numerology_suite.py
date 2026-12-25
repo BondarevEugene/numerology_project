@@ -21,7 +21,9 @@ class SuiteTest(unittest.TestCase):
             }),Response)
             portal=client.get("/")
             assert portal.status_code==200 and "/numerology/" in portal.text
-            assert portal.text.count('class="nm-orbit-node"')==9
+            assert 'nm-number-ring' not in portal.text and 'nm-orbit-node' not in portal.text
+            assert portal.text.count('class="nm-electron-motion ')==3
+            assert portal.text.count('href="#nm-molecular-fragment"')==3
             assert 'id="nm-pause-motion"' in portal.text and '/static/numerology-orbit.css' in portal.text
             animation=client.get("/static/numerology-orbit.css")
             assert animation.status_code==200 and b"prefers-reduced-motion" in animation.data
