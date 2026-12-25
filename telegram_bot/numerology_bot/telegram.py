@@ -8,7 +8,7 @@ import time
 from collections import OrderedDict
 from contextlib import suppress
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 from aiogram import F, Router
@@ -45,8 +45,9 @@ from numerology_bot.i18n import LANGUAGES, ui
 from numerology_bot.magazine import COPY as JOURNAL
 from numerology_bot.monitoring import Metrics
 from numerology_bot.observations import LABELS
-from numerology_bot.portal_bridge import WORDS as BRIDGE_WORDS, PortalBridge
 from numerology_bot.pdf_report import render_pdf
+from numerology_bot.portal_bridge import WORDS as BRIDGE_WORDS
+from numerology_bot.portal_bridge import PortalBridge
 from numerology_bot.report import details, summary
 from numerology_bot.stars_flow import MESSAGES, StarsPDF
 
@@ -380,6 +381,14 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             rest.append([_button(NAV_LABELS[lang][4], f"num:{visit.nonce}:download")])
             rest.append([_button(local.back, f"mag:{visit.nonce}:back")])
         return _keyboard([*rows, *(portal_row(lang, url) if portal else []), *rest])
+
+    # An on-demand link only; never sends birth dates, observations or
+    # authentication tokens to the browser. Only the configured suite origin.
+    def cycle_portal_rows(lang):
+        if portal_bridge is None:
+            return []
+        labels = {"ru": "Календарь и наблюдения", "uk": "Календар і спостереження", "en": "Calendar and observations"}
+        return [[InlineKeyboardButton(text=labels[lang], url=portal_bridge.origin + "/cabinet/cycles")]]
 
     async def behavior_card(emit, visit):
         local, state = JOURNAL[visit.lang], visit.journal
@@ -780,7 +789,42 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             await message.edit_text(
                 f"{local.year} · {year}\n\n{phase:02d} · {words[5][phase-1]}\n{words[6][phase-1]}\n\n"
                 f"{formula}\n{words[3]}\n\n{words[4]}",
-                reply_markup=journal_keys(visit, [[_button(local.image, marker + "wheel")]]),
+                reply_markup=journal_keys(visit, [
+                    [_button(local.image, marker + "wheel")],
+                    [_button({"ru": "Число сегодня", "uk": "Число сьогодні", "en": "Today's number"}[visit.lang],
+                             marker + "calendar")],
+                    *cycle_portal_rows(visit.lang),
+                ]),
+            )
+        elif action == "calendar":
+            # Only on explicit request within an active reading. No scheduler,
+            # broadcast, reminder permission or personal-data handoff.
+            popup.view = "calendar"
+            period = datetime.now(UTC).date()
+            year, month, day = cycle.calendar_cycles(visit.profile.birth, period)
+            copy = {
+                "ru": ("Символические числа · UTC", "Год", "Месяц", "День",
+                       "Числа месяца и дня — только арифметика, без отдельной трактовки. Что ты сам заметил сегодня?",
+                       "Источник формулы", "К теме года"),
+                "uk": ("Символічні числа · UTC", "Рік", "Місяць", "День",
+                       "Числа місяця й дня — лише арифметика, без окремого тлумачення. Що ти сам помітив сьогодні?",
+                       "Джерело формули", "До теми року"),
+                "en": ("Symbolic numbers · UTC", "Year", "Month", "Day",
+                       "The month and day have arithmetic only, not separate interpretations. What did you notice today?",
+                       "Calculation source", "Back to the year"),
+            }[visit.lang]
+            await message.edit_text(
+                f"{copy[0]} · {period.isoformat()}\n\n"
+                f"{copy[1]}: {year[-1]}\n{copy[2]}: {year[-1]} + {period.month} = "
+                + " → ".join(map(str, month))
+                + f"\n{copy[3]}: {month[-1]} + {period.day} = "
+                + " → ".join(map(str, day))
+                + f"\n\n{copy[4]}\n{cycle.COPY[visit.lang][4]}",
+                reply_markup=journal_keys(visit, [
+                    [_button(copy[6], marker + "year")],
+                    [InlineKeyboardButton(text=copy[5], url=cycle.CALENDAR_METHOD_SOURCE)],
+                    *cycle_portal_rows(visit.lang),
+                ]),
             )
         elif action == "wheel" and popup.view == "year" and popup.year is not None:
             year, phase = popup.year

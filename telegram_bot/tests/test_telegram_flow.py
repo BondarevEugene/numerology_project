@@ -140,7 +140,7 @@ def test_real_aiogram_handlers_from_language_to_pdf_and_expiry(monkeypatch):
             assert result.document.data.startswith(b"%PDF-")
             assert result.reply_markup.inline_keyboard[0][0].url == "https://portal.example/"
             assert "Відкрити Numerology" in result.reply_markup.inline_keyboard[0][0].text
-            assert "а не за датою народження" in result.caption
+            assert "Символічні трактування не є психологічною діагностикою чи прогнозом." in result.caption
             pdf = PdfReader(BytesIO(result.document.data))
             [annotation] = pdf.pages[-1]["/Annots"]
             assert annotation.get_object()["/A"]["/URI"] == "https://portal.example/"

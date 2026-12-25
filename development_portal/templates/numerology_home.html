@@ -3,28 +3,50 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Numerology · Символы и смыслы</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology-worlds.css') }}">
 {% if view == "home" %}<link rel="stylesheet" href="{{ url_for('static', filename='numerology-orbit.css') }}">{% endif %}
 </head>
 <body><header class="nm-shell nm-header">
 <a class="nm-logo" href="{{ url_for('home') }}"><span aria-hidden="true">◇</span> NUMEROLOGY</a>
-<nav><a href="/numerology/">Расчёты</a>{% if g.user %}<a href="{{ url_for('cabinet') }}">Кабинет</a><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Выйти</button></form>{% else %}<a href="{{ url_for('login') }}">Войти</a>{% endif %}</nav>
+<nav aria-label="Основное меню"><a href="/numerology/">Расчёт</a><a href="{{ url_for('numerology_atlas') }}">Атлас</a>{% if g.user %}<a href="{{ url_for('cabinet') }}">Кабинет</a><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Выйти</button></form>{% else %}<a href="{{ url_for('login') }}">Войти</a>{% endif %}</nav>
 </header>
 <main class="nm-shell">
 {% if view=="home" %}
 <section class="nm-hero">
 <div><p class="nm-eyebrow">◇ &nbsp; ЧИСЛА · СИМВОЛЫ · СМЫСЛЫ</p>
 <h1>Твоя дата.<br><em>Твоя история.</em></h1>
-<p>Исследуй символическую сторону своего дня рождения: нумерологический архетип, квадрат Пифагора и интерпретацию двух дат.</p>
+<p>Портрет человека, две числовые традиции, пространство отношений и живое путешествие по символам.</p>
 <div class="nm-actions"><a class="nm-primary" href="/numerology/">Рассчитать по дате ↗</a><a href="{{ url_for('cabinet' if g.user else 'login') }}">Личный кабинет →</a></div>
 <small>Для саморефлексии и развлечения. Не диагноз, не прогноз и не психологический тест.</small></div>
 {% include "numerology_orbit.html" %}
 </section>
-<section class="nm-grid"><article><span>01 · ◇</span><h2>Архетип</h2><p>Архивная символическая трактовка числа.</p><a href="/numerology/">Открыть →</a></article><article><span>02 · ▦</span><h2>Психоматрица</h2><p>Структура расчёта и частоты цифр.</p><a href="/numerology/">Открыть →</a></article><article><span>03 · ♧</span><h2>Две даты</h2><p>Символический расчёт без оценки отношений.</p><a href="/numerology/">Открыть →</a></article><article><span>04 · ↓</span><h2>Личный PDF</h2><p>Сформируй отчёт после расчёта.</p><a href="/numerology/">Открыть →</a></article></section>
+<section class="nw-worlds" aria-labelledby="nw-explore-title">
+  <div class="nw-section-title"><p class="nm-eyebrow">01 — 04 &nbsp; / &nbsp; ЛИЧНЫЕ ПРОСТРАНСТВА</p><h2 id="nw-explore-title">Мой числовой мир</h2><p>Четыре самостоятельных маршрута. Выбирай, что интересно именно сейчас.</p></div>
+  <div class="nw-grid">
+    <a class="nw-card nw-portrait" href="{{ url_for('cabinet_reading') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>◉</span></div><div class="nw-card-copy"><span>01 / ТВОЯ ДАТА</span><h3>Личный портрет</h3><p>Два метода, интерактивная психоматрица, оригинальные трактовки и PDF.</p><b>Открыть портрет →</b></div></a>
+    <a class="nw-card nw-pair" href="{{ url_for('numerology_pair') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>∞</span></div><div class="nw-card-copy"><span>02 / ДВЕ ДАТЫ</span><h3>Пространство двоих</h3><p>Две матрицы, символы и вопросы для диалога.</p><b>Сравнить даты →</b></div></a>
+    <a class="nw-card nw-lila" href="{{ url_for('lila_home') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>⚄</span></div><div class="nw-card-copy"><span>03 / 72 КЛЕТКИ</span><h3>Лила</h3><p>Игровое путешествие, змеи и стрелы, сохранённые партии и заметки.</p><b>Открыть поле →</b></div></a>
+    <a class="nw-card nw-cycles" href="{{ url_for('cabinet_cycles') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>◴</span></div><div class="nw-card-copy"><span>04 / Я И ВРЕМЯ</span><h3>Личные циклы</h3><p>Символические год, месяц и день, мой календарь и наблюдения.</p><b>Открыть календарь →</b></div></a>
+  </div>
+</section>
+<section class="nw-worlds" aria-labelledby="nw-knowledge-title">
+  <div class="nw-section-title"><p class="nm-eyebrow">05 — 07 &nbsp; / &nbsp; ИСТОРИЯ И ЗНАНИЯ</p><h2 id="nw-knowledge-title">Музей чисел</h2><p>Отдельные проверяемые источники, формулы и символические традиции, которые не подменяют друг друга.</p></div>
+  <div class="nw-grid nw-library-grid">
+    <a class="nw-card nw-atlas" href="{{ url_for('numerology_atlas') }}"><div class="nw-card-copy"><span>05 / 1—9</span><h3>Атлас чисел</h3><p>Исходная библиотека символов и девять отдельных карточек.</p><b>Исследовать →</b></div><strong class="nw-library-art">Ⅰ · Ⅸ</strong></a>
+    <a class="nw-card nw-loshu" href="{{ url_for('numerology_lo_shu') }}"><div class="nw-card-copy"><span>06 / 3×3</span><h3>Квадрат Ло Шу</h3><p>Историческая китайская структура и её математическое свойство.</p><b>Открыть квадрат →</b></div><strong class="nw-library-art">▦</strong></a>
+    <a class="nw-card nw-arcana" href="{{ url_for('numerology_arcana') }}"><div class="nw-card-copy"><span>07 / СИМВОЛЫ</span><h3>Музей арканов</h3><p>История Таро и архивные соответствия в нашей библиотеке.</p><b>Открыть музей →</b></div><strong class="nw-library-art">✧</strong></a>
+  </div>
+</section>
 {% else %}
-<section class="nm-cab"><p class="nm-eyebrow">◇ &nbsp; ЛИЧНОЕ ПРОСТРАНСТВО</p><h1>Мой кабинет</h1><p>Привет, {{ g.user.login }}. Выбирай расчёт или открой связанный сервис.</p></section>
-<section class="nm-grid"><article><span>01 · ◇</span><h2>Новый расчёт</h2><p>Дата рождения, символическая матрица, архетип и PDF.</p><a href="{{ url_for('cabinet_reading') }}">Открыть →</a></article>
-{% if bridge_enabled %}<article><span>02 · ↔</span><h2>Telegram</h2><p>{{ '✓ Подключён' if linked else 'Подключи личного бота для одноразового входа.' }}</p><a href="{{ url_for('telegram_settings') }}">Настройки связи →</a></article>{% endif %}
-{% if archived %}<article><span>03 · ▤</span><h2>Архив прежних маршрутов</h2><p>Сохранено направлений: {{ archived }}. Эти записи не удалены.</p><a href="{{ url_for('graph') }}">Открыть архив →</a></article>{% endif %}
+<section class="nm-cab"><p class="nm-eyebrow">◇ &nbsp; ЛИЧНОЕ ПРОСТРАНСТВО</p><h1>Мой кабинет</h1><p>Привет, {{ g.user.login }}. Выбирай свой маршрут. Сохранённые расчёты и наблюдения остаются только в твоём кабинете.</p></section>
+<section class="nw-grid nw-cab-grid" aria-label="Личные пространства">
+  <a class="nw-card nw-portrait" href="{{ url_for('cabinet_reading') }}"><div class="nw-card-copy"><span>01 / ПОРТРЕТ</span><h3>Новый расчёт</h3><p>Два метода, матрица, архив и PDF.</p><b>Рассчитать →</b></div></a>
+  <a class="nw-card nw-pair" href="{{ url_for('numerology_pair') }}"><div class="nw-card-copy"><span>02 / ДВЕ ДАТЫ</span><h3>Совместимость</h3><p>Символическое сравнение двух портретов.</p><b>Открыть →</b></div></a>
+  <a class="nw-card nw-lila" href="{{ url_for('lila_home') }}"><div class="nw-card-copy"><span>03 / ИГРА</span><h3>Личная Лила</h3><p>Продолжить или начать символическое путешествие.</p><b>Моё поле →</b></div></a>
+  <a class="nw-card nw-cycles" href="{{ url_for('cabinet_cycles') }}"><div class="nw-card-copy"><span>04 / КАЛЕНДАРЬ</span><h3>Мои циклы</h3><p>Свои наблюдения и значения чисел календаря.</p><b>Календарь →</b></div></a>
+  <a class="nw-card nw-atlas" href="{{ url_for('numerology_atlas') }}"><div class="nw-card-copy"><span>05 / АТЛАС</span><h3>Музей чисел</h3><p>Числа 1–9, Ло Шу, арканы.</p><b>Открыть →</b></div></a>
+  {% if bridge_enabled %}<a class="nw-card nw-telegram" href="{{ url_for('telegram_settings') }}"><div class="nw-card-copy"><span>↔ / СВЯЗЬ</span><h3>Telegram</h3><p>{{ '✓ Подключён' if linked else 'Одноразовый вход через личного бота.' }}</p><b>Настройки →</b></div></a>{% endif %}
+  {% if archived %}<a class="nw-card nw-archive" href="{{ url_for('graph') }}"><div class="nw-card-copy"><span>▤ / АРХИВ</span><h3>Архив прежних маршрутов</h3><p>Сохранено направлений: {{ archived }}. Эти записи не удалены.</p><b>Открыть архив →</b></div></a>{% endif %}
 </section>
 <section class="nm-history"><h2>Мои сохранённые расчёты</h2>
 {% if readings %}<ul>{% for row in readings %}<li><a href="{{ url_for('cabinet_reading',id=row.id) }}">{{ row.birth }} · Открыть расчёт →</a><small>Дата сохранения: {{ row.saved[:10] }}</small></li>{% endfor %}</ul>{% else %}<p>Здесь будут только отчёты, которые ты явно сохранишь.</p>{% endif %}

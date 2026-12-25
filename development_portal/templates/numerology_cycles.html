@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Личные циклы · Numerology</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='numerology-cycles.css') }}">
+</head>
+<body class="nc-page">
+  <header class="nm-shell nm-header">
+    <a class="nm-logo" href="{{ url_for('home') }}">◇ NUMEROLOGY</a>
+    <nav aria-label="Навигация"><a href="{{ url_for('cabinet') }}">← Мой кабинет</a><a href="{{ url_for('cabinet_reading') }}">Мои расчёты</a></nav>
+  </header>
+  <main class="nm-shell nc-main">
+    <section class="nc-intro">
+      <p class="nc-label">◈ КОЛЕСО ВРЕМЕНИ</p><h1>Мой личный цикл</h1>
+      <p>Один взгляд на символическую тему года, обычный календарь и собственные наблюдения. Не предсказание событий.</p>
+      <form method="post" class="nc-source">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="action" value="preview">
+        <label>Дата для расчёта
+          <select name="source" required>
+            <option value="" {% if not source %}selected{% endif %}>Выбрать способ</option>
+            {% for row in readings %}
+            <option value="saved-{{ row.id }}" {% if source == ('saved-' ~ row.id) %}selected{% endif %}>Сохранённый расчёт · {{ row.birth }}</option>
+            {% endfor %}
+            <option value="manual" {% if source == 'manual' %}selected{% endif %}>Ввести вручную · без сохранения</option>
+          </select>
+        </label>
+        <label>Дата рождения (только для ручного ввода)
+          <input type="date" name="birth" min="1900-01-01" max="{{ today.isoformat() }}" value="{{ manual_birth }}">
+        </label>
+        <label>День календаря<input type="date" name="period" min="1900-01-01" max="2100-12-31" value="{{ period.isoformat() }}" required></label>
+        <button class="nc-cta">Открыть календарь ↗</button>
+      </form>
+      <p class="nc-small">Ни одна дата из архива не выбирается автоматически. Ручной расчёт остаётся в текущем ответе. Для дневника выбери сохранённую дату.</p>
+      {% if error %}<p class="nc-feedback nc-error" role="alert">{{ error }}</p>{% endif %}
+      {% if notice %}<p class="nc-feedback" role="status">{{ notice }}</p>{% endif %}
+    </section>
+    {% macro context_fields() %}
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="source" value="{{ source }}">
+      {% if source == 'manual' %}<input type="hidden" name="birth" value="{{ manual_birth }}">{% endif %}
+    {% endmacro %}
+    {% if model %}
+    <section class="nc-dashboard" aria-label="Цикл года">
+      <div class="nc-wheel-card">
+        <input class="nc-pause" type="checkbox" id="nc-pause-motion">
+        <label class="nc-motion-label" for="nc-pause-motion">Ⅱ &nbsp; Приостановить движение</label>
+        <svg viewBox="0 0 360 360" class="nc-wheel" role="img" aria-label="Личный год {{ model.year }}, символическое число {{ model.phase }}">
+          <circle cx="180" cy="180" r="169" class="nc-outer"/>
+          <circle cx="180" cy="180" r="114" class="nc-inner"/>
+          <circle cx="180" cy="180" r="160" class="nc-sweep"/>
+          {% for node in model.wheel %}
+          <g class="nc-wheel-node {% if node.active %}is-active{% endif %}">
+            <circle cx="{{ node.x }}" cy="{{ node.y }}" r="21"/>
+            <text x="{{ node.x }}" y="{{ node.y }}" dy=".35em" text-anchor="middle">{{ node.number }}</text>
+          </g>
+          {% endfor %}
+          <text x="180" y="142" class="nc-svg-small" text-anchor="middle">{{ model.year }}</text>
+          <text x="180" y="211" class="nc-svg-number" text-anchor="middle">{{ model.phase }}</text>
+          <text x="180" y="243" class="nc-svg-small" text-anchor="middle">ЛИЧНЫЙ ГОД</text>
+        </svg>
+      </div>
+      <article class="nc-year-story">
+        <form method="post" class="nc-year-nav">
+          {{ context_fields() }}<input type="hidden" name="action" value="preview">
+          {% if previous_year %}<button name="period" value="{{ previous_year.isoformat() }}" aria-label="Предыдущий год">‹</button>{% else %}<span></span>{% endif %}
+          <strong>{{ model.year }}</strong>
+          {% if next_year %}<button name="period" value="{{ next_year.isoformat() }}" aria-label="Следующий год">›</button>{% else %}<span></span>{% endif %}
+        </form>
+        <p class="nc-label">ТЕМА ДЛЯ РАЗМЫШЛЕНИЯ</p><h2>{{ model.theme }}</h2>
+        <p class="nc-question">{{ model.question }}</p>
+        <details class="nc-method">
+          <summary>Как получено число года</summary>
+          <p>{{ model.formula }}</p><p>{{ model.method }}</p>
+        </details>
+        <div class="nc-three-phases" aria-label="Символические числа выбранной даты"><div><small>ГОД</small><strong>{{ model.phase }}</strong></div><div><small>МЕСЯЦ</small><strong>{{ model.month_number }}</strong></div><div><small>ДЕНЬ</small><strong>{{ model.day_number }}</strong></div></div>
+        <details class="nc-method">
+          <summary>Числа месяца и дня · формулы и источник</summary>
+          <p>Месяц: {{ model.month_formula }}</p><p>День: {{ model.day_formula }}</p>
+          <p>К числу года прибавляем номер календарного месяца и сводим сумму к 1–9. К числу месяца прибавляем номер дня и повторяем сокращение. Это символический метод, не научный прогноз.</p>
+          <a href="{{ model.source_url }}" rel="noreferrer">Источник формулы: Hans Decoz · World Numerology</a>
+          <small>Сайт-источник получит обычный запрос страницы, не дату рождения или записи кабинета. Прогнозы и трактовки месяца/дня оттуда не копируются.</small>
+        </details>
+        <p class="nc-small">{{ model.notice }} Трактовка года и расчёты одинаковы в кабинете и Telegram.</p>
+      </article>
+    </section>
+    <section class="nc-year-card">
+      <div class="nc-section-head"><div><p class="nc-label">12 МЕСЯЦЕВ · {{ model.year }}</p><h2>Год целиком</h2></div><span class="nc-pill">Личное число года: {{ model.phase }}</span></div>
+      <p class="nc-small">На карточках — календарные месяцы и их символические числа. Количество записей относится только к твоему дневнику, а не к расчёту.</p>
+      <form method="post" class="nc-months" aria-label="Месяцы">
+        {{ context_fields() }}<input type="hidden" name="action" value="preview">
+        {% for m in months %}
+        <button class="nc-month {% if m.active %}is-active{% endif %}" type="submit" name="period" value="{{ m.date.isoformat() }}" {% if m.active %}aria-current="date"{% endif %}>
+          <span>{{ "%02d"|format(loop.index) }}</span><strong>{{ m.title }}</strong><b class="nc-month-number" aria-label="Символическое число месяца {{ m.number }}">{{ m.number }}</b>
+          {% if reading_id %}<small>{{ m.notes }} · записей</small>{% else %}<small>Календарь</small>{% endif %}
+        </button>
+        {% endfor %}
+      </form>
+    </section>
+    <section class="nc-calendar-layout">
+      <article class="nc-calendar">
+        <form class="nc-year-nav" method="post">
+          {{ context_fields() }}<input type="hidden" name="action" value="preview">
+          {% if previous_month %}<button type="submit" name="period" value="{{ previous_month.isoformat() }}" aria-label="Предыдущий месяц">‹</button>{% else %}<span></span>{% endif %}
+          <h2>{{ month_name }} {{ period.year }}</h2>
+          {% if next_month %}<button type="submit" name="period" value="{{ next_month.isoformat() }}" aria-label="Следующий месяц">›</button>{% else %}<span></span>{% endif %}
+        </form>
+        <form method="post" aria-label="Выбор дня">
+          {{ context_fields() }}<input type="hidden" name="action" value="preview">
+          <div class="nc-days">
+            {% for label in weekdays %}<span class="nc-weekday">{{ label }}</span>{% endfor %}
+            {% for week in weeks %}{% for cell in week %}
+              {% if cell %}<button type="submit" name="period" value="{{ cell.isoformat() }}"
+                class="nc-day {% if cell == period %}is-selected{% endif %}{% if cell == today %} is-today{% endif %}{% if cell.isoformat() in notes %} has-note{% endif %}"
+                aria-label="{{ cell.isoformat() }}, символическое число дня {{ day_numbers[cell.isoformat()] }}{% if cell == today %}, сегодня UTC{% endif %}{% if cell.isoformat() in notes %}, есть наблюдение{% endif %}"
+                {% if cell == period %}aria-current="date"{% endif %}>
+                <span class="nc-date-number">{{ cell.day }}</span><b class="nc-symbolic-number">{{ day_numbers[cell.isoformat()] }}</b>{% if cell.isoformat() in notes %}<small aria-hidden="true">●</small>{% endif %}
+              </button>{% else %}<span class="nc-empty" aria-hidden="true"></span>{% endif %}
+            {% endfor %}{% endfor %}
+          </div>
+        </form>
+        <div class="nc-legend"><span>◌ Сегодня (UTC)</span><span>● Есть запись</span><span>Малая цифра — дата; цветная — символическое число</span></div>
+      </article>
+      <article class="nc-day-card">
+        <p class="nc-label">ЛИЧНОЕ НАБЛЮДЕНИЕ</p>
+        <h2>{{ period.day }} · {{ month_name }}</h2>
+        <div class="nc-day-phase"><small>СИМВОЛИЧЕСКОЕ ЧИСЛО ДНЯ</small><strong>{{ model.day_number }}</strong></div><p><strong>Вопрос года:</strong> {{ model.question }}</p>
+        <p class="nc-small">Число дня рассчитано по формуле выше; отдельную трактовку ему не назначаем. Запиши свой ответ, событие или небольшую мысль — без оценки характера, здоровья или будущего.</p>
+        {% if not reading_id %}
+          <a class="nc-cta" href="{{ url_for('cabinet_reading') }}">Сохранить дату в кабинете ↗</a>
+          <p class="nc-small">При ручном вводе дневник не сохраняется.</p>
+        {% elif period > today %}
+          <p class="nc-small">Наблюдение доступно после наступления выбранного дня (UTC).</p>
+        {% else %}
+          <form class="nc-note" method="post">
+            {{ context_fields() }}<input type="hidden" name="period" value="{{ period.isoformat() }}">
+            <label>Моя запись<textarea name="note" maxlength="300" rows="6" placeholder="Что я заметил сегодня?">{{ note }}</textarea></label>
+            <label class="nc-confirm"><input type="checkbox" name="confirm" value="1" required> Подтверждаю сохранение или удаление этой личной записи</label>
+            <div class="nc-note-actions"><button type="submit" name="action" value="save" class="nc-cta">{% if note %}Обновить{% else %}Сохранить{% endif %}</button>
+            {% if note %}<button type="submit" name="action" value="delete" class="nc-delete">Удалить</button>{% endif %}</div>
+          </form>
+        {% endif %}
+      </article>
+    </section>
+    {% else %}
+      <section class="nc-placeholder"><div aria-hidden="true">◉</div><h2>Год, месяц, день</h2><p>Выбери дату, чтобы открыть символический цикл и живой календарь.</p></section>
+    {% endif %}
+  </main>
+  <footer class="nm-shell nm-footer"><div><b>✦ NUMEROLOGY</b><small>Символические традиции · не научный прогноз</small></div><small>Только добровольные записи · личный кабинет</small></footer>
+</body>
+</html>

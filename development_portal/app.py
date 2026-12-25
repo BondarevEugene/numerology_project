@@ -20,8 +20,8 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from tracks import TRACKS
 import telegram_bridge as bridge
+from tracks import TRACKS
 
 USERNAME = re.compile(r"[a-z0-9][a-z0-9_.-]{2,23}", re.ASCII)
 SCHEMA = """
@@ -196,8 +196,8 @@ def create_app(settings=None):
             abort(404)
         if not g.user:
             return redirect(url_for("login"))
-        from hr_v82 import make_report, parse_birth, make_pdf
         from flask import send_file
+        from hr_v82 import make_pdf, make_report, parse_birth
 
         uid = g.user["id"]
         report = error = None
@@ -293,9 +293,15 @@ def create_app(settings=None):
                         return redirect(
                             url_for("cabinet_reading", id=entry_id), code=303
                         )
+        visual_portrait = None
+        if report:
+            from numerology_portrait import portrait
+
+            visual_portrait = portrait(parse_birth(birth), report)
         return render_template(
             "numerology_reading.html",
             report=report,
+            portrait=visual_portrait,
             birth=birth,
             error=error,
             reading_id=reading_id,
@@ -511,5 +517,16 @@ def create_app(settings=None):
         if not updated:
             abort(409)
         return redirect(url_for("graph", _anchor=slug), code=303)
+
+    if app.config["SUITE_ENABLED"]:
+        from lila_portal import register as register_lila
+        from numerology_atlas import register as register_atlas
+        from numerology_cycles import register as register_cycles
+        from numerology_pair import register as register_pair
+
+        register_lila(app, db)
+        register_cycles(app, db)
+        register_pair(app, db)
+        register_atlas(app, db)
 
     return app

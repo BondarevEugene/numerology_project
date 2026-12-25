@@ -10,12 +10,13 @@ from PIL import Image
 from pypdf import PdfReader
 from test_telegram_flow import RecordingSession
 
-from numerology_bot.cycle import personal_year
+from numerology_bot.cycle import CALENDAR_METHOD_SOURCE, personal_year
 from numerology_bot.first_step import SOURCE_URL
 from numerology_bot.first_step import WORDS as STEP_WORDS
 from numerology_bot.guide_catalog import ASSET, QUERY, GuideCatalog, bundled, validate
 from numerology_bot.i18n import LANGUAGES
 from numerology_bot.magazine import COPY
+from numerology_bot.portal_bridge import PortalBridge
 from numerology_bot.telegram import MAIN_CHOICES, Visits, build_router
 
 PORTAL = "https://portal.example/closed"
@@ -97,8 +98,11 @@ def test_real_bot_magazine_story_scene_behavior_without_dob_and_cycle_with_pdf(l
             calls.append((number, language))
             return {"content": payload()}
 
-        dispatcher.include_router(build_router(frozenset({20}), visits, portal_url=PORTAL,
-                                              guide_catalog=GuideCatalog(read, fallback=dict)))
+        dispatcher.include_router(build_router(
+            frozenset({20}), visits, portal_url=PORTAL,
+            guide_catalog=GuideCatalog(read, fallback=dict),
+            portal_bridge=PortalBridge("https://portal.example", "a" * 40),
+        ))
         seq = 0
 
         async def incoming(text=None, *, cb=None, user=20, markup=None, group=False):
@@ -170,10 +174,16 @@ def test_real_bot_magazine_story_scene_behavior_without_dob_and_cycle_with_pdf(l
             assert calls == [(8, locale)]
             result = await incoming(cb=prefix+"year")
             assert local.year in result.text and state.journal.year[0] == personal_year(state.profile.birth)[0]
+            assert any(button.callback_data == prefix+"calendar" for button in keys(result))
+            assert "https://portal.example/cabinet/cycles" in [button.url for button in keys(result)]
             graphic = await incoming(cb=prefix+"wheel")
             assert isinstance(graphic, SendPhoto)
             assert Image.open(BytesIO(graphic.photo.data)).size == (720, 720)
             assert "2001" not in graphic.caption and "17.02" not in graphic.caption
+            result = await incoming(cb=prefix+"calendar")
+            assert "UTC" in result.text and "2001" not in result.text
+            assert CALENDAR_METHOD_SOURCE in [button.url for button in keys(result)]
+            assert "https://portal.example/cabinet/cycles" in [button.url for button in keys(result)]
             result = await incoming(cb=prefix+"back")
             assert keys(result)[0].callback_data == download
             assert isinstance(await incoming(cb=download), SendDocument)

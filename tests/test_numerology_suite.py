@@ -1,9 +1,9 @@
 """No remote DB, bot or credentials required; combined service entry point."""
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import re
 import sqlite3
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from werkzeug.test import Client
 from werkzeug.wrappers import Response
@@ -65,7 +65,14 @@ class SuiteTest(unittest.TestCase):
             page=client.get("/cabinet/reading")
             csrf=re.search(r'name="csrf" value="([^"]+)"',page.text).group(1)
             reading={"csrf":csrf,"birth":"1990-03-02","action":"preview"}
-            assert client.post("/cabinet/reading",data=reading).status_code==200
+            preview=client.post("/cabinet/reading",data=reading)
+            assert preview.status_code==200
+            assert "Полная дата · архив портала" in preview.text and "День рождения · формула бота" in preview.text
+            assert preview.text.count("data-digit-card=")==9
+            assert preview.text.count("data-digit-target=")==18
+            js=client.get("/static/numerology-portrait.js")
+            assert js.status_code==200
+            js.close()
             assert "1990-03-02" not in client.get("/cabinet").text
             assert client.post("/cabinet/reading",data={**reading,"action":"save"}).status_code==400
             result=client.post("/cabinet/reading",data={**reading,"action":"save","confirm":"1"})

@@ -2,10 +2,10 @@ import re
 import sqlite3
 
 import pytest
-
-from app import create_app
 from test_journey import register, submit
+
 import telegram_bridge as bridge
+from app import create_app
 
 SECRET = "bridge-token-test-" + "a" * 40
 PEPPER = "different-pepper-" + "b" * 40

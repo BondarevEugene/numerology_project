@@ -33,21 +33,25 @@ class PortalBridge:
 
     async def _call(self, action, payload):
         try:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4),
-                                             trust_env=False) as session:
-                async with session.post(f"{self.origin}/api/telegram/v1/{action}", json=payload,
-                                        headers={"Authorization": f"Bearer {self.token}"},
-                                        allow_redirects=False) as response:
-                    if response.status != 200:
+            async with (
+                aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4), trust_env=False) as session,
+                session.post(
+                    f"{self.origin}/api/telegram/v1/{action}",
+                    json=payload,
+                    headers={"Authorization": f"Bearer {self.token}"},
+                    allow_redirects=False,
+                ) as response,
+            ):
+                if response.status != 200:
+                    return None
+                value = bytearray()
+                async for chunk in response.content.iter_chunked(1024):
+                    value.extend(chunk)
+                    if len(value) > 4096:
                         return None
-                    value = bytearray()
-                    async for chunk in response.content.iter_chunked(1024):
-                        value.extend(chunk)
-                        if len(value) > 4096:
-                            return None
-                    import json
-                    result = json.loads(value)
-                    return result if isinstance(result, dict) else None
+                import json
+                result = json.loads(value)
+                return result if isinstance(result, dict) else None
         except (aiohttp.ClientError, TimeoutError, ValueError):
             return None
 

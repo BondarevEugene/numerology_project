@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Атлас чисел · Numerology</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology-atlas.css') }}">
+<script src="{{ url_for('static', filename='numerology-atlas.js') }}" defer></script>
+</head>
+<body class="na-body">
+<header class="nm-shell nm-header">
+<a class="nm-logo" href="{{ url_for('home') }}"><span aria-hidden="true">◇</span> NUMEROLOGY</a>
+<nav aria-label="Главное меню">
+<a href="/numerology/">Расчёты</a><a href="{{ url_for('numerology_atlas') }}" aria-current="page">Атлас</a>
+<a href="{{ url_for('cabinet' if g.user else 'login') }}">Личный кабинет</a>
+</nav>
+</header>
+<main class="nm-shell na-shell">
+<p class="na-kicker">◈ NUMEROLOGY · БИБЛИОТЕКА СИМВОЛОВ</p>
+<nav class="na-tabs" aria-label="Разделы атласа">
+<a href="{{ url_for('numerology_atlas') }}"{% if view in ('numbers','number') %} aria-current="page"{% endif %}><span aria-hidden="true">✦</span> Числа 1–9</a>
+<a href="{{ url_for('numerology_lo_shu') }}"{% if view == 'lo-shu' %} aria-current="page"{% endif %}><span aria-hidden="true">▦</span> Ло Шу</a>
+<a href="{{ url_for('numerology_arcana') }}"{% if view == 'arcana' %} aria-current="page"{% endif %}><span aria-hidden="true">◇</span> Музей арканов</a>
+</nav>
+{% if view == 'numbers' %}
+<section class="na-hero na-numbers">
+<div>
+<p class="na-kicker">01 · ДЕВЯТЬ АРХИВНЫХ ОБРАЗОВ</p>
+<h1>У каждого числа<br>своя <span>история.</span></h1>
+<p class="na-lead">Исследуй девять числовых архетипов и символы из прежней редакции Numerology. Выбор числа здесь открывает справочную статью, а не результат расчёта.</p>
+<div class="na-pills"><span>9 архетипов</span><span>Архивные тексты</span><span>Источники и различия</span></div>
+</div>
+<div class="na-constellation">
+<input type="checkbox" id="na-motion" class="na-motion">
+<label class="na-motion-label" for="na-motion"><span class="na-motion-on">Ⅱ Пауза</span><span class="na-motion-off">▷ Продолжить</span></label>
+<svg class="na-orbit" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+<defs><radialGradient id="na-shine"><stop offset="0" stop-color="#87d3c2" stop-opacity=".22"/><stop offset="1" stop-color="#87d3c2" stop-opacity="0"/></radialGradient></defs>
+<circle cx="200" cy="200" r="187" fill="url(#na-shine)"/><circle cx="200" cy="200" r="149" class="na-orbit-line"/><circle cx="200" cy="200" r="114" class="na-orbit-line na-dashed"/>
+<g class="na-orbit-turn"><circle cx="200" cy="48" r="4" fill="#81dcca"/><circle cx="200" cy="352" r="3" fill="#e5be80"/><path d="M200 46 L354 200 200 354 46 200Z" class="na-orbit-line"/></g>
+<path d="M200 87 298 257 102 257Z M200 313 102 143 298 143Z" class="na-orbit-line na-line-indigo"/>
+{% for e in entries %}<g class="na-orbit-n{{ e.number }}"><circle r="17" class="na-orbit-dot"/><text text-anchor="middle" dy=".35em">{{ e.number }}</text></g>{% endfor %}
+<circle cx="200" cy="200" r="60" class="na-core-circle"/><text x="200" y="198" class="na-core-text" text-anchor="middle">1—9</text><text x="200" y="222" text-anchor="middle" class="na-core-caption">АТЛАС</text>
+</svg>
+</div>
+</section>
+<div class="na-note"><span aria-hidden="true">ⓘ</span><p>Содержание архива воспроизведено без изменения как символическая традиция проекта; оно не является психологическим тестом, медицинской оценкой, предсказанием судьбы или рекомендацией по профессии и отношениям.</p></div>
+<section class="na-number-grid" aria-label="Девять архетипов">
+{% for e in entries %}
+<a class="na-number-card na-tone-{{ e.number }}" href="{{ url_for('numerology_atlas_number', number=e.number) }}">
+<span class="na-number-bg" aria-hidden="true">{{ e.number }}</span>
+<span class="na-number-medal" aria-hidden="true">{{ e.mark }}</span>
+<span class="na-card-kicker">ЧИСЛО {{ e.number }}</span><h2>{{ e.arcane }}</h2>
+<p>{{ e.title }}</p><span class="na-card-cta">Открыть досье <span aria-hidden="true">↗</span></span>
+</a>
+{% endfor %}
+</section>
+<section class="na-exhibit-grid" aria-label="Другие экспозиции">
+<a class="na-exhibit na-jade" href="{{ url_for('numerology_lo_shu') }}"><span class="na-exhibit-icon" aria-hidden="true">▦</span><div><small>02 · МАТЕМАТИЧЕСКАЯ ИСТОРИЯ</small><h2>Ло Шу</h2><p>Квадрат 3×3, восемь линий и сумма 15.</p></div><span aria-hidden="true">↗</span></a>
+<a class="na-exhibit na-ruby" href="{{ url_for('numerology_arcana') }}"><span class="na-exhibit-icon" aria-hidden="true">◇</span><div><small>03 · ИСТОРИЯ СИМВОЛОВ</small><h2>Музей арканов</h2><p>Подлинные музейные записи и отдельно — трактовки проекта.</p></div><span aria-hidden="true">↗</span></a>
+</section>
+{% elif view == 'number' %}
+{% set e = entries[number - 1] %}
+<p class="na-back"><a href="{{ url_for('numerology_atlas') }}">← Все девять архетипов</a></p>
+<section class="na-hero na-detail-hero na-tone-{{ e.number }}">
+<div><p class="na-kicker">01 · АРХИВНОЕ ДОСЬЕ {{ e.number }} / 9</p><h1>Число {{ e.number }}<br><span>{{ e.arcane }}</span></h1><p class="na-lead">{{ e.title }}</p><p>Название из существующей библиотеки Numerology. Это справочная карта, а не характеристика посетителя.</p></div>
+<div class="na-detail-emblem" aria-hidden="true"><div class="na-emblem-ring"></div><span>{{ e.mark }}</span><b>{{ e.number }}</b></div>
+</section>
+<div class="na-note"><span aria-hidden="true">ⓘ</span><p>Тексты ниже — прежняя авторская символическая трактовка проекта. Их нельзя воспринимать как подтверждённые факты о человеке или основание для медицинских, психологических, финансовых, карьерных и семейных решений.</p></div>
+<section class="na-data-grid" aria-label="Понятия из двух архивных таблиц">
+<article class="na-panel"><p class="na-card-kicker">Источник · content.py</p><h2>Связанные символы</h2><dl><div><dt>Планета</dt><dd>{{ e.content_planet }}</dd></div><div><dt>Стихия</dt><dd>{{ e.content_element }}</dd></div></dl></article>
+<article class="na-panel"><p class="na-card-kicker">Источник · data.py</p><h2>Вторая таблица</h2><dl><div><dt>Планета</dt><dd>{{ e.data_planet }}</dd></div><div><dt>Стихия</dt><dd>{{ e.data_element }}</dd></div><div><dt>Аркан</dt><dd>{{ e.arcane }}</dd></div></dl></article>
+<article class="na-panel na-matrix-term"><p class="na-card-kicker">Источник · data.py / PIF_DECODE</p><h2>Термин матрицы</h2><blockquote>{{ e.matrix_term }}</blockquote><p class="na-muted">Историческое название значения ячейки, не доказательная диагностика.</p></article>
+</section>
+<p class="na-muted">Две таблицы сохранились в архиве проекта. Их сопоставления намеренно показаны отдельно: различия не исправляются автоматически и не приписываются древней традиции.</p>
+<section class="na-panel na-archive"><p class="na-card-kicker">Источник · content.py / ARCHETYPES</p><h2>Текст исходной трактовки</h2><p class="na-archive-short">{{ e.short_desc }}</p><details><summary>Читать полный архивный текст <span aria-hidden="true">＋</span></summary><blockquote class="na-source-text">{{ e.full_text }}</blockquote></details></section>
+<section class="na-reflection na-panel"><p class="na-card-kicker">РЕДАКЦИОННЫЕ ВОПРОСЫ</p><h2>Самонаблюдение без ярлыков</h2><div class="na-question-grid"><div><span>01</span><p>Какие мысли тебе близки?</p></div><div><span>02</span><p>Что совершенно не совпадает с твоим опытом?</p></div><div><span>03</span><p>Какие собственные факты могли бы прояснить ситуацию?</p></div></div><p class="na-muted">Вопросы подходят для всех чисел, не выводятся из даты рождения и не сохраняются в системе.</p></section>
+<section class="na-panel na-object-link"><p class="na-card-kicker">ИСТОРИЧЕСКИЙ КОНТЕКСТ · THE MET</p><h2>{{ e.arcane }} в музейном каталоге</h2><p>{{ e.museum_title }} · Tarot de Marseille</p><a href="{{ e.museum_url }}" target="_blank" rel="noopener noreferrer">Открыть подлинную музейную запись ↗</a> · <a href="{{ url_for('numerology_arcana') }}">Вся экспозиция</a><p class="na-muted">Это независимый исторический предмет, а не историческое подтверждение числового соответствия проекта.</p></section>
+<nav class="na-number-nav" aria-label="Все числа">{% for item in entries %}<a href="{{ url_for('numerology_atlas_number',number=item.number) }}"{% if number == item.number %} aria-current="page"{% endif %}>{{ item.number }}</a>{% endfor %}</nav>
+{% elif view == 'lo-shu' %}
+<section class="na-hero na-jade">
+<div><p class="na-kicker">02 · САМОСТОЯТЕЛЬНАЯ КИТАЙСКАЯ ТРАДИЦИЯ</p><h1>Ло Шу.<br><span>Гармония числа 15.</span></h1><p class="na-lead">Открытая математическая экспозиция: числа от 1 до 9 образуют квадрат, в котором каждая строка, каждый столбец и обе диагонали имеют одинаковую сумму.</p><div class="na-pills"><span>9 чисел</span><span>8 линий</span><span>Σ = 15</span></div></div>
+<div class="na-ls-emblem" aria-hidden="true"><div>3 × 3</div><span>Σ = 15</span></div>
+</section>
+<section class="na-ls-workshop na-panel" aria-labelledby="na-workshop-title">
+<div class="na-panel-heading"><div><p class="na-card-kicker">ИНТЕРАКТИВНАЯ МАСТЕРСКАЯ</p><h2 id="na-workshop-title">Проверь симметрию</h2></div><button type="button" data-na-rotate hidden>↻ Поворот на 90°</button></div>
+<div class="na-ls-layout">
+<div class="na-ls-figure">
+<div class="na-ls-square" aria-label="Квадрат Ло Шу">{% for row in square %}{% for n in row %}<span class="na-ls-cell" data-na-value="{{ n }}">{{ n }}</span>{% endfor %}{% endfor %}</div>
+<small>Историческая структура, приведённая в статье Mathematical Association of America.</small>
+</div>
+<div class="na-sum-panel">
+<p class="na-card-kicker">ВОСЕМЬ РАВЕНСТВ</p>
+<p class="na-muted">Все восемь равенств видны сразу; в интерактивном режиме можно выбрать линию и повернуть квадрат на 90°.</p>
+<div class="na-sum-grid">{% for line in lines %}<button type="button" class="na-sum-button" disabled data-na-line="{{ line.indices|join(',') }}" aria-pressed="false"><span>{{ line.title }}</span><strong data-na-equation>{{ line['values']|join(' + ') }} = {{ line.total }}</strong></button>{% endfor %}</div>
+<p class="na-ls-live" aria-live="polite">Сумма каждой линии: 15.</p>
+</div>
+</div>
+</section>
+<section class="na-panel na-history-panel"><p class="na-card-kicker">КОНТЕКСТ И ПРОИСХОЖДЕНИЕ</p><h2>Что известно об историческом квадрате</h2><div class="na-question-grid"><div><span>01</span><h3>Математика</h3><p>Все девять чисел используются по одному разу. Их общая сумма 45, сумма каждой из трёх строк — 15.</p></div><div><span>02</span><h3>История</h3><p>По исследованию Peter G. Brown в Convergence (MAA), известное раннее изображение Ло Шу относится к I веку н. э. Возможное более древнее происхождение не имеет точно установленной даты.</p></div><div><span>03</span><h3>Традиция</h3><p>В традиционной китайской культуре магический квадрат связывали с устройством мира и направлениями. Обзор историка математики Frank J. Swetz в издании MAA описывает эти культурные связи отдельно от математических свойств.</p></div></div>
+<ul class="na-sources"><li><a href="{{ lo_shu_source }}" target="_blank" rel="noopener noreferrer">MAA · Peter G. Brown, Magic Squares before Moschopoulos ↗</a> · <a href="{{ lo_shu_author_copy }}" target="_blank" rel="noopener noreferrer">авторская копия исследования ↗</a></li><li><a href="{{ lo_shu_context }}" target="_blank" rel="noopener noreferrer">MAA · Legacy of the Luoshu (обзор исторического исследования) ↗</a></li></ul></section>
+<div class="na-note"><span aria-hidden="true">≠</span><p><strong>Ло Шу не равен психоматрице Numerology.</strong> Здесь нет ввода даты рождения, новой нумерологической формулы или психологического толкования. Это отдельная культурно-математическая тема.</p></div>
+{% elif view == 'arcana' %}
+<section class="na-hero na-ruby">
+<div><p class="na-kicker">03 · ДЕВЯТЬ МУЗЕЙНЫХ ПРЕДМЕТОВ</p><h1>Музей<br><span>символов и арканов.</span></h1><p class="na-lead">Девять знакомых имён из прежней редакции Numerology, сопоставленные с подлинными музейными записями произведений из серии Tarot de Marseille.</p><div class="na-pills"><span>9 объектов The Met</span><span>Открытые источники</span><span>История отдельно от трактовок</span></div></div>
+<div class="na-museum-emblem" aria-hidden="true"><span>◇</span><i>✦</i><b>✧</b></div>
+</section>
+<section class="na-panel na-history-panel"><p class="na-card-kicker">ИСТОРИЧЕСКАЯ ШКАЛА</p><div class="na-timeline"><div><span>XV век</span><h2>Игральные карты</h2><p>Исторические колоды Таро использовались как карточная игра. В ранних колодах не было единой последовательности козырей.</p></div><div><span>XVIII–XIX века</span><h2>Объекты каталога</h2><p>Ниже — гравюры из серии Tarot de Marseille в собрании Metropolitan Museum of Art.</p></div><div><span>XIX век</span><h2>Поздние трактовки</h2><p>По музейному исследованию, связь Таро с предсказаниями и оккультными практиками стала популярной существенно позже первоначальной игры.</p></div></div><p><a href="{{ tarot_source }}" target="_blank" rel="noopener noreferrer">The Met · Before Fortune-Telling: The History and Structure of Tarot Cards ↗</a></p></section>
+<div class="na-note"><span aria-hidden="true">ⓘ</span><p>Номера на карточках ниже относятся к внутренним соответствиям проекта из data.py, а не к нумерации исторической колоды. Например, «Сила» в прежней редакции сопоставлена с 8, но музейная запись № 26.79.21(11) является самостоятельным инвентарным описанием. Она не устанавливает соответствие проекта; историческая и архивная нумерации не объединяются. Мы не меняем исходное соответствие. Геометрические знаки здесь авторский абстрактный декор интерфейса, не репродукции карт.</p></div>
+<section class="na-museum-grid" aria-label="Музейные записи">
+{% for e in entries %}
+<article class="na-museum-card na-tone-{{ e.number }}">
+<div class="na-art-mark" aria-hidden="true"><span class="na-art-frame"><i>{{ e.mark }}</i></span><span class="na-art-index">N° {{ e.number }}</span></div>
+<div class="na-museum-copy"><p class="na-card-kicker">СООТВЕТСТВИЕ В ПРОЕКТЕ · {{ e.number }}</p><h2>{{ e.arcane }}</h2><p class="na-original-name">{{ e.museum_title }}</p><dl><div><dt>Серия</dt><dd>Tarot de Marseille</dd></div><div><dt>Авторство</dt><dd>{{ e.museum_author }}</dd></div>{% if e.museum_date %}<div><dt>Период</dt><dd>{{ e.museum_date }}</dd></div>{% endif %}{% if e.accession %}<div><dt>Музейный №</dt><dd>{{ e.accession }}</dd></div>{% endif %}</dl><a href="{{ e.museum_url }}" target="_blank" rel="noopener noreferrer">Каталог The Met ↗</a><a class="na-museum-related" href="{{ url_for('numerology_atlas_number',number=e.number) }}">Связанное архивное число →</a></div>
+</article>
+{% endfor %}
+</section>
+<section class="na-panel"><h2>Источники экспозиции</h2><ul class="na-sources"><li><a href="{{ tarot_source }}" target="_blank" rel="noopener noreferrer">The Met · История и структура карт Таро ↗</a></li><li><a href="{{ tarot_exhibition }}" target="_blank" rel="noopener noreferrer">The Met · The World in Play: Luxury Cards ↗</a></li><li>Предметные карточки каталога The Met доступны в каждой записи. Музейные изображения не копируются.</li></ul></section>
+{% endif %}
+</main>
+<footer class="nm-shell nm-footer"><div><b>◇ NUMEROLOGY</b><small>Музей и атлас · исторический контекст</small></div><div><small>Автор платформы: Yevhenii Bondariev</small><small>Отдельный продукт OmniFactory · без передачи данных в GEN-OS</small></div></footer>
+</body>
+</html>

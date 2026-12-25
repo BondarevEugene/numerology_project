@@ -5,7 +5,8 @@ COPY development_portal/requirements.txt /tmp/portal-requirements.txt
 COPY numerology_project/requirements-hr-v82.txt /tmp/calculator-requirements.txt
 RUN pip install --no-cache-dir -r /tmp/portal-requirements.txt -r /tmp/calculator-requirements.txt
 COPY numerology_suite.py ./
-COPY development_portal/app.py development_portal/tracks.py development_portal/telegram_bridge.py ./development_portal/
+COPY development_portal/app.py development_portal/tracks.py development_portal/telegram_bridge.py development_portal/numerology_portrait.py development_portal/numerology_pair.py development_portal/numerology_atlas.py development_portal/numerology_cycles.py development_portal/lila_portal.py development_portal/lila_portal_data.py ./development_portal/
+COPY telegram_bot/numerology_bot/__init__.py telegram_bot/numerology_bot/engine.py telegram_bot/numerology_bot/cycle.py ./telegram_bot/numerology_bot/
 COPY development_portal/templates/ ./development_portal/templates/
 COPY development_portal/static/ ./development_portal/static/
 COPY numerology_project/hr_v82.py numerology_project/compatibility_logic.py numerology_project/mind_logic.py numerology_project/content.py numerology_project/data.py ./numerology_project/

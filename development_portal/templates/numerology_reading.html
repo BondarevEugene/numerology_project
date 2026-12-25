@@ -1,7 +1,103 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Мой расчёт · Numerology</title><link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}"></head>
-<body><header class="nm-shell nm-header"><a class="nm-logo" href="/">◇ NUMEROLOGY</a><a href="{{ url_for('cabinet') }}">← Кабинет</a></header>
-<main class="nm-shell"><section class="nm-cab"><p class="nm-eyebrow">◇ &nbsp; МОЙ РАСЧЁТ</p><h1>Символический портрет</h1><p>Архивная формула v8.2. Не психологическая диагностика и не прогноз.</p>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-<form class="nm-reading" method="post" action="{{ url_for('cabinet_reading') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Дата рождения<input type="date" name="birth" value="{{ birth }}" max="{{ today }}" min="1900-01-01" required></label><div class="nm-actions"><button class="nm-primary" name="action" value="preview">Рассчитать</button>{% if report %}<button class="nm-primary" name="action" value="pdf">Скачать PDF</button>{% endif %}</div>{% if report %}<label class="nm-consent"><input type="checkbox" name="confirm" value="1"> Сохранить эту дату и расчёт в личном кабинете. В бот дата не передаётся.</label><button class="nm-primary" name="action" value="save">Сохранить в историю</button>{% endif %}</form>
-{% if report %}<h2>{{ report.number }} · {{ report.title }}</h2><section class="nm-grid"><article><span>◇ Архетип</span><h2>{{ report.planet }}</h2><p>{{ report.element }}</p></article><article><span>▦ Психоматрица</span><div class="nm-reading-grid">{% for n in "147258369" %}<span>{{ report.matrix[n] or "—" }}</span>{% endfor %}</div></article></section><details><summary>Архивная трактовка</summary><p class="nm-text">{{ report.text }}</p></details>{% endif %}
-{% if reading_id %}<details><summary>Удалить сохранённый расчёт</summary><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ reading_id }}"><label><input type="checkbox" name="confirm" value="1" required> Удалить эту запись</label><button name="action" value="delete">Удалить</button></form></details>{% endif %}</section></main></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Мой расчёт · Numerology</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='numerology-portrait.css') }}">
+  <script src="{{ url_for('static',filename='numerology-portrait.js') }}" defer></script>
+</head>
+<body>
+<header class="nm-shell nm-header">
+  <a class="nm-logo" href="/">◇ NUMEROLOGY</a>
+  <nav><a href="{{ url_for('cabinet') }}">← Кабинет</a></nav>
+</header>
+<main class="nm-shell np-portal">
+  <section class="nm-cab np-intro">
+    <p class="nm-eyebrow">◇ &nbsp; МОЙ РАСЧЁТ</p>
+    <h1>Символический портрет</h1>
+    <p>Два сохранённых метода. Сравни их арифметику и архивные трактовки. Это не психологическая диагностика, медицинская оценка или прогноз.</p>
+    {% if error %}<p class="np-error" role="alert">{{ error }}</p>{% endif %}
+    <form class="nm-reading np-form" method="post" action="{{ url_for('cabinet_reading') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Дата рождения<input type="date" name="birth" value="{{ birth }}" max="{{ today }}" min="1900-01-01" required></label>
+      <div class="nm-actions">
+        <button class="nm-primary" name="action" value="preview">Рассчитать →</button>
+        {% if report %}<button class="np-outline" name="action" value="pdf">PDF · полная дата</button>{% endif %}
+      </div>
+      {% if report %}
+      <label class="nm-consent"><input type="checkbox" name="confirm" value="1"> Сохранить эту дату и расчёт в личном кабинете. Дата не передаётся в Telegram.</label>
+      <button class="np-outline" name="action" value="save">Сохранить в историю</button>
+      {% endif %}
+    </form>
+  </section>
+  {% if report and portrait %}
+  <section class="np-methods" aria-labelledby="np-method-title">
+    <div class="np-section-heading"><p class="nm-eyebrow">I &nbsp; / &nbsp; ДВА ПОДХОДА</p><h2 id="np-method-title">Два числа одной даты</h2></div>
+    <div class="np-method-grid">
+    {% for method in portrait.methods %}
+      <article class="np-method np-method-{{ loop.index }}">
+        <div class="np-method-icon"><span>{{ method.number }}</span></div>
+        <div><p class="np-kicker">{{ method.label }}</p><h3>{{ method.title }}</h3>
+          <details class="np-formula"><summary>Как получено число</summary>
+            <p>{{ method.addition }}</p>
+            <div class="np-steps">{% for number in method.steps %}<b>{{ number }}</b>{% if not loop.last %}<span aria-hidden="true">→</span>{% endif %}{% endfor %}</div>
+          </details>
+        </div>
+        <details class="np-archive"><summary>Прежняя трактовка из библиотеки портала</summary><p class="nm-text">{{ method.text }}</p></details>
+      </article>
+    {% endfor %}
+    </div>
+    <p class="np-caption">Трактовки взяты из исходной библиотеки портала, а число дня рассчитано тем же модулем, что и в боте. Содержание редакционного текста в боте может отличаться. Формулы не заменяют друг друга.</p>
+  </section>
+  <section class="np-lab" aria-labelledby="np-map-title">
+    <div class="np-section-heading"><p class="nm-eyebrow">II &nbsp; / &nbsp; ЖИВАЯ ПСИХОМАТРИЦА</p><h2 id="np-map-title">Девять чисел твоего расчёта</h2><p>Выбери число, чтобы раскрыть его частоту и три оригинальных варианта трактовки.</p></div>
+    <div class="np-lab-grid">
+      <figure class="np-figure">
+        <img src="/numerology/static/images/vitruvian.png" width="340" height="344" alt="" aria-hidden="true">
+        {% for digit in portrait.digits %}
+        <a class="np-number np-node-{{ digit.key }}" data-digit-target="{{ digit.key }}" href="#np-digit-{{ digit.key }}"
+           aria-label="Число {{ digit.key }}: {{ digit.name }}, {{ digit.count }} вхождений">
+          <b>{{ digit.key }}</b><small>×{{ digit.count }}</small>
+        </a>
+        {% endfor %}
+        <figcaption>Частота цифр, не визуализация здоровья или качеств человека.</figcaption>
+      </figure>
+      <div class="np-frequency">
+        <h3>Частоты в матрице</h3>
+        {% set max_count = portrait.digits | map(attribute='count') | max %}
+        {% for digit in portrait.digits %}
+        <a href="#np-digit-{{ digit.key }}" class="np-frequency-row" data-digit-target="{{ digit.key }}">
+          <b>{{ digit.key }}</b><meter min="0" max="{{ max_count or 1 }}" value="{{ digit.count }}" aria-label="Количество цифр {{ digit.key }}">{{ digit.count }}</meter><strong>{{ digit.count }}</strong>
+        </a>
+        {% endfor %}
+        <p class="np-caption">Четыре рабочих числа из модуля бота: {{ portrait.working_numbers|join(' · ') }}.</p>
+        <p class="np-caption">{{ 'Оба действующих калькулятора дали одинаковые частоты в матрице.' if portrait.same_matrix else 'Частоты двух калькуляторов в отдельных ячейках отличаются; в карточках показаны обе версии.' }}</p>
+      </div>
+    </div>
+    <div class="np-digit-grid" id="np-digit-panel">
+      {% for digit in portrait.digits %}
+      <article class="np-digit-card" id="np-digit-{{ digit.key }}" data-digit-card="{{ digit.key }}">
+        <header><span class="np-digit-glyph">{{ digit.key }}</span><div><h3 tabindex="-1">{{ digit.name }}</h3><p>{{ digit.count }} вхождений по формуле сайта{% if digit.bot_count != digit.count %} · {{ digit.bot_count }} по формуле бота{% endif %}</p></div></header>
+        <p>Заполненная ячейка: {{ digit.raw or "—" }}. В старом справочнике есть три отдельные словесные трактовки. Мы не присваиваем человеку уровень здоровья, способностей или судьбы.</p>
+        {% for variant in digit.variants %}
+        <details><summary>{{ variant.label }} · архив</summary><p>{{ variant.text }}</p></details>
+        {% endfor %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+  {% if reading_id %}
+  <section class="np-delete">
+    <details><summary>Удалить сохранённый расчёт</summary><form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ reading_id }}">
+      <label><input type="checkbox" name="confirm" value="1" required> Удалить эту запись</label><button name="action" value="delete" class="np-outline">Удалить</button>
+    </form></details>
+  </section>
+  {% endif %}
+</main>
+<footer class="nm-shell nm-footer"><span>NUMEROLOGY · Символическая традиция</span><span>OmniFactory · Yevhenii Bondariev</span></footer>
+</body>
+</html>

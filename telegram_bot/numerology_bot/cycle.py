@@ -67,3 +67,31 @@ def personal_year(birth: date, report_year: int | None = None) -> tuple[int, tup
 def wheel_centres() -> tuple[int, ...]:
     """Shared PDF/Telegram wheel ordering; phase 1 starts at twelve o’clock."""
     return tuple(90 - phase * 40 for phase in range(9))
+
+
+# Arithmetic only, explicitly distinguished from the approved yearly copy.
+# The calendar-cycle convention is documented by Hans Decoz; no forecast
+# or month/day interpretation from the source is included or fetched at runtime.
+CALENDAR_METHOD_SOURCE = "https://www.worldnumerology.com/do-your-own-reading/"
+
+
+def _single_digit_steps(value: int) -> tuple[int, ...]:
+    steps = [value]
+    while steps[-1] >= 10:
+        steps.append(sum(map(int, str(steps[-1]))))
+    return tuple(steps)
+
+
+def calendar_cycles(birth: date, period: date) -> tuple[tuple[int, ...], tuple[int, ...], tuple[int, ...]]:
+    """Add a civil month to the personal year and a civil day to that month.
+
+    Uses the existing personal_year() for the first reduction unchanged.
+    Returns the full arithmetic chain for each symbolic number (1–9).
+    Callers explicitly select the date or use the current UTC date.
+    """
+    if not isinstance(period, date):
+        raise TypeError("Invalid calendar period")
+    _, year = personal_year(birth, period.year)
+    month = _single_digit_steps(year[-1] + period.month)
+    day = _single_digit_steps(month[-1] + period.day)
+    return year, month, day

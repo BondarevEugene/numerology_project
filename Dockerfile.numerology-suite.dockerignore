@@ -6,6 +6,17 @@
 !development_portal/app.py
 !development_portal/tracks.py
 !development_portal/telegram_bridge.py
+!development_portal/numerology_portrait.py
+!development_portal/numerology_pair.py
+!development_portal/numerology_atlas.py
+!development_portal/numerology_cycles.py
+!development_portal/lila_portal.py
+!development_portal/lila_portal_data.py
+!telegram_bot/
+!telegram_bot/numerology_bot/
+!telegram_bot/numerology_bot/__init__.py
+!telegram_bot/numerology_bot/engine.py
+!telegram_bot/numerology_bot/cycle.py
 !development_portal/static/
 !development_portal/static/**
 !development_portal/templates/

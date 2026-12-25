@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Лила · NUMEROLOGY</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='lila-portal.css') }}">
+  <script src="{{ url_for('static', filename='lila-portal.js') }}" defer></script>
+</head>
+<body>
+<header class="ll-header"><a href="/" class="ll-brand">◈ NUMEROLOGY</a><nav aria-label="Навигация"><a href="/cabinet">Личный кабинет</a><a href="/lila">Мои партии</a></nav></header>
+<main class="ll-shell">
+  <section class="ll-hero">
+    <div>
+      <p class="ll-eyebrow">АРХИВНАЯ РЕДАКЦИЯ · 72 КЛЕТКИ</p>
+      <h1>Лила<span> · </span>Путь размышлений</h1>
+      <p>Символическая игра со случайными ходами. Наблюдайте, записывайте мысли и выбирайте собственные безопасные шаги. Кубик не предсказывает будущее и не оценивает вас.</p>
+    </div>
+    <div class="ll-emblem" aria-hidden="true"><i></i><i></i><span>✦</span></div>
+  </section>
+  {% if error %}<p class="ll-error" role="alert">{{ error }}</p>{% endif %}
+  {% if game %}
+  <section class="ll-stats" aria-label="Состояние партии">
+    <div><small>Позиция</small><strong>{{ game.position if game.position else '—' }} <span>/ 72</span></strong></div>
+    <div><small>Бросков</small><strong>{{ moves|length }}</strong></div>
+    <div><small>Записей</small><strong>{{ moves|selectattr('note')|list|length }}</strong></div>
+    <div><small>Состояние</small><strong class="{{ 'll-done' if game.status == 'finished' else '' }}">{{ 'Завершена' if game.status == 'finished' else 'В пути' }}</strong></div>
+  </section>
+  {% if game.intention %}<p class="ll-intention"><small>Ваш запрос</small>{{ game.intention }}</p>{% endif %}
+  {% endif %}
+  <div class="ll-layout">
+    <section class="ll-board-card" aria-label="Игровое поле">
+      <div class="ll-card-heading"><div><p class="ll-eyebrow">ДЕВЯТЬ РЯДОВ · ВОСЕМЬ КЛЕТОК</p><h2>Карта пути</h2></div><button type="button" class="ll-toggle" id="ll-links-toggle" aria-controls="ll-links" aria-pressed="true" hidden>Скрыть связи</button></div>
+      <div class="ll-board" id="ll-board" data-current="{{ game.position if game else 0 }}" {% if animate and latest %}data-origin="{{ latest.origin }}" data-landing="{{ latest.landing }}" data-destination="{{ latest.destination }}" data-dice="{{ latest.dice }}"{% endif %}>
+        {% for row in board %}
+          {% for number in row %}
+          {% set value = cells[number] %}
+          <a class="ll-cell ll-row-{{ (number-1)//8+1 }}{% if game and number==game.position %} ll-current{% endif %}" href="#ll-cell-detail-{{ number }}" data-cell="{{ number }}" aria-label="Клетка {{ number }}: {{ value.name }}{% if game and number==game.position %}, текущая позиция{% endif %}" {% if game and number==game.position %}aria-current="step"{% endif %}>
+            <span class="ll-cell-num">{{ number }}</span><span class="ll-cell-icon" aria-hidden="true">{{ '↗' if number in arrows else '≈' if number in snakes else '✧' if number in [1,68,69,72] else '' }}</span>
+            <span class="ll-cell-name">{{ value.name.split(' (')[0] }}</span>
+            <span class="ll-token" aria-hidden="true"><span>◆</span></span>
+          </a>
+          {% endfor %}
+        {% endfor %}
+        <svg id="ll-links" viewBox="0 0 800 900" preserveAspectRatio="none" aria-hidden="true" class="ll-links">
+          <defs><marker id="ll-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#73c4b3"/></marker><marker id="ll-snake" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#e69baa"/></marker></defs>
+          {% for link in links %}<path d="{{ link.path }}" class="ll-path ll-{{ link.kind }}" marker-end="url(#ll-{{ link.kind }})"/>{% endfor %}
+        </svg>
+      </div>
+      <div class="ll-legend"><span>◆ Текущая клетка</span><span class="ll-up">↗ Стрела</span><span class="ll-down">≈ Змея</span><span>Нажмите на клетку, чтобы прочитать её текст</span></div>
+      <details class="ll-rules">
+        <summary>Правила и особенности архивной редакции</summary>
+        <p>Начало вне поля: бросок 6 открывает клетку 1. Затем позиция увеличивается на число кубика, но не выше 72. При попадании на связь применяется ровно один переход из исходных таблиц (сначала змея, иначе стрела). На 72 партия завершается. Её также можно завершить самостоятельно.</p>
+        <p>В исходной редакции встречаются несогласованные названия и переходы (например, «змея» 3 → 55 ведёт вверх). Чтобы не подменять вашу версию игры, сохранены обе исходные таблицы и тексты; для хода действует именно таблица. Клетки 68 и 69 носят архивные названия финала, однако правила старого интерфейса допускали дальнейшие ходы. Здесь остановка по выбору или на 72. После 500 бросков партия закрывается.</p>
+        <p>Формат — авторская архивная редакция проекта, а не единственно верная историческая версия. <a href="https://searcharchives.bl.uk/catalog/041-003286546" target="_blank" rel="noopener noreferrer">Историческое поле Gyan Chaupar — British Library ↗</a>.</p>
+      </details>
+    </section>
+    <aside class="ll-side">
+      {% if not game %}
+      <section class="ll-card">
+        <p class="ll-eyebrow">НОВАЯ ПАРТИЯ</p><h2>Ваш запрос</h2>
+        <p>Можно начать без вопроса. Если хотите, зафиксируйте то, о чём вам интересно подумать.</p>
+        <form method="post" action="{{ url_for('lila_start') }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label for="ll-intention">Намерение / заметка (необязательно)</label>
+          <textarea id="ll-intention" name="intention" maxlength="{{ max_intention }}" rows="3" placeholder="О чём я хочу поразмышлять?"></textarea>
+          <label class="ll-check"><input type="checkbox" name="confirm" value="1" required> Сохранить партию и мои записи только в личном кабинете.</label>
+          <button type="submit" class="ll-primary">Начать путь <span>↗</span></button>
+        </form>
+      </section>
+      {% else %}
+      <section class="ll-card ll-current-card">
+        <p class="ll-eyebrow">{{ 'ТЕКУЩАЯ КЛЕТКА' if game.position else 'ТОЧКА ВХОДА' }}</p>
+        {% if game.position %}
+        <h2>{{ game.position }} · {{ cells[game.position].name }}</h2>
+        <p class="ll-quote">«{{ cells[game.position].desc }}»</p>
+        <div class="ll-insight"><small>ВОПРОС ИЗ АРХИВА</small><p>{{ cells[game.position].insight }}</p></div>
+        {% if game.position not in withheld %}<details><summary>Архивный текст действия (не рекомендация)</summary><p>{{ cells[game.position].action }}</p><small>Можно пропустить. Выбирайте только подходящее и безопасное для вас.</small></details>
+        {% else %}<p class="ll-muted">Архивный совет сохранён в исходной редакции; здесь не предлагается к выполнению. Выберите свой безопасный шаг или пропустите.</p>{% endif %}
+        {% else %}
+        <h2>Первый бросок</h2><p>Чтобы открыть клетку 1, нужен результат 6. Остальные значения сохраняются как попытки.</p>
+        {% endif %}
+        {% if latest %}
+        <div class="ll-last-move" aria-live="polite"><div class="ll-dice" id="ll-dice" aria-label="Последний бросок: {{ latest.dice }}">{{ ('⚀','⚁','⚂','⚃','⚄','⚅')[latest.dice-1] }}</div>
+        <div><strong>Кубик {{ latest.dice }}</strong><span>{% if latest.kind=='wait' %}Вход пока не открыт{% else %}{{ latest.origin }} → {{ latest.landing }}{% if latest.landing!=latest.destination %} → {{ latest.destination }}{% endif %}{% endif %}</span>
+        {% if latest.kind in ['snake','arrow'] %}<small class="{{ 'll-up' if latest.kind=='arrow' else 'll-down' }}">{{ 'Стрела' if latest.kind=='arrow' else 'Змея' }} · архивный переход</small>{% endif %}</div></div>
+        {% endif %}
+        <form action="{{ url_for('lila_action', game_id=game.id) }}" method="post" id="ll-turn-form">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ game.revision }}">
+          {% if latest %}<label for="ll-note">Личная заметка к броску {{ latest.seq }} (необязательно)</label><textarea name="note" id="ll-note" maxlength="{{ max_note }}" rows="3" placeholder="Что я заметил(а)? Какой шаг хочу выбрать?">{{ latest.note }}</textarea>{% endif %}
+          <div class="ll-buttons">{% if game.status=='active' %}<button class="ll-primary" type="submit" name="action" value="roll"><span class="ll-button-dice" aria-hidden="true">⚄</span> Сделать бросок <span>→</span></button>{% endif %}{% if latest %}<button type="submit" class="ll-secondary" name="action" value="note">Сохранить заметку</button>{% endif %}</div>
+        </form>
+        {% if game.status=='active' %}
+        <details class="ll-finish"><summary>Завершить партию</summary><form method="post" action="{{ url_for('lila_action', game_id=game.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ game.revision }}"><input type="hidden" name="action" value="finish"><label class="ll-check"><input type="checkbox" name="confirm" value="1" required> Завершить, сохранив историю.</label><button class="ll-secondary" type="submit">Завершить</button></form></details>
+        {% else %}<p class="ll-complete">✓ Партия завершена. Записи остаются в личном кабинете.</p><a class="ll-primary" href="/lila">Перейти к партиям →</a>{% endif %}
+      </section>
+      <section class="ll-card ll-journal">
+        <div class="ll-card-heading"><div><p class="ll-eyebrow">ЛИЧНАЯ ИСТОРИЯ</p><h2>Дневник ходов</h2></div><button type="button" id="ll-print" class="ll-toggle" hidden>Печать / PDF</button></div>
+        {% if not moves %}<p class="ll-muted">После первого броска здесь появится история.</p>{% endif %}
+        <ol class="ll-timeline">
+          {% for move in moves %}<li><span class="ll-step">{{ move.seq }}</span><div><strong>⚄ {{ move.dice }} · {% if move.kind=='wait' %}Ожидание входа{% else %}{{ move.origin }} → {{ move.landing }}{% if move.landing!=move.destination %} → {{ move.destination }}{% endif %}{% endif %}</strong>
+          {% if move.destination %}<small>{{ cells[move.destination].name }}</small>{% endif %}{% if move.note %}<p>{{ move.note }}</p>{% endif %}</div></li>{% endfor %}
+        </ol>
+        <details><summary>Удалить эту партию и её записи</summary><form method="post" action="{{ url_for('lila_action', game_id=game.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ game.revision }}"><input type="hidden" name="action" value="delete"><label class="ll-check"><input type="checkbox" name="confirm" value="1" required> Удалить без восстановления.</label><button class="ll-secondary ll-danger">Удалить партию</button></form></details>
+      </section>
+      {% endif %}
+      <section class="ll-card"><p class="ll-eyebrow">ПРИВАТНЫЙ АРХИВ</p><h2>Мои партии</h2>
+        {% if not games %}<p class="ll-muted">Пока нет сохранённых партий.</p>{% endif %}
+        <ul class="ll-game-list">{% for old in games %}<li><a href="{{ url_for('lila_game', game_id=old.id) }}"><strong>Партия {{ old.id }}</strong><small>{{ old.created[:10] }} · {{ old.turns }} бросков · {{ 'Завершена' if old.status=='finished' else 'Активна' }}</small></a></li>{% endfor %}</ul>
+        {% if active_id and game and active_id!=game.id %}<a class="ll-secondary" href="{{ url_for('lila_game', game_id=active_id) }}">Продолжить активную партию</a>{% endif %}
+      </section>
+    </aside>
+  </div>
+  <section class="ll-card ll-atlas"><div class="ll-card-heading"><div><p class="ll-eyebrow">ИСХОДНЫЙ СПРАВОЧНИК</p><h2>72 символических клетки</h2></div></div>
+    <p class="ll-muted">Названия и описания перенесены из авторской архивной редакции. Не оценка человека; не предсказания. Переходы показаны по исходным числовым таблицам.</p>
+    <div class="ll-atlas-grid">{% for n,value in cells.items() %}
+      <details id="ll-cell-detail-{{ n }}" class="ll-atlas-cell"><summary><span>{{ n }}</span> {{ value.name }}</summary><p>«{{ value.desc }}»</p><p>{{ value.insight }}</p>
+        {% if n in snakes %}<p class="ll-down">Змея по таблице → {{ snakes[n] }}</p>{% elif n in arrows %}<p class="ll-up">Стрела по таблице → {{ arrows[n] }}</p>{% endif %}
+        {% if n not in withheld %}<details><summary>Архивный текст действия</summary><p>{{ value.action }}</p><small>Не рекомендация, можно пропустить.</small></details>{% endif %}
+      </details>{% endfor %}</div>
+  </section>
+</main>
+<footer class="ll-footer"><span>NUMEROLOGY · художественная игра для самонаблюдения</span><a href="/cabinet">В личный кабинет →</a></footer>
+</body>
+</html>
