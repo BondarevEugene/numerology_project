@@ -1,10 +1,12 @@
 """Изолированный пилот портала развития; даты и данные Telegram не используются."""
 
 import asyncio
+import hashlib
 import os
 import re
 import secrets
 import sqlite3
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -35,6 +37,11 @@ CREATE TABLE IF NOT EXISTS route (
         CHECK(completed BETWEEN 0 AND 3),
     PRIMARY KEY(user_id, track)
 );
+CREATE TABLE IF NOT EXISTS owner_recovery_used (
+    id INTEGER PRIMARY KEY, digest TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL REFERENCES account(id) ON DELETE CASCADE,
+    epoch TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS numerology_reading (
     id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES account(id) ON DELETE CASCADE,
     birth TEXT NOT NULL, saved TEXT NOT NULL, UNIQUE(user_id,birth)
@@ -61,6 +68,8 @@ def create_app(settings=None):
         PERSONALITY_V2_ENABLED=os.getenv("NUMEROLOGY_PERSONALITY_V2_ENABLED") == "1",
         PERSONALITY_V2_CATALOG=None,
         NUMEROLOGY_ATLAS_ENABLED=False,
+        OWNER_RECOVERY_DIGEST=os.getenv("NUMEROLOGY_OWNER_RECOVERY_DIGEST", ""),
+        OWNER_RECOVERY_DEADLINE=os.getenv("NUMEROLOGY_OWNER_RECOVERY_DEADLINE", ""),
         TELEGRAM_BRIDGE_TOKEN=os.getenv("DEVELOPMENT_PORTAL_TELEGRAM_TOKEN", ""),
         TELEGRAM_PEPPER=os.getenv("DEVELOPMENT_PORTAL_TELEGRAM_PEPPER", ""),
         TELEGRAM_BOT_USERNAME=os.getenv("DEVELOPMENT_PORTAL_BOT_USERNAME", ""),
@@ -102,6 +111,13 @@ def create_app(settings=None):
         if connection is not None:
             connection.close()
 
+    def recovery_epoch(uid):
+        row = db().execute(
+            "SELECT epoch FROM owner_recovery_used WHERE user_id=? ORDER BY id DESC LIMIT 1",
+            (uid,),
+        ).fetchone()
+        return row[0] if row else None
+
     @app.before_request
     def authenticate():
         if request.endpoint in {"reflection_point", "change_route"}:
@@ -114,8 +130,9 @@ def create_app(settings=None):
                 .execute("SELECT id, login FROM account WHERE id = ?", (user_id,))
                 .fetchone()
             )
-            if not g.user:
+            if not g.user or recovery_epoch(user_id) != session.get("recovery_epoch"):
                 session.clear()
+                g.user = None
         if request.method == "POST" and request.endpoint not in {
             "telegram_claim",
             "telegram_issue",
@@ -154,6 +171,9 @@ def create_app(settings=None):
         session.clear()
         session.permanent = True
         session["uid"] = uid
+        epoch = recovery_epoch(uid)
+        if epoch:
+            session["recovery_epoch"] = epoch
         return redirect(
             url_for("cabinet" if app.config["SUITE_ENABLED"] else "graph"), code=303
         )
@@ -398,6 +418,85 @@ def create_app(settings=None):
             error = "Не удалось войти. Проверь логин и пароль."
         return render_template(
             "portal.html", view="login", error=error
+        ), 400 if error else 200
+
+    def owner_recovery_config():
+        digest = app.config["OWNER_RECOVERY_DIGEST"]
+        try:
+            deadline = int(app.config["OWNER_RECOVERY_DEADLINE"])
+        except (TypeError, ValueError):
+            return None
+        now = int(time.time())
+        # Disabled by default; a time-bounded high-entropy code approved by the owner.
+        if not re.fullmatch(r"[0-9a-f]{64}", digest) or not now < deadline <= now + 86400:
+            return None
+        return digest, deadline
+
+    @app.route("/owner-recovery", methods=["GET", "POST"])
+    def owner_recovery():
+        config = owner_recovery_config()
+        if not config:
+            abort(404)
+        if g.user:
+            return redirect(url_for("cabinet" if app.config["SUITE_ENABLED"] else "graph"), code=303)
+        digest, deadline = config
+        error = None
+        login_name = None
+        if db().execute("SELECT 1 FROM owner_recovery_used WHERE digest=?", (digest,)).fetchone():
+            abort(404)
+        action = request.form.get("action", "") if request.method == "POST" else ""
+        if action == "verify":
+            code = request.form.get("code", "")
+            session.pop("owner_recovery", None)
+            if len(code) != 32 or not secrets.compare_digest(hashlib.sha256(code.encode()).hexdigest(), digest):
+                error = "Код недействителен или истёк."
+            else:
+                # Only the original closed pilot with a single unlinked account is eligible.
+                rows = db().execute("SELECT id,login FROM account LIMIT 2").fetchall()
+                if len(rows) != 1 or db().execute(
+                    "SELECT 1 FROM telegram_link WHERE user_id=?", (rows[0]["id"],)
+                ).fetchone():
+                    error = "Автоматическое восстановление недоступно. Обратись к владельцу портала."
+                else:
+                    login_name = rows[0]["login"]
+                    session["owner_recovery"] = [digest, rows[0]["id"], min(deadline, int(time.time()) + 600)]
+        elif action == "reset":
+            proof = session.get("owner_recovery")
+            if not isinstance(proof, list) or len(proof) != 3 or proof[0] != digest or proof[2] < int(time.time()):
+                abort(403)
+            password = request.form.get("password", "")
+            confirm = request.form.get("confirm_password", "")
+            if request.form.get("confirm_account") != "1" or not 12 <= len(password) <= 128 or password != confirm:
+                error = "Подтверди аккаунт и дважды введи одинаковый пароль от 12 символов."
+                row = db().execute("SELECT login FROM account WHERE id=?", (proof[1],)).fetchone()
+                login_name = row["login"] if row else None
+            else:
+                new_hash = generate_password_hash(password)
+                connection = db()
+                try:
+                    connection.execute("BEGIN IMMEDIATE")
+                    rows = connection.execute("SELECT id,login FROM account LIMIT 2").fetchall()
+                    if len(rows) != 1 or rows[0]["id"] != proof[1] or connection.execute(
+                        "SELECT 1 FROM telegram_link WHERE user_id=?", (proof[1],)
+                    ).fetchone() or not owner_recovery_config():
+                        connection.rollback()
+                        abort(409)
+                    connection.execute(
+                        "INSERT INTO owner_recovery_used(digest,user_id,epoch) VALUES(?,?,?)",
+                        (digest, proof[1], secrets.token_urlsafe(24)),
+                    )
+                    connection.execute("UPDATE account SET password_hash=? WHERE id=?", (new_hash, proof[1]))
+                    connection.execute("DELETE FROM telegram_pair WHERE user_id=?", (proof[1],))
+                    connection.execute("DELETE FROM telegram_ticket WHERE user_id=?", (proof[1],))
+                    connection.commit()
+                except sqlite3.IntegrityError:
+                    connection.rollback()
+                    abort(409)
+                return sign_in(proof[1])
+        elif request.method == "POST":
+            abort(400)
+        return render_template(
+            "portal.html", view="owner_recovery", error=error, login_name=login_name
         ), 400 if error else 200
 
     @app.post("/logout")
