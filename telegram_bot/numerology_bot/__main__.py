@@ -12,6 +12,7 @@ from aiogram.exceptions import TelegramConflictError
 from numerology_bot.editorial import EditorialCatalog
 from numerology_bot.guide_catalog import GuideCatalog
 from numerology_bot.monitoring import Metrics, MonitorSettings, run_monitor
+from numerology_bot.personality_v2 import PersonalityCatalog
 from numerology_bot.portal_bridge import PortalBridge
 from numerology_bot.stars import Orders, Settings
 from numerology_bot.stars_flow import StarsPDF
@@ -71,6 +72,7 @@ async def run():
     router.include_router(build_router(
         allowed, visits, portal_url=url, stars=StarsPDF(settings, orders, metrics=metrics), metrics=metrics,
         editorial_catalog=editorial_catalog, guide_catalog=GuideCatalog.from_env(), portal_bridge=PortalBridge.from_env(),
+        personality_catalog=PersonalityCatalog.from_env(),
     ))
     async with Bot(token) as bot:
         # Never delete an existing webhook or its updates. A reused token must

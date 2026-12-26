@@ -24,7 +24,11 @@
       <label>Дата рождения<input type="date" name="birth" value="{{ birth }}" max="{{ today }}" min="1900-01-01" required></label>
       <div class="nm-actions">
         <button class="nm-primary" name="action" value="preview">Рассчитать →</button>
-        {% if report %}<button class="np-outline" name="action" value="pdf">PDF · полная дата</button>{% endif %}
+        {% if report %}<button class="np-outline" name="action" value="pdf">Краткий PDF · полная дата</button>
+        {% if extended_enabled %}
+        <button class="np-outline" name="action" value="pdf_v2_day">Подробный PDF · день рождения</button>
+        <button class="np-outline" name="action" value="pdf_v2_full">Подробный PDF · полная дата</button>
+        {% endif %}{% endif %}
       </div>
       {% if report %}
       <label class="nm-consent"><input type="checkbox" name="confirm" value="1"> Сохранить эту дату и расчёт в личном кабинете. Дата не передаётся в Telegram.</label>

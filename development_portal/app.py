@@ -1,5 +1,6 @@
 """Изолированный пилот портала развития; даты и данные Telegram не используются."""
 
+import asyncio
 import os
 import re
 import secrets
@@ -7,6 +8,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import telegram_bridge as bridge
 from flask import (
     Flask,
     abort,
@@ -18,10 +20,8 @@ from flask import (
     session,
     url_for,
 )
-from werkzeug.security import check_password_hash, generate_password_hash
-
-import telegram_bridge as bridge
 from tracks import TRACKS
+from werkzeug.security import check_password_hash, generate_password_hash
 
 USERNAME = re.compile(r"[a-z0-9][a-z0-9_.-]{2,23}", re.ASCII)
 SCHEMA = """
@@ -58,6 +58,8 @@ def create_app(settings=None):
         PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
         MAX_CONTENT_LENGTH=4096,
         SUITE_ENABLED=False,
+        PERSONALITY_V2_ENABLED=os.getenv("NUMEROLOGY_PERSONALITY_V2_ENABLED") == "1",
+        PERSONALITY_V2_CATALOG=None,
         TELEGRAM_BRIDGE_TOKEN=os.getenv("DEVELOPMENT_PORTAL_TELEGRAM_TOKEN", ""),
         TELEGRAM_PEPPER=os.getenv("DEVELOPMENT_PORTAL_TELEGRAM_PEPPER", ""),
         TELEGRAM_BOT_USERNAME=os.getenv("DEVELOPMENT_PORTAL_BOT_USERNAME", ""),
@@ -236,7 +238,7 @@ def create_app(settings=None):
                     ):
                         abort(404)
                 return redirect(url_for("cabinet"), code=303)
-            if action not in {"preview", "save", "pdf"}:
+            if action not in {"preview", "save", "pdf", "pdf_v2_day", "pdf_v2_full"}:
                 abort(400)
             birth = request.form.get("birth", "")
             try:
@@ -251,6 +253,32 @@ def create_app(settings=None):
                     as_attachment=True,
                     download_name="Numerology-reading.pdf",
                 )
+            if report and action in {"pdf_v2_day", "pdf_v2_full"}:
+                if not app.config["PERSONALITY_V2_ENABLED"]:
+                    abort(404)
+                from io import BytesIO
+
+                from numerology_bot.extended_pdf import ReportFacts, render_extended
+                from numerology_bot.personality_v2 import PersonalityCatalog
+
+                facts = (ReportFacts.day(value) if action == "pdf_v2_day"
+                         else ReportFacts.full_date(value, report["matrix"]))
+                catalog = app.config["PERSONALITY_V2_CATALOG"] or PersonalityCatalog.from_env()
+                extended = asyncio.run(catalog.get(facts.number, "ru"))
+                if extended is None:
+                    error = "Подробный отчёт пока недоступен. Можно скачать архивный PDF."
+                else:
+                    try:
+                        pdf = render_extended(facts, extended)
+                    except ValueError:
+                        error = "Подробный отчёт пока недоступен. Можно скачать архивный PDF."
+                    else:
+                        return send_file(
+                            BytesIO(pdf),
+                            mimetype="application/pdf",
+                            as_attachment=True,
+                            download_name="Numerology-portrait-v2.pdf",
+                        )
             if report and action == "save":
                 if request.form.get("confirm") != "1":
                     error = "Подтверди сохранение даты расчёта в личном кабинете."
@@ -305,6 +333,7 @@ def create_app(settings=None):
             birth=birth,
             error=error,
             reading_id=reading_id,
+            extended_enabled=app.config["PERSONALITY_V2_ENABLED"],
             today=datetime.now(UTC).date().isoformat(),
         ), 400 if error else 200
 

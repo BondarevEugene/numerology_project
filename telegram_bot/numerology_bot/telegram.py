@@ -38,6 +38,7 @@ from numerology_bot.explorer import (
     portal_link,
     topic_card,
 )
+from numerology_bot.extended_pdf import ReportFacts, render_extended
 from numerology_bot.first_step import WORDS as STEP_WORDS
 from numerology_bot.first_step import FirstStep
 from numerology_bot.guide_catalog import Guide, GuideCatalog
@@ -46,9 +47,10 @@ from numerology_bot.magazine import COPY as JOURNAL
 from numerology_bot.monitoring import Metrics
 from numerology_bot.observations import LABELS
 from numerology_bot.pdf_report import render_pdf
+from numerology_bot.personality_v2 import PersonalityCatalog
 from numerology_bot.portal_bridge import WORDS as BRIDGE_WORDS
 from numerology_bot.portal_bridge import PortalBridge
-from numerology_bot.report import details, summary
+from numerology_bot.report import details, report_content, summary
 from numerology_bot.stars_flow import MESSAGES, StarsPDF
 
 WELCOME = "◇ NUMEROLOGY\n\nОбери мову · Выбери язык · Choose a language"
@@ -366,12 +368,14 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                  stars: StarsPDF | None = None, metrics: Metrics | None = None,
                  editorial_catalog: EditorialCatalog | None = None,
                  guide_catalog: GuideCatalog | None = None,
-                 portal_bridge: PortalBridge | None = None) -> Router:
+                 portal_bridge: PortalBridge | None = None,
+                 personality_catalog: PersonalityCatalog | None = None) -> Router:
     url = portal_link(portal_url)
     router = Router(name="numerology")
     payments = stars or StarsPDF(metrics=metrics)
     catalog = editorial_catalog or EditorialCatalog()
     guides = guide_catalog or GuideCatalog()
+    personalities = personality_catalog or PersonalityCatalog()
 
     def journal_keys(visit, rows=(), *, portal=False):
         lang = visit.lang
@@ -467,9 +471,26 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                 return
         first_step = visit.journal.first_step() if not paid and not visit.sample else None
         try:
-            data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores,
-                                           sample=visit.sample, portal_url=url, editorial=visit.editorial,
-                                           first_step=first_step)
+            data = None
+            extended = await personalities.get(visit.profile.archetype, visit.lang)
+            if visits.get(user_id) is not visit:
+                return
+            if extended is not None:
+                doc = report_content(visit.profile, visit.lang, editorial=visit.editorial)
+                observations = tuple(zip(LABELS[visit.lang]["short"], visit.scores, strict=True)) if len(visit.scores) == 3 else ()
+                try:
+                    data = await asyncio.to_thread(
+                        render_extended, ReportFacts.day(visit.profile.birth), extended,
+                        observations=observations, first_step=first_step.cards(visit.lang) if first_step else (),
+                        portal_url=url, sample=visit.sample, short_description=doc["describing"],
+                        extra_sections=tuple((ui(visit.lang, key), value) for key, value in doc["sections"]),
+                    )
+                except ValueError:
+                    logging.getLogger("numerology.personality").warning("Extended layout unavailable; retaining standard PDF")
+            if data is None:
+                data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores,
+                                               sample=visit.sample, portal_url=url, editorial=visit.editorial,
+                                               first_step=first_step)
         except Exception:
             if metrics:
                 metrics.pdf_failed += 1

@@ -1,0 +1,388 @@
+"""Shared 10-page Russian personality publication; only approved editorial JSON."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from functools import lru_cache
+from io import BytesIO
+from math import atan2, cos, pi, sin
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+from reportlab.lib.colors import HexColor
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen.canvas import Canvas
+from reportlab.platypus import Paragraph
+
+from numerology_bot.engine import calculate, digit_root
+from numerology_bot.personality_v2 import Personality
+
+W, H = A4
+X = 44
+CW = W - 2 * X
+INK = "#312a24"
+SOFT = "#5d5248"
+PAPER = "#f5eedf"
+DARK = "#26383a"
+LINE = "#d2c0a3"
+COLORS = ("#835b32", "#375f5d", "#685579", "#335f75", "#90472f",
+          "#86476a", "#3c5488", "#786337", "#525f74")
+NOTICE = "Символическая интерпретация. Не психологическая диагностика, прогноз или оценка здоровья."
+
+
+@dataclass(frozen=True, slots=True)
+class ReportFacts:
+    birth: date
+    method: str
+    number: int
+    counts: tuple[int, ...]
+    working: tuple[int, ...] = ()
+
+    @classmethod
+    def day(cls, birth):
+        p = calculate(birth)
+        return cls(birth, "day", p.archetype, p.counts, p.working_numbers)
+
+    @classmethod
+    def full_date(cls, birth, matrix):
+        counts = tuple(len(matrix.get(str(i), "")) if matrix.get(str(i), "") != "-" else 0
+                       for i in range(1, 10))
+        return cls(birth, "full_date", digit_root(birth.day + birth.month + birth.year), counts)
+
+    def formula(self):
+        n = self.birth.day if self.method == "day" else self.birth.day + self.birth.month + self.birth.year
+        parts = [f"{self.birth.day} + {self.birth.month} + {self.birth.year} = {n}"
+                 if self.method == "full_date" else str(n)]
+        while n > 9:
+            digits = [int(v) for v in str(n)]
+            n = sum(digits)
+            parts.append(" + ".join(map(str, digits)) + f" = {n}")
+        if n != self.number:
+            raise ValueError("Inconsistent formula")
+        return " → ".join(parts)
+
+
+@lru_cache(maxsize=1)
+def _fonts():
+    directory = Path("/usr/share/fonts/truetype/dejavu")
+    for alias, filename in (("NumBody", "DejaVuSans.ttf"), ("NumBold", "DejaVuSans-Bold.ttf"),
+                            ("NumDisplay", "DejaVuSerif.ttf")):
+        pdfmetrics.registerFont(TTFont(alias, str(directory / filename)))
+
+
+def _p(c, value, x, y, width=CW, *, size=12, leading=19, font="NumBody", color=INK, bottom=70):
+    style = ParagraphStyle("num", fontName=font, fontSize=size, leading=leading, textColor=HexColor(color))
+    para = Paragraph(escape(str(value)), style)
+    _, height = para.wrap(width, H)
+    if y - height < bottom:
+        raise ValueError("Extended page does not fit")
+    para.drawOn(c, x, y - height)
+    return y - height
+
+
+def _box(c, x, y, w, h, color, border=None, radius=12):
+    c.setFillColor(HexColor(color))
+    c.setStrokeColor(HexColor(border or color))
+    c.roundRect(x, y, w, h, radius, fill=1, stroke=bool(border))
+
+
+def _line(c, x1, y1, x2, y2, color=LINE, width=0.8):
+    c.setStrokeColor(HexColor(color))
+    c.setLineWidth(width)
+    c.line(x1, y1, x2, y2)
+
+
+def _header(c, page, number, accent, chapter):
+    c.setFillColor(HexColor(PAPER))
+    c.rect(0, 0, W, H, fill=1, stroke=0)
+    # Engraved double-folio rule and geometric corner marks. No fake parchment damage.
+    for inset in (19, 24):
+        c.setStrokeColor(HexColor("#ad966b" if inset == 19 else "#d8c7a5"))
+        c.setLineWidth(.45)
+        c.rect(inset, inset, W-2*inset, H-2*inset, fill=0, stroke=1)
+    for xx, yy, dx, dy in ((24,24,1,1),(W-24,24,-1,1),(24,H-24,1,-1),(W-24,H-24,-1,-1)):
+        _line(c, xx, yy+dy*17, xx+dx*17, yy, accent, .7)
+        c.setStrokeColor(HexColor(accent))
+        c.circle(xx+dx*6, yy+dy*6, 2, stroke=1, fill=0)
+    _p(c, "NUMEROLOGY  /  CODEX PERSONAE", X, H - 27, font="NumBold", color=accent, size=9, leading=13)
+    _p(c, f"ЧИСЛО {number:02d}  ·  {chapter.upper()}", X, H - 46, size=9, leading=12, color=SOFT)
+    _line(c, X, H - 65, W - X, H - 65)
+    _line(c, X, 52, W - X, 52)
+    _p(c, NOTICE, X, 43, CW - 65, size=7.3, leading=10, color=SOFT, bottom=14)
+    _p(c, f"{page:02d}/10", W - X - 48, 43, 48, size=8, leading=10, font="NumBold", color=accent, bottom=14)
+
+
+def _heading(c, title, description, accent):
+    y = _p(c, title, X, H - 91, size=27, leading=35, font="NumDisplay") - 9
+    return _p(c, description, X, y, size=11.5, leading=17, color=accent, font="NumBold") - 23
+
+
+def _section(c, editorial, index, y, accent):
+    title, body = editorial.sections[index]
+    y = _p(c, title, X, y, size=16, leading=23, font="NumBold", color=accent) - 10
+    return _p(c, body, X, y, size=13.1, leading=21) - 22
+
+
+def _card(c, heading, body, y, accent, h=105):
+    _box(c, X, y - h, CW, h, "#eee5d2", LINE)
+    y1 = _p(c, heading, X + 17, y - 14, CW - 34, size=11, leading=15, font="NumBold", color=accent)
+    _p(c, body, X + 17, y1 - 7, CW - 34, size=12, leading=18, bottom=y - h + 12)
+    return y - h - 17
+
+
+def _avatar(c, cx, cy, r, n, accent):
+    c.saveState()
+    c.setStrokeColor(HexColor(accent))
+    c.setLineWidth(0.7)
+    for scale in (1, .86, .72):
+        c.circle(cx, cy, r * scale, stroke=1, fill=0)
+    # Shared neutral silhouette; orbital geometry distinguishes the theme, not physical features.
+    # The motifs follow the nine approved neutral-avatar designs.
+    if n == 1:
+        for i in range(12):
+            a = 2*pi*i/12
+            c.line(cx+r*.84*cos(a), cy+r*.84*sin(a), cx+r*cos(a), cy+r*sin(a))
+    elif n == 2:
+        c.saveState()
+        c.translate(cx, cy)
+        for angle in (-30, 30):
+            c.saveState()
+            c.rotate(angle)
+            c.ellipse(-r*.43, -r*.88, r*.43, r*.88, stroke=1, fill=0)
+            c.restoreState()
+        c.restoreState()
+    elif n == 3 or n == 5:
+        pts = [(cx+r*.83*cos(2*pi*i/6),cy+r*.83*sin(2*pi*i/6)) for i in range(6)]
+        for i,pt in enumerate(pts):
+            c.line(*pt,*pts[(i+1)%6])
+            c.circle(*pt,3,stroke=1,fill=0)
+    elif n == 4:
+        c.saveState()
+        c.translate(cx,cy)
+        c.rotate(45)
+        for scale in (.68,.46):
+            c.rect(-r*scale,-r*scale,2*r*scale,2*r*scale,stroke=1,fill=0)
+        c.restoreState()
+    elif n == 6:
+        c.saveState()
+        c.translate(cx,cy)
+        for angle in (0,60,120):
+            c.saveState()
+            c.rotate(angle)
+            c.ellipse(-r*.47,-r*.90,r*.47,r*.90,stroke=1,fill=0)
+            c.restoreState()
+        c.restoreState()
+    elif n == 7:
+        for offset in (-.44,0,.44):
+            x1,y1=cx+r*(offset-.34),cy-r*.65
+            x2,y2=cx+r*(offset+.34),cy+r*.65
+            c.line(x1,y1,x2,y2)
+            c.line(x2,y2,x2-r*.2,y2-r*.06)
+    elif n == 8:
+        for i in range(6):
+            a = 2*pi*i/6
+            x,y=cx+r*.73*cos(a),cy+r*.73*sin(a)
+            c.rect(x-r*.13,y-r*.13,r*.26,r*.26,stroke=1,fill=0)
+    else:
+        for scale in (.88,.69):
+            pts=[(cx+r*scale*cos(pi/2+2*pi*i/5),cy+r*scale*sin(pi/2+2*pi*i/5)) for i in range(5)]
+            for i,pt in enumerate(pts):
+                c.line(*pt,*pts[(i+1)%5])
+    c.setFillColor(HexColor("#dbebe6"))
+    c.circle(cx, cy+r*.18, r*.27, stroke=1, fill=1)
+    path = c.beginPath()
+    path.moveTo(cx-r*.45, cy-r*.47)
+    path.curveTo(cx-r*.47, cy-r*.01, cx-r*.17, cy-r*.12, cx-r*.13, cy-r*.12)
+    path.lineTo(cx+r*.13, cy-r*.12)
+    path.curveTo(cx+r*.17, cy-r*.12, cx+r*.47, cy-r*.01, cx+r*.45, cy-r*.47)
+    path.close()
+    c.drawPath(path, stroke=1, fill=1)
+    c.restoreState()
+
+
+def _triad(c, values, y, accent):
+    w = (CW - 18) / 3
+    for i, (label, value) in enumerate(zip(("СИЛА", "ТЕНЬ", "РОСТ"), values, strict=True)):
+        x = X + i*(w+9)
+        _box(c, x, y-94, w, 94, ("#e4e9dd", "#f0ddd5", "#e2e9d8")[i], LINE, 8)
+        yy = _p(c, label, x+10, y-11, w-20, font="NumBold", color=accent, size=9, leading=13) - 7
+        _p(c, value, x+10, yy, w-20, font="NumBold", size=11.5, leading=16, bottom=y-87)
+    return y-111
+
+
+def _cycle(c, editorial, y, accent):
+    centers = ((X+118, y-35), (X+205, y-174), (X+31, y-174))
+    for i, (x1, y1) in enumerate(centers):
+        x2, y2 = centers[(i+1) % 3]
+        a = atan2(y2-y1, x2-x1)
+        start = (x1+25*cos(a), y1+25*sin(a))
+        end = (x2-28*cos(a), y2-28*sin(a))
+        _line(c, *start, *end, accent, 2)
+        _line(c, *end, end[0]-9*cos(a-.5), end[1]-9*sin(a-.5), accent, 2)
+        _line(c, *end, end[0]-9*cos(a+.5), end[1]-9*sin(a+.5), accent, 2)
+    for ((n, _), (x, yy)) in zip(editorial.cycle, centers, strict=True):
+        c.setFillColor(HexColor("#e4edea"))
+        c.setStrokeColor(HexColor(accent))
+        c.circle(x, yy, 24, fill=1, stroke=1)
+        c.setFillColor(HexColor(accent))
+        c.setFont("NumBold", 21)
+        c.drawCentredString(x, yy-7, str(n))
+    for i, (n, label) in enumerate(editorial.cycle):
+        _p(c, f"{n}  ·  {label}", X+258, y-20-i*57, CW-258, font="NumBold",
+           color=INK, size=12, leading=17, bottom=y-204)
+    return y-225
+
+
+def render_extended(facts: ReportFacts, editorial: Personality, *, observations=(), first_step=(),
+                    portal_url=None, sample=False, extra_sections=(), short_description="") -> bytes:
+    """Ten designed pages. All eight stored sections appear in full; no font shrinking."""
+    if facts.method not in {"day", "full_date"} or facts.number != editorial.number:
+        raise ValueError("Report method / editorial mismatch")
+    if len(facts.counts) != 9 or any(type(n) is not int or not 0 <= n <= 32 for n in facts.counts):
+        raise ValueError("Invalid digit frequency")
+    formula = facts.formula()
+    _fonts()
+    accent = COLORS[editorial.number-1]
+    out = BytesIO()
+    c = Canvas(out, pagesize=A4, pageCompression=1)
+    c.setTitle("Numerology · Подробный портрет")
+    c.setAuthor("OmniFactory")
+    c.setSubject("Редакция 2 · символическая интерпретация")
+    method = "День рождения" if facts.method == "day" else "Полная дата · архивный метод"
+
+    _header(c, 1, editorial.number, accent, "Обзор")
+    _box(c, X, 454, CW, 300, DARK, radius=18)
+    _avatar(c, W-X-112, 604, 89, editorial.number, "#dbc9a3")
+    _p(c, "ПОДРОБНЫЙ ОТЧЁТ  /  02", X+21, 729, CW-225, size=10, leading=14, font="NumBold", color="#e0c597")
+    _p(c, "Число сознания" if facts.method == "day" else "Число полной даты", X+21, 693, CW-224,
+       size=25, leading=32, font="NumDisplay", color="#f6f5ed")
+    _p(c, str(editorial.number), X+21, 614, 130, size=48, leading=53, font="NumDisplay", color="#e0c597")
+    _p(c, editorial.title, X+21, 549, CW-52, size=20, leading=25, font="NumBold", color="#f6f5ed")
+    _p(c, f"{facts.birth:%d.%m.%Y} · {method}" + (" · ПРИМЕР" if sample else ""),
+       X+21, 483, CW-42, size=10, leading=14, color="#d4e1df")
+    y = _p(c, editorial.motto, X, 424, size=19, leading=28, font="NumDisplay", color=accent)-15
+    y = _p(c, editorial.theme, X, y, size=13, leading=18, font="NumBold")-19
+    y = _triad(c, editorial.visual[:3], y, accent)
+    _p(c, "Отчёт раскрывает исходный архетип, матрицу, развитие, отношения и практические вопросы. В нём нет баллов характера, вердиктов или обещаний успеха.", X, y, size=11, leading=16)
+    c.showPage()
+
+    _header(c, 2, editorial.number, accent, "Расчёт")
+    y = _heading(c, "Как получено число", method, accent)
+    y = _card(c, "Метод и арифметика", formula, y, accent, 80)
+    y = _p(c, "Частота цифр в психоматрице", X, y, size=16, leading=22, font="NumBold")-16
+    max_count = max(1, *facts.counts)
+    for i, count in enumerate(facts.counts, 1):
+        _p(c, str(i), X, y, 28, size=11, font="NumBold", leading=15)
+        _box(c, X+32, y-12, CW-74, 11, "#e7ddc8", radius=4)
+        if count:
+            _box(c, X+32, y-12, (CW-74)*count/max_count, 11, accent, radius=4)
+        _p(c, str(count), W-X-29, y, 28, size=10, leading=14, font="NumBold", color=accent)
+        y -= 25
+    y -= 9
+    if facts.working:
+        y = _p(c, "Рабочие числа: " + " / ".join(map(str, facts.working)), X, y, font="NumBold") - 12
+    _p(c, "График показывает только количество цифр, присутствующих в используемой формуле психоматрицы. Это не измерение интеллекта, характера или способностей.", X, y, size=11, leading=16, color=SOFT)
+    c.showPage()
+
+    _header(c, 3, editorial.number, accent, "Личность")
+    y = _heading(c, "Внутренний мир", "Мотивация · внутренние противоречия", accent)
+    y = _section(c, editorial, 0, y, accent)
+    y = _card(c, "Главная тема портрета", editorial.theme, y, accent, 92)
+    if short_description:
+        y = _p(c, "Краткая исходная редакция (справочник v1)", X, y, font="NumBold", size=12)-10
+        y = _p(c, short_description, X, y, size=11.5, leading=18)-17
+    y = _p(c, "Проверяй текст на собственном опыте: какие эпизоды совпадают с образом, а какие показывают совершенно другую сторону?", X, y, size=12, leading=19, color=SOFT)-20
+    if y > 270:
+        y = _p(c, "Три наблюдения к портрету", X, y, size=15, leading=21, font="NumBold")-12
+        for heading, body in (
+            ("Мотив", "Что побудило меня действовать в конкретной ситуации?"),
+            ("Противоречие", "Какие две потребности столкнулись, и что я выбрал?"),
+            ("Контрпример", "В какой ситуации этот образ совсем не совпал с моим поведением?"),
+        ):
+            y = _p(c, heading, X, y, size=11, leading=15, font="NumBold", color=accent)-3
+            y = _p(c, body, X, y, size=11, leading=16)-10
+    c.showPage()
+
+    _header(c, 4, editorial.number, accent, "Сила и тень")
+    y = _heading(c, "Две стороны проявления", "Самонаблюдение вместо ярлыков", accent)
+    y = _section(c, editorial, 1, y, accent)
+    y = _section(c, editorial, 2, y, accent)
+    _triad(c, editorial.visual[:3], y, accent)
+    c.showPage()
+
+    _header(c, 5, editorial.number, accent, "Отношения")
+    y = _heading(c, "Связь с другими", "Общение · границы · конфликты", accent)
+    y = _section(c, editorial, 3, y, accent)
+    y = _card(c, "Что можно заметить", editorial.visual[3], y, accent, 78)
+    y = _card(c, "Когда стоит остановиться", editorial.visual[4], y, accent, 78)
+    y = _p(c, "Проверь своё наблюдение в реальном разговоре: что было фактом, что предположением, чего хотел каждый участник?", X, y, size=11.5, leading=18, color=SOFT)-18
+    if y > 205:
+        _card(c, "От факта к договорённости", "Я заметил… / Мне важно… / Как видишь это ты? / О чём нам удобно договориться? Это пример последовательности разговора, не характеристика партнёра.", y, accent, 125)
+    c.showPage()
+
+    _header(c, 6, editorial.number, accent, "Реализация")
+    y = _heading(c, "Работа и ресурсы", "Интересы · ответственность · результат", accent)
+    y = _section(c, editorial, 4, y, accent)
+    for heading, value in zip(("Когда помогает", "Когда мешает", "Что попробовать"), editorial.visual[3:], strict=True):
+        y = _card(c, heading, value, y, accent, 76)
+    _p(c, "Решения о профессии, деньгах и здоровье принимай на основе фактов, навыков, обстоятельств и консультаций, а не числа рождения.", X, y, size=10, leading=15, color=SOFT)
+    c.showPage()
+
+    _header(c, 7, editorial.number, accent, "Цикл")
+    y = _heading(c, "Цикл развития", "Сохранённая последовательность из справочника", accent)
+    y = _cycle(c, editorial, y, accent)
+    y = _section(c, editorial, 5, y, accent)
+    _p(c, "Цикл — символический порядок тем для размышления, а не календарное предсказание.", X, y, size=11, leading=16, color=SOFT)
+    c.showPage()
+
+    _header(c, 8, editorial.number, accent, "Практика")
+    y = _heading(c, "От смысла к действию", "Пример ситуации и проверка собственного опыта", accent)
+    y = _section(c, editorial, 6, y, accent)
+    y = _section(c, editorial, 7, y, accent)
+    y = _card(c, "Первый обратимый шаг", editorial.visual[5], y, accent, 85)
+    _p(c, "Вопрос не требует правильного ответа. Выбирай действие, которое безопасно и подходит к твоей реальной ситуации.", X, y, size=10.5, leading=16, color=SOFT)
+    c.showPage()
+
+    _header(c, 9, editorial.number, accent, "Наблюдения")
+    y = _heading(c, "Наблюдать, а не судить", "Личные факты отдельно от числовой трактовки", accent)
+    if extra_sections:
+        for title, body in extra_sections:
+            y = _p(c, title, X, y, size=12, leading=17, font="NumBold", color=accent)-5
+            y = _p(c, body, X, y, size=11, leading=16)-11
+    if observations:
+        y = _p(c, "Добровольные ответы пользователя (самооценка, не расчёт)", X, y, font="NumBold", size=11, leading=16)-8
+        for label, value in observations:
+            y = _p(c, f"{label}: {value}/5", X, y, size=10, leading=14)-5
+    else:
+        y = _p(c, "Отметки не заполнены. Отчёт не назначает их автоматически.", X, y, size=11, leading=16, color=SOFT)-15
+    if y > 220:
+        _card(c, "Как проверить совпадение с опытом", "Вспомни один недавний конкретный эпизод. Что произошло? Что ты сделал? Как реагировали другие? Что можно было сделать иначе? Сравни событие с трактовкой, включая то, что с ней не совпадает.", y, accent, 125)
+    c.showPage()
+
+    _header(c, 10, editorial.number, accent, "Личный план")
+    y = _heading(c, "Неделя осознанного действия", "Рабочий лист · добровольный эксперимент", accent)
+    if first_step:
+        for title, body in first_step:
+            y = _p(c, title, X, y, size=10, leading=14, color=accent, font="NumBold")-4
+            y = _p(c, body, X, y, size=11, leading=16)-9
+    else:
+        y = _card(c, "Один шаг", editorial.visual[5], y, accent, 72)
+    y = _p(c, "Каждый день: что попробовал, что изменилось, что не подошло?", X, y, size=11, leading=16, font="NumBold")-8
+    row_h = min(48, (y-142)/7)
+    if row_h < 18:
+        raise ValueError("Practice notes do not fit")
+    for i in range(1, 8):
+        _p(c, f"{i:02d}", X, y-3, 34, font="NumBold", color=accent, size=10, leading=14)
+        _line(c, X+39, y-row_h+7, W-X, y-row_h+7)
+        y -= row_h
+    y -= 8
+    y = _p(c, "Редакция 2 · исходный справочник Neon + согласованное расширение. Исходные формулы сохранены. Автор платформы: Yevhenii Bondariev.", X, y, size=8.5, leading=13, color=SOFT)-7
+    if portal_url:
+        y = _p(c, "Открыть портал Numerology", X, y, size=10, leading=14, font="NumBold", color=accent)
+        c.linkURL(portal_url, (X, y-2, X+200, y+14), relative=0, thickness=0)
+    c.showPage()
+    c.save()
+    return out.getvalue()

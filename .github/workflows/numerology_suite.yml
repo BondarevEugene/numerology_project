@@ -9,6 +9,9 @@ on:
       - 'tests/test_num*.py'
       - 'telegram_bot/numerology_bot/engine.py'
       - 'telegram_bot/numerology_bot/cycle.py'
+      - 'telegram_bot/numerology_bot/editorial.py'
+      - 'telegram_bot/numerology_bot/personality_v2.py'
+      - 'telegram_bot/numerology_bot/extended_pdf.py'
       - '.github/workflows/numerology_suite.yml'
 permissions:
   contents: read
@@ -21,7 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r development_portal/requirements.txt -r numerology_project/requirements-hr-v82.txt
+      - run: python -m pip install -r development_portal/requirements.txt -r numerology_project/requirements-hr-v82.txt pypdf
       - run: python -m unittest discover -s tests -p 'test_num*.py' -v
       - run: node tests/num_atlas_dom_test.js && node --check development_portal/static/lila-portal.js && node --check development_portal/static/numerology-portrait.js
       - run: cd numerology_project && python -m unittest discover -s tests -p test_hr_v82.py -v
