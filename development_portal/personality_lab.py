@@ -317,12 +317,13 @@ def register(app, db):
                         if not row:
                             abort(404)
                         from numerology_bot.engine import digit_root
-                        from numerology_bot.personality_v2 import PersonalityCatalog, portal_personality
+                        from numerology_bot.knowledge_store import published_portrait
+                        from numerology_bot.personality_v2 import PersonalityCatalog
 
                         birth = date.fromisoformat(row["birth"])
                         number = digit_root(birth.day)
                         catalog = app.config.get("PERSONALITY_V2_CATALOG") or PersonalityCatalog.from_env()
-                        personality, _ = asyncio.run(portal_personality(number, catalog))
+                        personality, _, _, _ = asyncio.run(published_portrait(number, app.config["KNOWLEDGE_CATALOG"], catalog))
                         if personality is None:
                             error = "Расширенная редакция пока недоступна. Самооценки и графики работают независимо."
                         else:

@@ -73,7 +73,7 @@ class ExtendedTests(unittest.TestCase):
             for action, n in (("pdf_v2_day",8),("pdf",8)):
                 result = client.post("/cabinet/reading",data={"csrf":csrf,"birth":"2000-02-17","action":action})
                 assert result.status_code == 200
-                assert len(PdfReader(BytesIO(result.data)).pages) == 10
+                assert len(PdfReader(BytesIO(result.data)).pages) == 12
                 assert seen[-1] == (n,"ru")
             assert len(seen) == 2
             preview = client.post("/cabinet/reading", data={"csrf":csrf,"birth":"2000-02-17","action":"preview"})

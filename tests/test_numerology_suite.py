@@ -69,9 +69,9 @@ class SuiteTest(unittest.TestCase):
             assert preview.status_code==200
             assert "Полная дата · архив портала" not in preview.text and "Число сознания · день рождения" in preview.text
             assert preview.text.count('class="np-chapter"') == 9
-            assert "сохранённая редакция базы знаний" in preview.text
+            assert "локальная база знаний" in preview.text
             assert preview.text.count("data-digit-card=")==9
-            assert preview.text.count("data-digit-target=")==18
+            assert preview.text.count("data-digit-target=")==27
             js=client.get("/static/numerology-portrait.js")
             assert js.status_code==200
             js.close()

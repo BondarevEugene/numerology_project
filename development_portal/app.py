@@ -67,6 +67,7 @@ def create_app(settings=None):
         SUITE_ENABLED=False,
         PERSONALITY_V2_ENABLED=os.getenv("NUMEROLOGY_PERSONALITY_V2_ENABLED") == "1",
         PERSONALITY_V2_CATALOG=None,
+        KNOWLEDGE_CATALOG=None,
         NUMEROLOGY_ATLAS_ENABLED=False,
         OWNER_RECOVERY_DIGEST=os.getenv("NUMEROLOGY_OWNER_RECOVERY_DIGEST", ""),
         OWNER_RECOVERY_DEADLINE=os.getenv("NUMEROLOGY_OWNER_RECOVERY_DEADLINE", ""),
@@ -103,6 +104,12 @@ def create_app(settings=None):
     with app.app_context():
         db().executescript(SCHEMA + bridge.SCHEMA)
         g.pop("db").close()
+    if app.config["SUITE_ENABLED"] and app.config["KNOWLEDGE_CATALOG"] is None:
+        from numerology_bot.knowledge_store import KnowledgeCatalog, open_knowledge
+
+        knowledge_path = Path(app.config["DATABASE"]).with_name("numerology-knowledge-v1.sqlite3")
+        open_knowledge(knowledge_path)
+        app.config["KNOWLEDGE_CATALOG"] = KnowledgeCatalog.from_env(knowledge_path)
     dummy_hash = generate_password_hash(secrets.token_urlsafe(32))
 
     @app.teardown_appcontext
@@ -228,19 +235,22 @@ def create_app(settings=None):
         from flask import send_file
         from hr_v82 import parse_birth
         from numerology_bot.extended_pdf import ReportFacts, render_deep
-        from numerology_bot.personality_v2 import (
-            PersonalityCatalog,
-            context_cases,
-            portal_personality,
+        from numerology_bot.knowledge_store import (
+            cases_from_rows,
+            matrix_reading,
+            published_portrait,
         )
+        from numerology_bot.personality_v2 import PersonalityCatalog
 
-        def load_editorial(value):
-            catalog = (app.config["PERSONALITY_V2_CATALOG"] or PersonalityCatalog.from_env()) if app.config["PERSONALITY_V2_ENABLED"] else None
-            return asyncio.run(portal_personality(ReportFacts.day(value).number, catalog))
+        async def load_editorial(number):
+            catalog = None
+            if app.config["PERSONALITY_V2_ENABLED"]:
+                catalog = app.config["PERSONALITY_V2_CATALOG"] or PersonalityCatalog.from_env()
+            return await published_portrait(number, app.config["KNOWLEDGE_CATALOG"], catalog)
 
         uid = g.user["id"]
         report = error = None
-        editorial = source = None
+        editorial = source = rows = knowledge_source = None
         birth = ""
         reading_id = request.args.get("id", type=int)
         if reading_id is not None:
@@ -287,9 +297,10 @@ def create_app(settings=None):
             if report and action in {"pdf", "pdf_v2_day"}:
                 from io import BytesIO
 
-                editorial, source = load_editorial(value)
+                editorial, source, rows, knowledge_source = asyncio.run(load_editorial(report.number))
                 try:
-                    pdf = render_deep(report, editorial, context_cases=context_cases(editorial.number))
+                    pdf = render_deep(report, editorial, context_cases=cases_from_rows(editorial.number, rows),
+                                      matrix_detail=matrix_reading(report.counts, rows))
                 except ValueError:
                     error = "Не удалось сформировать PDF. Полный текст доступен ниже."
                 else:
@@ -347,7 +358,7 @@ def create_app(settings=None):
 
             visual_portrait = portrait(parse_birth(birth))
             if editorial is None:
-                editorial, source = load_editorial(parse_birth(birth))
+                editorial, source, rows, knowledge_source = asyncio.run(load_editorial(report.number))
         return render_template(
             "numerology_reading.html",
             report=report,
@@ -357,7 +368,9 @@ def create_app(settings=None):
             reading_id=reading_id,
             editorial=editorial,
             editorial_source=source,
-            context_cases=context_cases(editorial.number) if editorial else (),
+            context_cases=cases_from_rows(editorial.number, rows) if editorial else (),
+            matrix_detail=matrix_reading(report.counts, rows) if editorial else (),
+            knowledge_source=knowledge_source,
             today=datetime.now(UTC).date().isoformat(),
         ), 400 if error else 200
 
