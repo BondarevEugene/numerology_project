@@ -7,13 +7,14 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from numerology_suite import create_app  # suite sets the explicit shared module roots
+
+# isort: split
 from numerology_bot.extended_pdf import ReportFacts, render_extended
 from numerology_bot.personality_v2 import KEYS, VISUAL, PersonalityCatalog, validate
 from pypdf import PdfReader
 from werkzeug.test import Client
 from werkzeug.wrappers import Response
-
-from numerology_suite import create_app
 
 
 def fixture(n):

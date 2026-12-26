@@ -4,13 +4,14 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from numerology_suite import create_app  # suite sets the explicit shared module roots
+
+# isort: split
 from numerology_bot.personality_v2 import PersonalityCatalog
 from personality_lab import today
 from test_num_personality_v2 import fixture
 from werkzeug.test import Client
 from werkzeug.wrappers import Response
-
-from numerology_suite import create_app
 
 
 class LabTests(unittest.TestCase):
@@ -71,3 +72,60 @@ class LabTests(unittest.TestCase):
             assert first.post(url,data={"csrf":csrf,"action":"delete","day":day,"confirm":"1"}).status_code == 303
             assert f"{day},work,8" not in first.post(url,data={"csrf":csrf,"action":"export"}).text
             assert first.get(url+"?focus=unknown").status_code==400
+
+
+class LabDeepTests(unittest.TestCase):
+    def test_wheel_and_calendar_do_not_invent_missing_values(self):
+        from datetime import timedelta
+
+        from personality_lab import DOMAINS, calendar_grid, comparison, wheel
+
+        axes,rings,full=wheel({"work":0,"rest":10})
+        assert len(axes)==8 and len(rings)==5 and not full
+        assert next(a for a in axes if a["domain"].key=="work")["value"]==0
+        assert next(a for a in axes if a["domain"].key=="work")["x"]==160
+        assert next(a for a in axes if a["domain"].key=="meaning")["x"] is None
+        assert wheel({d.key:5 for d in DOMAINS})[2]
+        assert next(x for x in comparison({"work":0},{"work":7}) if x["domain"].key=="work")["change"]==7
+        assert next(x for x in comparison({},{"work":7}) if x["domain"].key=="work")["change"] is None
+        end=today()
+        days,grid=calendar_grid([{"day":(end-timedelta(days=1)).isoformat(),"domain":"work","value":0}],end)
+        assert len(days)==30
+        values=next(v for d,v in grid if d.key=="work")
+        assert values[-2]==0 and values[-1] is None
+
+    def test_private_experiments_status_export_and_removal(self):
+        with TemporaryDirectory() as folder:
+            db_path = str(Path(folder)/"p.sqlite")
+            app = create_app({"TESTING":True,"DATABASE":db_path,
+                "SECRET_KEY":"test-key-"+"x"*32,"PILOT_CODE":"test-only-invite","SESSION_COOKIE_SECURE":False})
+            url="/cabinet/personality-lab"
+            def own(name):
+                c=Client(app,Response)
+                csrf=re.search(r'name="csrf" value="([^"]+)"',c.get("/register").text)[1]
+                assert c.post("/register",data={"csrf":csrf,"login":name,"password":"test-only-password-123",
+                    "invite":"test-only-invite"}).status_code==303
+                token=re.search(r'name="csrf" value="([^"]+)"',c.get(url).text)[1]
+                return c,token
+            first,csrf=own("owner")
+            second,csrf2=own("other")
+            day=today().isoformat()
+            body={"csrf":csrf,"action":"experiment_create","domain":"work","planned_day":day,"step":"=test-only-action"}
+            assert first.post(url,data=body).status_code==400
+            assert first.post(url,data={**body,"consent":"1","step":"x"*301}).status_code==400
+            assert first.post(url,data={**body,"consent":"1"}).status_code==303
+            with sqlite3.connect(db_path) as c:
+                eid=c.execute("SELECT id FROM personality_experiment").fetchone()[0]
+            assert "В планах" in first.get(url).text
+            assert "test-only-action" not in second.get(url).text
+            payload={"csrf":csrf,"action":"experiment_update","experiment":eid,"status":"tried","observation":"+test-only-observation"}
+            assert second.post(url,data={**payload,"csrf":csrf2}).status_code==404
+            assert first.post(url,data=payload).status_code==303
+            assert "Попробовал" in first.get(url).text
+            data=first.post(url,data={"csrf":csrf,"action":"experiment_export"}).text
+            assert "'=test-only-action" in data and "'+test-only-observation" in data
+            assert "test-only-action" not in second.post(url,data={"csrf":csrf2,"action":"experiment_export"}).text
+            assert second.post(url,data={"csrf":csrf2,"action":"experiment_delete","experiment":eid,"confirm":"1"}).status_code==404
+            assert first.post(url,data={"csrf":csrf,"action":"experiment_delete","experiment":eid}).status_code==400
+            assert first.post(url,data={"csrf":csrf,"action":"experiment_delete","experiment":eid,"confirm":"1"}).status_code==303
+            assert "test-only-action" not in first.get(url).text

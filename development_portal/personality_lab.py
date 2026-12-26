@@ -7,6 +7,8 @@ import io
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from math import cos, pi, sin
+from unicodedata import category
 from zoneinfo import ZoneInfo
 
 from flask import Response, abort, g, redirect, render_template, request, url_for
@@ -51,6 +53,19 @@ CREATE TABLE IF NOT EXISTS personality_checkin (
     updated TEXT NOT NULL,
     PRIMARY KEY(user_id, day, domain)
 );
+CREATE TABLE IF NOT EXISTS personality_experiment (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES account(id) ON DELETE CASCADE,
+    domain TEXT NOT NULL CHECK(domain IN ('clarity','rest','relationships','work','resources',
+                                          'learning','organization','meaning')),
+    planned_day TEXT NOT NULL,
+    step TEXT NOT NULL CHECK(length(step) BETWEEN 1 AND 300),
+    status TEXT NOT NULL DEFAULT 'planned' CHECK(status IN ('planned','tried','skipped')),
+    observation TEXT NOT NULL DEFAULT '' CHECK(length(observation)<=400),
+    created TEXT NOT NULL,
+    updated TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS personality_experiment_owner ON personality_experiment(user_id, planned_day);
 """
 METHODS = (
     ("IPIP · Big Five", "Пять черт личности по ответам, а не по дате.",
@@ -104,6 +119,63 @@ def chart(rows, start, end, width=620, height=210):
             "day": row["day"], "value": value,
         })
     return points
+
+
+def wheel(values):
+    """One calendar-date snapshot; missing dimensions remain unmeasured."""
+    axes = []
+    for i, domain in enumerate(DOMAINS):
+        angle = -pi/2 + 2*pi*i/len(DOMAINS)
+        value = values.get(domain.key)
+        axes.append({
+            "domain": domain, "value": value,
+            "axis_x": round(160+105*cos(angle), 2),
+            "axis_y": round(160+105*sin(angle), 2),
+            "label_x": round(160+125*cos(angle), 2),
+            "label_y": round(160+125*sin(angle), 2),
+            "x": round(160+105*cos(angle)*value/10, 2) if value is not None else None,
+            "y": round(160+105*sin(angle)*value/10, 2) if value is not None else None,
+        })
+    rings = [" ".join(f"{160+105*cos(-pi/2+2*pi*i/8)*v/10:.2f},{160+105*sin(-pi/2+2*pi*i/8)*v/10:.2f}"
+                      for i in range(8)) for v in (2, 4, 6, 8, 10)]
+    return axes, rings, all(axis["value"] is not None for axis in axes)
+
+
+def calendar_grid(rows, end):
+    dates = [(end-timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
+    values = {(row["day"], row["domain"]): row["value"] for row in rows}
+    return dates, [(domain, [values.get((day, domain.key)) for day in dates]) for domain in DOMAINS]
+
+
+def comparison(left, right):
+    return [{"domain": domain, "before": left.get(domain.key), "after": right.get(domain.key),
+             "change": right[domain.key]-left[domain.key] if domain.key in left and domain.key in right else None}
+            for domain in DOMAINS]
+
+
+def safe_note(value, limit, *, required=False):
+    if not isinstance(value, str) or len(value) > limit:
+        raise ValueError
+    value = value.strip()
+    if required and not value:
+        raise ValueError
+    if any(category(ch).startswith("C") and ch not in "\n\t" for ch in value):
+        raise ValueError
+    return value
+
+
+def experiment_day(raw, now):
+    if not isinstance(raw, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+        raise ValueError
+    value = date.fromisoformat(raw)
+    if not now-timedelta(days=365) <= value <= now+timedelta(days=90):
+        raise ValueError
+    return value.isoformat()
+
+
+def csv_cell(value):
+    """Text from an experiment must not become a spreadsheet formula."""
+    return "'" + value if value.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")) else value
 
 
 def register(app, db):
@@ -165,6 +237,68 @@ def register(app, db):
                                                "WHERE user_id=? ORDER BY day,domain", (uid,)))
                 return Response(out.getvalue(), mimetype="text/csv",
                                 headers={"Content-Disposition": "attachment; filename=personality-checkins.csv"})
+            elif action == "experiment_create":
+                if request.form.get("consent") != "1":
+                    error = "Подтверди сохранение собственного эксперимента."
+                else:
+                    domain = request.form.get("domain")
+                    if domain not in BY_KEY:
+                        abort(400)
+                    try:
+                        day = experiment_day(request.form.get("planned_day"), now)
+                        step = safe_note(request.form.get("step"), 300, required=True)
+                    except ValueError:
+                        error = "Заполни действие до 300 символов и выбери допустимую дату."
+                    else:
+                        stamp = datetime.now(ZoneInfo("Europe/Kyiv")).isoformat()
+                        with db():
+                            db().execute("BEGIN IMMEDIATE")
+                            count = db().execute("SELECT count(*) FROM personality_experiment WHERE user_id=?",
+                                                 (uid,)).fetchone()[0]
+                            if count >= 100:
+                                error = "Уже 100 экспериментов. Удали ненужный, прежде чем добавлять новый."
+                            else:
+                                db().execute("""INSERT INTO personality_experiment(user_id,domain,planned_day,step,created,updated)
+                                                VALUES(?,?,?,?,?,?)""", (uid,domain,day,step,stamp,stamp))
+                        if error is None:
+                            return redirect(url_for("personality_lab",focus=focus,period=period)+"#experiments",code=303)
+            elif action in {"experiment_update","experiment_delete"}:
+                eid = request.form.get("experiment", type=int)
+                if eid is None:
+                    abort(400)
+                if action == "experiment_delete":
+                    if request.form.get("confirm") != "1":
+                        abort(400)
+                    with db():
+                        result = db().execute("DELETE FROM personality_experiment WHERE id=? AND user_id=?", (eid,uid))
+                    if not result.rowcount:
+                        abort(404)
+                else:
+                    status = request.form.get("status")
+                    if status not in {"planned","tried","skipped"}:
+                        abort(400)
+                    try:
+                        observation = safe_note(request.form.get("observation", ""), 400)
+                    except ValueError:
+                        error = "Комментарий должен быть не длиннее 400 символов."
+                    else:
+                        with db():
+                            result = db().execute("""UPDATE personality_experiment SET status=?, observation=?, updated=?
+                                                    WHERE id=? AND user_id=?""",
+                                                  (status,observation,datetime.now(ZoneInfo("Europe/Kyiv")).isoformat(),eid,uid))
+                        if not result.rowcount:
+                            abort(404)
+                if error is None:
+                    return redirect(url_for("personality_lab",focus=focus,period=period)+"#experiments",code=303)
+            elif action == "experiment_export":
+                out = io.StringIO()
+                writer = csv.writer(out)
+                writer.writerow(("domain","planned_date","action","status","observation"))
+                for row in db().execute("SELECT domain,planned_day,step,status,observation FROM personality_experiment "
+                                        "WHERE user_id=? ORDER BY planned_day,id",(uid,)):
+                    writer.writerow((row["domain"],row["planned_day"],csv_cell(row["step"]),row["status"],csv_cell(row["observation"])))
+                return Response(out.getvalue(), mimetype="text/csv",
+                                headers={"Content-Disposition":"attachment; filename=personality-experiments.csv"})
             elif action == "reflect":
                 # Intentional non-persistent comparison. Read only the selected,
                 # owner-scoped saved calculation. No actual ratings enter Neon.
@@ -239,10 +373,32 @@ def register(app, db):
             trend_note = "Последняя оценка ниже предыдущей. Что изменилось? Какой небольшой шаг теперь в твоих силах?"
         else:
             trend_note = "Последние две оценки одинаковы. Что хочется сохранить, а что изменить?"
+        observation_dates = [r[0] for r in db().execute("SELECT DISTINCT day FROM personality_checkin "
+                                                          "WHERE user_id=? ORDER BY day DESC LIMIT 366", (uid,))]
+        left_date = request.args.get("from", observation_dates[1] if len(observation_dates)>1 else "")
+        right_date = request.args.get("to", observation_dates[0] if observation_dates else "")
+        if (left_date and left_date not in observation_dates) or (right_date and right_date not in observation_dates):
+            abort(404)
+        def values_for(day):
+            return {r["domain"]:r["value"] for r in db().execute("SELECT domain,value FROM personality_checkin "
+                                                                "WHERE user_id=? AND day=?", (uid,day))} if day else {}
+        left, right = values_for(left_date), values_for(right_date)
+        wheel_axes,wheel_rings,wheel_full=wheel(right)
+        prior_axes,_,prior_full=wheel(left)
+        heat_rows = db().execute("SELECT day,domain,value FROM personality_checkin WHERE user_id=? AND day BETWEEN ? AND ?",
+                                 (uid,(now-timedelta(days=29)).isoformat(),now.isoformat())).fetchall()
+        heat_dates,heat_grid=calendar_grid(heat_rows,now)
+        experiments = db().execute("SELECT id,domain,planned_day,step,status,observation FROM personality_experiment "
+                                   "WHERE user_id=? ORDER BY planned_day DESC,id DESC LIMIT 100", (uid,)).fetchall()
         return render_template(
             "personality_lab.html", domains=DOMAINS, cards=cards, focus=BY_KEY[focus],
             points=chart(grouped[focus],start,now), history=history, readings=readings, methods=METHODS,
             today=now.isoformat(), start=start.isoformat(), minimum=(now-timedelta(days=365)).isoformat(),
             current=current, period=period, error=error, reflection=reflection,
-            trend_note=trend_note, latest=latest,
+            trend_note=trend_note, latest=latest, observation_dates=observation_dates,
+            left_date=left_date,right_date=right_date,comparison=comparison(left,right),
+            wheel_axes=wheel_axes,wheel_rings=wheel_rings,wheel_full=wheel_full,
+            prior_axes=prior_axes,prior_full=prior_full and left_date!=right_date,
+            heat_dates=heat_dates,heat_grid=heat_grid,experiments=experiments,by_key=BY_KEY,
+            max_experiment=(now+timedelta(days=90)).isoformat(),
         ), 400 if error else 200
