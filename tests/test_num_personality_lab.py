@@ -29,7 +29,7 @@ class LabTests(unittest.TestCase):
             first = Client(app, Response)
             url = "/cabinet/personality-lab"
             assert first.get(url).status_code == 302
-            assert first.get("/atlas").status_code == 404
+            assert first.get("/atlas").status_code == 200  # Published cultural atlas; no personal data.
 
             def login(client, name):
                 page = client.get("/register")

@@ -1,21 +1,20 @@
 """Isolated Genesis HR v8.2 recovery entry point. No database or mail is used."""
+import re
 from datetime import date
 from io import BytesIO
 from pathlib import Path
-import re
 from textwrap import wrap
 
+from compatibility_logic import calculate_pair_compatibility
+from content import ARCHETYPE_EXTRAS, ARCHETYPES
+from data import ARCHETYPE_EXTRAS as SYMBOLS
 from flask import Flask, render_template, request, send_file
+from mind_logic import calculate_full_matrix_logic, sum_digits
+from pythagoras.analyser import PersonalityAdvancedAnalyser
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
-
-from compatibility_logic import calculate_pair_compatibility
-from content import ARCHETYPES, ARCHETYPE_EXTRAS
-from data import ARCHETYPE_EXTRAS as SYMBOLS
-from mind_logic import calculate_full_matrix_logic, sum_digits
-from pythagoras.analyser import PersonalityAdvancedAnalyser
 
 ROOT = Path(__file__).resolve().parent
 NOTICE = ("Нумерологическая интерпретация для саморефлексии. Это не психологический тест, "
@@ -61,12 +60,12 @@ def make_report(birth, partner=None, *, day_only=False):
     }
 
 
-def make_pdf(report):
+def make_pdf(report, *, public=False):
     output = BytesIO()
     canvas = Canvas(output, pagesize=A4, pageCompression=1)
-    canvas.setTitle("Genesis HR v8.2 PRO")
-    canvas.setAuthor("Genesis HR")
-    width, height = A4
+    canvas.setTitle("Numerology · Краткий портрет" if public else "Genesis HR v8.2 PRO")
+    canvas.setAuthor("Yevhenii Bondariev" if public else "Genesis HR")
+    _width, height = A4
     y = height - 50
 
     def line(text, size=11):
@@ -79,7 +78,7 @@ def make_pdf(report):
         canvas.drawString(44, y, text)
         y -= 18
 
-    line("GENESIS HR   /   v8.2 PRO", 16)
+    line("NUMEROLOGY   /   SHORT EDITION" if public else "GENESIS HR   /   v8.2 PRO", 16)
     line("Нумерологический отчёт", 14)
     line(f"Дата: {report['birth']} · Архетип: {report['number']}")
     for part in wrap(NOTICE, 77):
@@ -135,8 +134,8 @@ def index():
         else:
             report = make_report(birth, partner, day_only=request.script_root == "/numerology")
             if request.form.get("action") == "pdf":
-                return send_file(make_pdf(report), mimetype="application/pdf",
-                                 as_attachment=True, download_name="genesis-hr-report.pdf")
+                return send_file(make_pdf(report, public=request.script_root == "/numerology"), mimetype="application/pdf",
+                                 as_attachment=True, download_name="Numerology-short-report.pdf" if request.script_root == "/numerology" else "genesis-hr-report.pdf")
     return render_template(
         "hr_v82.html", report=report, error=error, notice=NOTICE,
         birth=birth_value, partner=partner_value, today=date.today().isoformat(),

@@ -1,57 +1,70 @@
 <!doctype html>
 <html lang="ru">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Numerology · Символы и смыслы</title>
+<title>{{ "Numerology · Энциклопедия самопознания" if view=="home" else "Мой кабинет · Numerology" }}</title>{% if view=="home" %}<meta name="description" content="Девять архетипов, жизненные ситуации, практики самоанализа, психоматрица и история числовых традиций.">{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='numerology-worlds.css') }}">
 {% if view == "home" %}<link rel="stylesheet" href="{{ url_for('static', filename='numerology-orbit.css') }}">{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='personality-map.css') }}">{% endif %}
 </head>
 <body><header class="nm-shell nm-header">
 <a class="nm-logo" href="{{ url_for('home') }}"><span aria-hidden="true">◇</span> NUMEROLOGY</a>
-<nav aria-label="Основное меню"><a href="/numerology/">Расчёт</a>{% if atlas_enabled %}<a href="{{ url_for('numerology_atlas') }}">Атлас</a>{% endif %}{% if g.user %}<a href="{{ url_for('cabinet') }}">Кабинет</a><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Выйти</button></form>{% else %}<a href="{{ url_for('login') }}">Войти</a>{% endif %}</nav>
+<nav aria-label="Основное меню"><a href="/numerology/">Расчёт</a>{% if feature_flags.get("public_library",true) %}<a href="/learn">Энциклопедия</a><a href="/articles">Журнал</a>{% endif %}{% if atlas_enabled %}<a href="{{ url_for('numerology_atlas') }}">Атлас</a>{% endif %}{% if g.user %}<a href="{{ url_for('cabinet') }}">Кабинет</a>{% if admin_role %}<a href="/admin">Управление</a>{% endif %}<form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Выйти</button></form>{% else %}<a href="{{ url_for('login') }}">Войти</a>{% endif %}</nav>
 </header>
 <main class="nm-shell">
 {% if view=="home" %}
 <section class="nm-hero">
 <div><p class="nm-eyebrow">◇ &nbsp; ЧИСЛА · СИМВОЛЫ · СМЫСЛЫ</p>
 <h1>Твоя дата.<br><em>Твоя история.</em></h1>
-<p>Портрет по числу дня рождения, пространство отношений и живое путешествие по символам.</p>
-<div class="nm-actions"><a class="nm-primary" href="/numerology/">Рассчитать по дате ↗</a><a href="{{ url_for('cabinet' if g.user else 'login') }}">Личный кабинет →</a></div>
+<p>Энциклопедия самопознания: символические портреты, реальные жизненные ситуации и практики, которые помогают задуматься и действовать осознаннее.</p>
+<div class="nm-actions">{% if feature_flags.get("public_library",true) %}<a class="nm-primary" href="/learn">Исследовать энциклопедию ↗</a>{% endif %}<a href="/numerology/">Быстрый расчёт</a><a href="{{ url_for('cabinet' if g.user else 'login') }}">Личный кабинет →</a></div>
 <small>Для саморефлексии и развлечения. Не диагноз, не прогноз и не психологический тест.</small></div>
 {% include "numerology_orbit.html" %}
 </section>
+{% if feature_flags.get("public_library",true) %}
+<section class="nw-worlds" aria-labelledby="nw-learn-title">
+  <div class="nw-section-title"><p class="nm-eyebrow">БИБЛИОТЕКА · БЕЗ РЕГИСТРАЦИИ</p><h2 id="nw-learn-title">Пространство открытий</h2><p>От символов к вопросам, от вопросов к собственным действиям. Читай, сравнивай и пробуй.</p></div>
+  <div class="nw-grid nw-library-grid">
+    <a class="nw-card nw-atlas" href="/learn"><div class="nw-card-copy"><span>9 · АРХЕТИПЫ</span><h3>Энциклопедия личности</h3><p>Девять глубоких портретов, сильные стороны, тени и практики.</p><b>Исследовать →</b></div><strong class="nw-library-art">Ⅰ—Ⅸ</strong></a>
+    <a class="nw-card nw-loshu" href="/learn/matrix"><div class="nw-card-copy"><span>3×3 · МАТРИЦА</span><h3>Как читать психоматрицу</h3><p>Интерактивный справочник с пояснениями по каждой цифре.</p><b>Открыть →</b></div><strong class="nw-library-art">▦</strong></a>
+    <a class="nw-card nw-arcana" href="/learn/situations"><div class="nw-card-copy"><span>188 · ИСТОРИИ</span><h3>Жизненные ситуации</h3><p>Восемь тем, дилеммы, вопросы и небольшие действия.</p><b>Найти ситуацию →</b></div><strong class="nw-library-art">◈</strong></a>
+    <a class="nw-card nw-cycles" href="/learn/practice"><div class="nw-card-copy"><span>72 · ПРАКТИКИ</span><h3>Практикум</h3><p>Размышления и обратимые шаги для повседневной жизни.</p><b>Попробовать →</b></div></a>
+    <a class="nw-card nw-library" href="/learn/evidence"><div class="nw-card-copy"><span>МЕТОДЫ · ИСТОЧНИКИ</span><h3>Что мы знаем</h3><p>История, методы самоотчёта, границы символической трактовки.</p><b>Читать →</b></div></a>
+    <a class="nw-card nw-library" href="/articles"><div class="nw-card-copy"><span>ЖУРНАЛ</span><h3>Редакционные материалы</h3><p>Новые публикации и полезные наблюдения.</p><b>Открыть →</b></div></a>
+  </div>
+</section>{% endif %}
 <section class="nw-worlds" aria-labelledby="nw-explore-title">
   <div class="nw-section-title"><p class="nm-eyebrow">01 — 04 &nbsp; / &nbsp; ЛИЧНЫЕ ПРОСТРАНСТВА</p><h2 id="nw-explore-title">Мой числовой мир</h2><p>Четыре самостоятельных маршрута. Выбирай, что интересно именно сейчас.</p></div>
   <div class="nw-grid">
-    <a class="nw-card nw-portrait" href="{{ url_for('cabinet_reading') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>◉</span></div><div class="nw-card-copy"><span>01 / ТВОЯ ДАТА</span><h3>Личный портрет</h3><p>Число дня рождения, развёрнутый портрет, психоматрица и PDF.</p><b>Открыть портрет →</b></div></a>
-    <a class="nw-card nw-pair" href="{{ url_for('numerology_pair') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>∞</span></div><div class="nw-card-copy"><span>02 / ДВЕ ДАТЫ</span><h3>Пространство двоих</h3><p>Две матрицы, символы и вопросы для диалога.</p><b>Сравнить даты →</b></div></a>
-    <a class="nw-card nw-lila" href="{{ url_for('lila_home') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>⚄</span></div><div class="nw-card-copy"><span>03 / 72 КЛЕТКИ</span><h3>Лила</h3><p>Игровое путешествие, змеи и стрелы, сохранённые партии и заметки.</p><b>Открыть поле →</b></div></a>
-    <a class="nw-card nw-cycles" href="{{ url_for('cabinet_cycles') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>◴</span></div><div class="nw-card-copy"><span>04 / Я И ВРЕМЯ</span><h3>Личные циклы</h3><p>Символические год, месяц и день, мой календарь и наблюдения.</p><b>Открыть календарь →</b></div></a>
+{% if feature_flags.get("portrait",true) %}    <a class="nw-card nw-portrait" href="{{ url_for('cabinet_reading') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>◉</span></div><div class="nw-card-copy"><span>01 / ТВОЯ ДАТА</span><h3>Личный портрет</h3><p>Число дня рождения, развёрнутый портрет, психоматрица и PDF.</p><b>Открыть портрет →</b></div></a>{% endif %}
+{% if feature_flags.get("pair",true) %}    <a class="nw-card nw-pair" href="{{ url_for('numerology_pair') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>∞</span></div><div class="nw-card-copy"><span>02 / ДВЕ ДАТЫ</span><h3>Пространство двоих</h3><p>Две матрицы, символы и вопросы для диалога.</p><b>Сравнить даты →</b></div></a>{% endif %}
+{% if feature_flags.get("lila",true) %}    <a class="nw-card nw-lila" href="{{ url_for('lila_home') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>⚄</span></div><div class="nw-card-copy"><span>03 / 72 КЛЕТКИ</span><h3>Лила</h3><p>Игровое путешествие, змеи и стрелы, сохранённые партии и заметки.</p><b>Открыть поле →</b></div></a>{% endif %}
+{% if feature_flags.get("cycles",true) %}    <a class="nw-card nw-cycles" href="{{ url_for('cabinet_cycles') }}"><div class="nw-card-art"><i></i><i></i><i></i><span>◴</span></div><div class="nw-card-copy"><span>04 / Я И ВРЕМЯ</span><h3>Личные циклы</h3><p>Символические год, месяц и день, мой календарь и наблюдения.</p><b>Открыть календарь →</b></div></a>{% endif %}
   </div>
 </section>
-<section class="nw-worlds" aria-labelledby="nw-knowledge-title">
+{% if atlas_enabled %}<section class="nw-worlds" aria-labelledby="nw-knowledge-title">
   <div class="nw-section-title"><p class="nm-eyebrow">05 — 07 &nbsp; / &nbsp; ИСТОРИЯ И ЗНАНИЯ</p><h2 id="nw-knowledge-title">Музей чисел</h2><p>Отдельные проверяемые источники, формулы и символические традиции, которые не подменяют друг друга.</p></div>
   <div class="nw-grid nw-library-grid">
     {% if atlas_enabled %}<a class="nw-card nw-atlas" href="{{ url_for('numerology_atlas') }}"><div class="nw-card-copy"><span>05 / 1—9</span><h3>Атлас чисел</h3><p>Исходная библиотека символов и девять отдельных карточек.</p><b>Исследовать →</b></div><strong class="nw-library-art">Ⅰ · Ⅸ</strong></a>{% endif %}
     {% if atlas_enabled %}<a class="nw-card nw-loshu" href="{{ url_for('numerology_lo_shu') }}"><div class="nw-card-copy"><span>06 / 3×3</span><h3>Квадрат Ло Шу</h3><p>Историческая китайская структура и её математическое свойство.</p><b>Открыть квадрат →</b></div><strong class="nw-library-art">▦</strong></a>{% endif %}
     {% if atlas_enabled %}<a class="nw-card nw-arcana" href="{{ url_for('numerology_arcana') }}"><div class="nw-card-copy"><span>07 / СИМВОЛЫ</span><h3>Музей арканов</h3><p>История Таро и архивные соответствия в нашей библиотеке.</p><b>Открыть музей →</b></div><strong class="nw-library-art">✧</strong></a>{% endif %}
   </div>
-</section>
+</section>{% endif %}
 {% else %}
 <section class="nm-cab"><p class="nm-eyebrow">◇ &nbsp; ЛИЧНОЕ ПРОСТРАНСТВО</p><h1>Мой кабинет</h1><p>Привет, {{ g.user.login }}. Здесь твои наблюдения складываются в целостную картину. Ты сам решаешь, что она для тебя значит.</p></section>
+{% if feature_flags.get("daily_focus",true) %}<a class="nw-card nw-cycles" href="{{ url_for('daily_focus') }}"><div class="nw-card-copy"><span>СЕГОДНЯ · МОИ НАБЛЮДЕНИЯ</span><h3>Фокус дня</h3><p>Один вопрос, один небольшой шаг, вечерняя отметка. Не предсказание, а пространство личного выбора.</p><b>Выбрать фокус →</b></div></a>{% endif %}
 {% include "personality_map.html" %}
 <h2 class="pm-directory-title">Все личные пространства</h2>
 <section class="nw-grid nw-cab-grid" aria-label="Личные пространства">
-  <a class="nw-card nw-portrait" href="{{ url_for('change_route') }}"><div class="nw-card-copy"><span>↗ / ПРАКТИКА</span><h3>Маршрут изменений</h3><p>Мои цели, действия, месячные обзоры и собственные выводы.</p><b>Открыть маршрут →</b></div></a>
-  <a class="nw-card nw-cycles" href="{{ url_for('personality_lab') }}"><div class="nw-card-copy"><span>◇ / МОИ НАБЛЮДЕНИЯ</span><h3>Лаборатория личности</h3><p>8 сфер жизни, собственные оценки, графики и отдельный символический портрет.</p><b>Открыть лабораторию →</b></div></a>
-  <a class="nw-card nw-portrait" href="{{ url_for('scientific_profile') }}"><div class="nw-card-copy"><span>✦ / САМОПОЗНАНИЕ</span><h3>Психологический профиль</h3><p>Пять черт, интересы, личные ценности и собственные наблюдения.</p><b>Открыть профиль →</b></div></a>
-  <a class="nw-card nw-pair" href="{{ url_for('reflection_point') }}"><div class="nw-card-copy"><span>◈ / ЛИЧНЫЙ ЖУРНАЛ</span><h3>Точка осмысления</h3><p>Выгрузи сложную ситуацию из мыслей, получи другой взгляд и выбери собственный путь.</p><b>Открыть журнал →</b></div></a>
-  <a class="nw-card nw-library" href="{{ url_for('situation_library') }}"><div class="nw-card-copy"><span>◇ / ИСТОРИЯ И ПРАКТИКА</span><h3>Библиотека ситуаций</h3><p>188 жизненных ситуаций в восьми темах, вопросы и проверяемые источники для самостоятельного выбора.</p><b>Открыть библиотеку →</b></div></a>
-  <a class="nw-card nw-cycles" href="{{ url_for('development_book') }}"><div class="nw-card-copy"><span>▤ / LIBER VITAE</span><h3>Личная книга развития</h3><p>Твой профиль, графики, эксперименты и выбранные собственные выводы в PDF.</p><b>Собрать книгу →</b></div></a>
-  <a class="nw-card nw-portrait" href="{{ url_for('cabinet_reading') }}"><div class="nw-card-copy"><span>01 / ПОРТРЕТ</span><h3>Новый расчёт</h3><p>Подробный портрет по дню рождения, матрица, история и PDF.</p><b>Рассчитать →</b></div></a>
-  <a class="nw-card nw-pair" href="{{ url_for('numerology_pair') }}"><div class="nw-card-copy"><span>02 / ДВЕ ДАТЫ</span><h3>Совместимость</h3><p>Символическое сравнение двух портретов.</p><b>Открыть →</b></div></a>
-  <a class="nw-card nw-lila" href="{{ url_for('lila_home') }}"><div class="nw-card-copy"><span>03 / ИГРА</span><h3>Личная Лила</h3><p>Продолжить или начать символическое путешествие.</p><b>Моё поле →</b></div></a>
-  <a class="nw-card nw-cycles" href="{{ url_for('cabinet_cycles') }}"><div class="nw-card-copy"><span>04 / КАЛЕНДАРЬ</span><h3>Мои циклы</h3><p>Свои наблюдения и значения чисел календаря.</p><b>Календарь →</b></div></a>
+{% if feature_flags.get("change_route",true) %}  <a class="nw-card nw-portrait" href="{{ url_for('change_route') }}"><div class="nw-card-copy"><span>↗ / ПРАКТИКА</span><h3>Маршрут изменений</h3><p>Мои цели, действия, месячные обзоры и собственные выводы.</p><b>Открыть маршрут →</b></div></a>{% endif %}
+{% if feature_flags.get("personality",true) %}  <a class="nw-card nw-cycles" href="{{ url_for('personality_lab') }}"><div class="nw-card-copy"><span>◇ / МОИ НАБЛЮДЕНИЯ</span><h3>Лаборатория личности</h3><p>8 сфер жизни, собственные оценки, графики и отдельный символический портрет.</p><b>Открыть лабораторию →</b></div></a>{% endif %}
+{% if feature_flags.get("scientific_profile",true) %}  <a class="nw-card nw-portrait" href="{{ url_for('scientific_profile') }}"><div class="nw-card-copy"><span>✦ / САМОПОЗНАНИЕ</span><h3>Психологический профиль</h3><p>Пять черт, интересы, личные ценности и собственные наблюдения.</p><b>Открыть профиль →</b></div></a>{% endif %}
+{% if feature_flags.get("reflection",true) %}  <a class="nw-card nw-pair" href="{{ url_for('reflection_point') }}"><div class="nw-card-copy"><span>◈ / ЛИЧНЫЙ ЖУРНАЛ</span><h3>Точка осмысления</h3><p>Выгрузи сложную ситуацию из мыслей, получи другой взгляд и выбери собственный путь.</p><b>Открыть журнал →</b></div></a>{% endif %}
+{% if feature_flags.get("situation_library",true) %}  <a class="nw-card nw-library" href="{{ url_for('situation_library') }}"><div class="nw-card-copy"><span>◇ / ИСТОРИЯ И ПРАКТИКА</span><h3>Библиотека ситуаций</h3><p>188 жизненных ситуаций в восьми темах, вопросы и проверяемые источники для самостоятельного выбора.</p><b>Открыть библиотеку →</b></div></a>{% endif %}
+{% if feature_flags.get("development_book",true) %}  <a class="nw-card nw-cycles" href="{{ url_for('development_book') }}"><div class="nw-card-copy"><span>▤ / LIBER VITAE</span><h3>Личная книга развития</h3><p>Твой профиль, графики, эксперименты и выбранные собственные выводы в PDF.</p><b>Собрать книгу →</b></div></a>{% endif %}
+{% if feature_flags.get("portrait",true) %}  <a class="nw-card nw-portrait" href="{{ url_for('cabinet_reading') }}"><div class="nw-card-copy"><span>01 / ПОРТРЕТ</span><h3>Новый расчёт</h3><p>Подробный портрет по дню рождения, матрица, история и PDF.</p><b>Рассчитать →</b></div></a>{% endif %}
+{% if feature_flags.get("pair",true) %}  <a class="nw-card nw-pair" href="{{ url_for('numerology_pair') }}"><div class="nw-card-copy"><span>02 / ДВЕ ДАТЫ</span><h3>Совместимость</h3><p>Символическое сравнение двух портретов.</p><b>Открыть →</b></div></a>{% endif %}
+{% if feature_flags.get("lila",true) %}  <a class="nw-card nw-lila" href="{{ url_for('lila_home') }}"><div class="nw-card-copy"><span>03 / ИГРА</span><h3>Личная Лила</h3><p>Продолжить или начать символическое путешествие.</p><b>Моё поле →</b></div></a>{% endif %}
+{% if feature_flags.get("cycles",true) %}  <a class="nw-card nw-cycles" href="{{ url_for('cabinet_cycles') }}"><div class="nw-card-copy"><span>04 / КАЛЕНДАРЬ</span><h3>Мои циклы</h3><p>Свои наблюдения и значения чисел календаря.</p><b>Календарь →</b></div></a>{% endif %}
   {% if atlas_enabled %}<a class="nw-card nw-atlas" href="{{ url_for('numerology_atlas') }}"><div class="nw-card-copy"><span>05 / АТЛАС</span><h3>Музей чисел</h3><p>Числа 1–9, Ло Шу, арканы.</p><b>Открыть →</b></div></a>{% endif %}
   {% if bridge_enabled %}<a class="nw-card nw-telegram" href="{{ url_for('telegram_settings') }}"><div class="nw-card-copy"><span>↔ / СВЯЗЬ</span><h3>Telegram</h3><p>{{ '✓ Подключён' if linked else 'Одноразовый вход через личного бота.' }}</p><b>Настройки →</b></div></a>{% endif %}
   {% if archived %}<a class="nw-card nw-archive" href="{{ url_for('graph') }}"><div class="nw-card-copy"><span>▤ / АРХИВ</span><h3>Архив прежних маршрутов</h3><p>Сохранено направлений: {{ archived }}. Эти записи не удалены.</p><b>Открыть архив →</b></div></a>{% endif %}
@@ -60,4 +73,4 @@
 {% if readings %}<ul>{% for row in readings %}<li><a href="{{ url_for('cabinet_reading',id=row.id) }}">{{ row.birth }} · Открыть расчёт →</a><small>Дата сохранения: {{ row.saved[:10] }}</small></li>{% endfor %}</ul>{% else %}<p>Здесь будут только отчёты, которые ты явно сохранишь.</p>{% endif %}
 </section>
 {% endif %}
-</main><footer class="nm-shell nm-footer"><div><b>◇ NUMEROLOGY</b><small>Символическая интерпретация · отдельный продукт OmniFactory</small></div><div><small>Автор: Yevhenii Bondariev</small><small>Данные расчёта не передаются в GEN-OS.</small></div></footer></body></html>
+</main><footer class="nm-shell nm-footer"><div><b>◇ NUMEROLOGY</b><small>Символическая интерпретация · отдельный продукт OmniFactory</small></div><div><small>Автор: Yevhenii Bondariev</small><small>Личные данные остаются в отдельном пространстве.</small></div></footer></body></html>

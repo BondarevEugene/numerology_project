@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Фокус дня · Numerology</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='daily-focus.css') }}">
+</head>
+<body>
+<header class="nm-shell nm-header"><a class="nm-logo" href="{{ url_for('home') }}">◇ NUMEROLOGY</a><nav><a href="{{ url_for('cabinet') }}">← Кабинет</a><a href="{{ url_for('personality_lab') }}">Личная лаборатория</a></nav></header>
+<main class="nm-shell df">
+<section class="df-hero"><div><p class="nm-eyebrow">Личное пространство</p><h1>Фокус <em>дня</em></h1><p>Один вопрос к себе. Один небольшой шаг, если захочешь. Не нужно успевать всё сразу.</p><span class="df-date">Сегодня · {{ day }} · Киев</span></div>
+<svg class="df-art" viewBox="0 0 320 240" aria-hidden="true"><g fill="none" stroke-width="1.2"><circle cx="160" cy="120" r="94" stroke="#7a927f" stroke-dasharray="2 8"/><circle cx="160" cy="120" r="73" stroke="#c8a97d"/><ellipse cx="160" cy="120" rx="125" ry="48" transform="rotate(-32 160 120)" stroke="#9bb7b1"/><ellipse cx="160" cy="120" rx="125" ry="48" transform="rotate(32 160 120)" stroke="#8aa5ba"/><path d="M160 35L203 120 160 205 117 120Z" stroke="#dbbf8c"/><circle cx="160" cy="120" r="26" fill="#d0ae76" fill-opacity=".13" stroke="#dbbf8c"/><circle cx="160" cy="120" r="6" fill="#e3c68e" stroke="none"/><circle cx="250" cy="72" r="5" fill="#a7cfc3" stroke="none"/></g></svg>
+</section>
+<div class="df-journey"><div><span>01</span><b>Утром</b><small>Выбрать важное</small></div><div><span>02</span><b>В течение дня</b><small>Попробовать шаг</small></div><div><span>03</span><b>Вечером</b><small>Отметить свой опыт</small></div></div>
+{% if error %}<p class="df-alert" role="alert">{{ error }}</p>{% endif %}
+{% macro feedback(row) %}
+<div class="df-feedback" aria-label="Моя отметка">
+  <p>Как прошло? Можно отметить в любое удобное время.</p>
+  <div class="df-feedback-actions">
+  {% for status,useful,label in [('tried','1','Попробовал · полезно'),('tried','0','Попробовал · не помогло'),('tried','','Попробовал · пока не знаю'),('skipped','','Пропустил'),('planned','','Убрать отметку')] %}
+  <form method="post" action="{{ url_for('daily_focus',page=page) }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="feedback"><input type="hidden" name="entry" value="{{ row.id }}"><input type="hidden" name="status" value="{{ status }}"><input type="hidden" name="useful" value="{{ useful }}">
+  <button class="df-button{% if row.status==status and ((row.useful is none and useful=='') or (row.useful is not none and row.useful|string==useful)) %} df-selected{% endif %}" type="submit">{{ label }}</button></form>
+  {% endfor %}
+  </div>
+  <p class="df-note">Пропустить — нормально. Отметка не оценивает тебя, твои способности или здоровье.</p>
+</div>
+{% endmacro %}
+{% macro controls(row) %}
+<details class="df-details"><summary>Изменить вопрос, шаг или символ</summary>
+<form class="df-form" method="post" action="{{ url_for('daily_focus',page=page) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="entry" value="{{ row.id }}"><input type="hidden" name="action" value="edit"><label>Мой вопрос<textarea name="question" maxlength="180" required rows="2">{{ row.question }}</textarea></label><label>Мой небольшой шаг<textarea name="step" maxlength="300" required rows="3">{{ row.step }}</textarea></label><label>Символическая тема (необязательно)<select name="symbol"><option value=""{% if row.symbol is none %} selected{% endif %}>Без символа</option>{% for number,theme in symbols.items() %}<option value="{{ number }}"{% if row.symbol==number %} selected{% endif %}>{{ number }} · {{ theme }}</option>{% endfor %}</select></label><label class="df-check"><input type="checkbox" name="confirm" value="1" required> Подтверждаю изменение. Если изменю вопрос или шаг, прежняя отметка результата будет очищена.</label><button class="df-button df-primary" type="submit">Сохранить изменения</button></form></details>
+<details class="df-details"><summary>Удалить эту запись</summary><form class="df-form" method="post" action="{{ url_for('daily_focus',page=page) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="entry" value="{{ row.id }}"><input type="hidden" name="action" value="delete"><label class="df-check"><input type="checkbox" name="confirm" value="1" required> Удалить фокус и результат только из этого журнала. Другие записи не меняются; резервные копии могут храниться до их ротации.</label><button class="df-button" type="submit">Удалить</button></form></details>
+{% endmacro %}
+<section class="df-card" id="today"><p class="nm-eyebrow">Сегодня</p>
+{% if entry %}
+<div class="df-entry-head"><h2><span class="df-icon" aria-hidden="true">{{ by_key[entry.domain].icon }}</span> {{ by_key[entry.domain].label }}</h2><span class="df-badge">{{ statuses[entry.status] }}{% if entry.useful==1 %} · полезно{% elif entry.useful==0 %} · не помогло{% endif %}</span></div>
+<p class="df-note">{% if entry.basis=="lab" %}Основа: твоя самооценка {{ entry.rating_value }}/10 от {{ entry.rating_day }}, сохранённая при выборе фокуса. Это не диагноз и не оценка личности.{% else %}Основа: ты сам выбрал эту сферу жизни.{% endif %}</p>
+<div class="df-prompt"><article><span>Вопрос к себе</span><h3>{{ entry.question }}</h3></article><article><span>Маленький шаг</span><p>{{ entry.step }}</p></article></div>
+{% if entry.symbol is not none %}<aside class="df-symbol"><span aria-hidden="true">{{ entry.symbol }}</span><div><b>{{ symbols[entry.symbol] }}</b><p>Символическая тема для размышления, выбранная тобой. Не прогноз. Она не определяла вопрос или действие.</p></div></aside>{% endif %}
+{{ feedback(entry) }}{{ controls(entry) }}
+{% else %}
+<h2>Что хочется поддержать сегодня?</h2><p>Выбери сферу сам или попроси предложить одну по своим сохранённым оценкам. Ничего не сохраняется до твоего подтверждения.</p>
+<form class="df-form" method="post" action="{{ url_for('daily_focus') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="create">
+<fieldset class="df-fieldset"><legend>Основа моего фокуса</legend><div class="df-domains">
+{% for domain in domains %}<label class="df-domain"><input type="radio" name="basis" value="{{ domain.key }}" required><span aria-hidden="true">{{ domain.icon }}</span><b>{{ domain.label }}</b></label>{% endfor %}
+{% if lab %}<label class="df-domain df-lab-choice"><input type="radio" name="basis" required value="lab"><span aria-hidden="true">◎</span><div><b>По моим оценкам</b><small>Из последней даты с отметками ({{ lab.day }}): {{ by_key[lab.domain].label }} · {{ lab.value }}/10. Выбирается из реально оценённых сфер с самой низкой самооценкой; при равенстве — первая по порядку списка. Это только предложение, ты можешь выбрать любую сферу сам.</small></div></label>{% endif %}
+</div>{% if not lab %}<p class="df-note">Ещё нет оценок в <a href="{{ url_for('personality_lab') }}">личной лаборатории</a>. Ручной выбор работает без них.</p>{% endif %}</fieldset>
+<label>Символ числа дня <small>(необязательно, только образ для размышления)</small><select name="symbol"><option value="">Без символа</option>{% for number,theme in symbols.items() %}<option value="{{ number }}">{{ number }} · {{ theme }}</option>{% endfor %}</select></label>
+<p class="df-note">Число выбираешь ты. Оно никак не влияет на полезный шаг, не предсказывает день и не определяет твои качества.</p>
+<label class="df-check"><input type="checkbox" name="consent" value="1" required> Сохранить мой фокус в личном кабинете; при выборе оценки также сохранится её дата и значение.</label>
+<button type="submit" class="df-button df-primary">Выбрать фокус дня</button></form>
+{% endif %}
+</section>
+<section class="df-card"><p class="nm-eyebrow">Моя неделя</p><h2>Как складывается практика</h2><p>Последние 7 календарных дней, включая сегодня. Только реальные отметки; пустой день не означает, что ты бездействовал.</p>
+<div class="df-stats"><article><strong data-count="saved">{{ current.saved }}</strong><span>Фокусов сохранено</span></article><article><strong data-count="tried">{{ current.tried }}</strong><span>Попробовано</span></article><article><strong data-count="skipped">{{ current.skipped }}</strong><span>Пропущено</span></article><article><strong data-count="planned">{{ current.planned }}</strong><span>Без отметки</span></article></div>
+<div class="df-week" aria-label="Отметки за семь дней">
+{% for item in current.days %}<div class="df-day df-{{ item.status }}"><time datetime="{{ item.day }}">{{ item.day[5:] }}</time><span aria-hidden="true">{% if item.status=="tried" %}✓{% elif item.status=="skipped" %}—{% elif item.status=="planned" %}◔{% else %}·{% endif %}</span><small>{% if item.status=="empty" %}Нет записи{% else %}{{ statuses[item.status] }}{% endif %}</small></div>{% endfor %}
+</div>
+<div class="df-outcomes"><span><b>{{ current.useful }}</b> полезно</span><span><b>{{ current.not_useful }}</b> не помогло</span><span><b>{{ current.unrated }}</b> ещё не оценено</span></div>
+{% if current.saved or previous.saved %}<p class="df-compare">В предыдущие 7 дней: сохранено {{ previous.saved }}, попробовано {{ previous.tried }}, пропущено {{ previous.skipped }}, отмечено полезным {{ previous.useful }}. Это сравнение числа записей, не оценка развития.</p>{% endif %}
+</section>
+<section id="history" class="df-card"><p class="nm-eyebrow">История</p><h2>Мои прошлые дни</h2>
+{% for row in history %}<details class="df-history"><summary><span>{{ row.day }}</span><b>{{ by_key[row.domain].label }}</b><small>{{ statuses[row.status] }}{% if row.useful==1 %} · полезно{% elif row.useful==0 %} · не помогло{% endif %}</small></summary><div class="df-prompt"><article><span>Вопрос</span><p>{{ row.question }}</p></article><article><span>Шаг</span><p>{{ row.step }}</p></article></div>{% if row.basis=="lab" %}<p class="df-note">Сохранённая с этим фокусом самооценка {{ row.rating_value }}/10 от {{ row.rating_day }}.</p>{% endif %}{% if row.symbol is not none %}<p class="df-note">Символическая тема: {{ row.symbol }} · {{ symbols[row.symbol] }}. Не прогноз.</p>{% endif %}{{ feedback(row) }}{{ controls(row) }}</details>{% else %}<p>Пока нет прошлых записей. Начни, когда захочешь.</p>{% endfor %}
+{% if pages>1 %}<nav class="df-pagination" aria-label="Страницы истории">{% if page>1 %}<a href="{{ url_for('daily_focus',page=page-1) }}#history">← Новее</a>{% endif %}<span>{{ page }} из {{ pages }}</span>{% if page<pages %}<a href="{{ url_for('daily_focus',page=page+1) }}#history">Старее →</a>{% endif %}</nav>{% endif %}
+</section>
+<footer class="df-footer"><b>Только для тебя</b> · записи привязаны к твоему аккаунту, без публичных ссылок. Нет автоматических сообщений, внешних запросов или ИИ-разбора. Не добавляй пароли, документы, контакты и чужие личные сведения. Это не защищённый сейф, диагноз или руководство к финансовым, медицинским и иным серьёзным решениям. <a href="{{ url_for('cabinet') }}">В кабинет</a>.</footer>
+</main>
+</body></html>

@@ -13,6 +13,7 @@ from pathlib import Path
 import telegram_bridge as bridge
 from flask import (
     Flask,
+    Response,
     abort,
     g,
     jsonify,
@@ -125,9 +126,28 @@ def create_app(settings=None):
         ).fetchone()
         return row[0] if row else None
 
+    # These routes contain only editorial material, no dates or private records.
+    public_endpoints = {"home", "public_articles", "public_article", "robots", "sitemap",
+                        "numerology_atlas", "numerology_atlas_number", "numerology_lo_shu", "numerology_arcana"}
+    feature_routes = {
+        "daily_focus": "daily_focus", "personality_lab": "personality",
+        "scientific_profile": "scientific_profile", "reflection_point": "reflection",
+        "change_route": "change_route", "cabinet_cycles": "cycles", "numerology_pair": "pair",
+        "cabinet_reading": "portrait", "personality_map_portrait": "portrait",
+        "lila_home": "lila", "lila_game": "lila", "lila_start": "lila", "lila_action": "lila",
+        "development_book": "development_book", "situation_library": "situation_library",
+        "numerology_atlas": "atlas", "numerology_atlas_number": "atlas", "numerology_lo_shu": "atlas",
+        "numerology_arcana": "atlas", "public_articles": "public_library",
+        "public_article": "public_library",
+    }
+
     @app.before_request
     def authenticate():
         if request.endpoint in {"reflection_point", "change_route"}:
+            request.max_content_length = 24_000
+        if request.endpoint == "admin_knowledge":
+            request.max_content_length = 128_000
+        elif request.endpoint == "numerology_admin_articles":
             request.max_content_length = 24_000
         g.user = None
         user_id = session.get("uid")
@@ -140,9 +160,18 @@ def create_app(settings=None):
             if not g.user or recovery_epoch(user_id) != session.get("recovery_epoch"):
                 session.clear()
                 g.user = None
+        if app.config["SUITE_ENABLED"]:
+            from numerology_admin import feature_enabled, is_suspended
+            if g.user and is_suspended(db, g.user["id"]):
+                session.clear()
+                g.user = None
+                abort(403)
+            if request.endpoint in feature_routes and not feature_enabled(db, feature_routes[request.endpoint]):
+                abort(404)
         if request.method == "POST" and request.endpoint not in {
             "telegram_claim",
             "telegram_issue",
+            "numerology_admin_api_features",
         }:
             expected = session.get("csrf", "")
             supplied = request.form.get("csrf", "")
@@ -156,7 +185,13 @@ def create_app(settings=None):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        indexable = (app.config["SUITE_ENABLED"] and request.method in {"GET", "HEAD"}
+                     and request.endpoint in public_endpoints and not request.args
+                     and response.status_code == 200 and not g.user)
+        response.headers["X-Robots-Tag"] = "index, follow" if indexable else "noindex, nofollow"
+        if indexable and request.endpoint not in {"sitemap", "robots"}:
+            from urllib.parse import quote
+            response.headers["Link"] = '<https://numerologyportal-production.up.railway.app' + quote(request.path) + '>; rel="canonical"'
         response.headers["Content-Security-Policy"] = (
             "default-src 'none'; style-src 'self'; form-action 'self'; "
             "img-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'"
@@ -165,16 +200,29 @@ def create_app(settings=None):
 
     @app.context_processor
     def form_helpers():
-        if "csrf" not in session:
+        if "csrf" not in session and (request.endpoint not in public_endpoints or g.user):
             session["csrf"] = secrets.token_urlsafe(32)
+        flags = {}
+        role = None
+        if app.config["SUITE_ENABLED"]:
+            from numerology_admin import FEATURES, admin_role, feature_enabled
+            flags = {key: feature_enabled(db, key) for key in FEATURES}
+            role = admin_role(db) if g.user else None
         return {
-            "csrf": session["csrf"],
+            "csrf": session.get("csrf", ""),
             "bridge_enabled": enabled,
             "suite_enabled": app.config["SUITE_ENABLED"],
-            "atlas_enabled": app.config["NUMEROLOGY_ATLAS_ENABLED"],
+            "atlas_enabled": app.config["NUMEROLOGY_ATLAS_ENABLED"] and flags.get("atlas", True),
+            "feature_flags": flags,
+            "admin_role": role,
         }
 
     def sign_in(uid):
+        if app.config["SUITE_ENABLED"]:
+            from numerology_admin import is_suspended
+            if is_suspended(db, uid):
+                session.clear()
+                abort(403)
         session.clear()
         session.permanent = True
         session["uid"] = uid
@@ -665,13 +713,20 @@ def create_app(settings=None):
 
     if app.config["SUITE_ENABLED"]:
         from change_route import register as register_change_route
+        from daily_focus import register as register_focus
         from development_book import register as register_book
+        from knowledge_admin import register as register_knowledge_admin
         from lila_portal import register as register_lila
+        from numerology_admin import register as register_admin
         from numerology_atlas import register as register_atlas
         from numerology_cycles import register as register_cycles
         from numerology_pair import register as register_pair
         from personality_lab import register as register_lab
         from personality_map import register as register_map
+        from public_articles import PUBLIC_ENDPOINTS as ARTICLE_ENDPOINTS
+        from public_articles import register as register_articles
+        from public_encyclopedia import PUBLIC_ENDPOINTS as ENCYCLOPEDIA_ENDPOINTS
+        from public_encyclopedia import register as register_encyclopedia
         from reflection_point import register as register_reflection
         from scientific_profile import register as register_profile
         from situation_library import register as register_situations
@@ -686,7 +741,40 @@ def create_app(settings=None):
         register_book(app, db)
         register_map(app, db)
         register_change_route(app, db)
+        register_admin(app, db)
+        register_knowledge_admin(app, db)
+        register_focus(app, db)
+        register_articles(app, db)
+        register_encyclopedia(app, db)
+        public_endpoints.update(ARTICLE_ENDPOINTS)
+        public_endpoints.update(ENCYCLOPEDIA_ENDPOINTS)
+        feature_routes.update({endpoint: "public_library" for endpoint in ENCYCLOPEDIA_ENDPOINTS})
         if app.config["NUMEROLOGY_ATLAS_ENABLED"]:
             register_atlas(app, db)
+
+        @app.get("/robots.txt")
+        def robots():
+            return Response("User-agent: *\nDisallow: /cabinet\nDisallow: /admin\nDisallow: /api\nDisallow: /graph\nDisallow: /telegram\nDisallow: /login\nDisallow: /register\nDisallow: /owner-recovery\nSitemap: https://numerologyportal-production.up.railway.app/sitemap.xml\n", mimetype="text/plain")
+
+        @app.get("/sitemap.xml")
+        def sitemap():
+            from xml.etree.ElementTree import Element, SubElement, tostring
+
+            from numerology_admin import feature_enabled, published_articles
+            from situation_cases import CASES
+
+            paths = ["/"]
+            if feature_enabled(db, "public_library"):
+                paths += ["/learn", "/learn/matrix", "/learn/evidence", "/learn/practice",
+                          "/learn/situations", "/articles"]
+                paths += [f"/learn/numbers/{n}" for n in range(1, 10)]
+                paths += [f"/learn/situations/{case.id}" for case in CASES]
+                paths += [url_for("public_article", slug=row["slug"]) for row in published_articles(db)]
+            if app.config["NUMEROLOGY_ATLAS_ENABLED"] and feature_enabled(db, "atlas"):
+                paths += ["/atlas", "/atlas/lo-shu", "/atlas/arcana"]
+            root = Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+            for path in paths:
+                SubElement(SubElement(root, "url"), "loc").text = "https://numerologyportal-production.up.railway.app" + path
+            return Response(tostring(root, encoding="utf-8", xml_declaration=True), mimetype="application/xml")
 
     return app

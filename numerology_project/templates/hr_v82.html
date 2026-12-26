@@ -94,7 +94,7 @@
       <p>Введи дату рождения. Появятся квадрат Пифагора, архетип и его архивная трактовка. PDF можно скачать без регистрации.</p>
     </section>
     {% endif %}
-    <footer>GENESIS HR® · Intelligence Systems · Архивная редакция</footer>
+    <footer>{% if request.script_root == "/numerology" %}NUMEROLOGY · Краткий символический расчёт · Yevhenii Bondariev · <a href="/learn">Энциклопедия</a>{% else %}GENESIS HR® · Intelligence Systems · Архивная редакция{% endif %}</footer>
   </main>
 </body>
 </html>
