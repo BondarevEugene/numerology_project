@@ -513,7 +513,7 @@ def _cover_art(pal):
             d,
             26,
             13,
-            "GENESIS  /  PERSONAL EDITION",
+            "NUMEROLOGY  /  PERSONAL EDITION",
             size=8,
             color=pal.LIGHT_GOLD,
             font="NumBold",

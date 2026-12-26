@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ page_title }} · Numerology</title>
+<meta name="description" content="{{ description }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='public-encyclopedia.css') }}">
+</head>
+<body class="pe-body">
+<a class="pe-skip" href="#learn-content">Перейти к содержанию</a>
+<header class="nm-shell nm-header">
+  <a class="nm-logo" href="{{ url_for('home') }}"><span aria-hidden="true">◇</span> NUMEROLOGY</a>
+  <nav aria-label="Главное меню">
+    <a href="{{ url_for('public_encyclopedia_home') }}" aria-current="page">Энциклопедия</a>
+    <a href="/articles">Статьи</a>
+    {% if atlas_enabled %}<a href="/atlas">Музей чисел</a>{% endif %}
+    {% if g.user %}<a href="{{ url_for('cabinet') }}">Кабинет</a>{% endif %}
+  </nav>
+</header>
+<main class="nm-shell pe-main" id="learn-content">
+  <nav class="pe-tabs" aria-label="Разделы открытой энциклопедии">
+    <a href="{{ url_for('public_encyclopedia_home') }}"{% if view in ('home','number') %} aria-current="page"{% endif %}><span aria-hidden="true">✦</span> Числа</a>
+    <a href="{{ url_for('public_encyclopedia_matrix') }}"{% if view == 'matrix' %} aria-current="page"{% endif %}><span aria-hidden="true">▦</span> Матрица</a>
+    <a href="{{ url_for('public_encyclopedia_cases') }}"{% if view in ('cases','case') %} aria-current="page"{% endif %}><span aria-hidden="true">◎</span> Ситуации</a>
+    <a href="{{ url_for('public_encyclopedia_practice') }}"{% if view == 'practice' %} aria-current="page"{% endif %}><span aria-hidden="true">◇</span> Практикум</a>
+    <a href="{{ url_for('public_encyclopedia_evidence') }}"{% if view == 'evidence' %} aria-current="page"{% endif %}><span aria-hidden="true">ⓘ</span> Источники</a>
+  </nav>
+
+  {% macro symbolic_notice() %}
+  <aside class="pe-notice"><span aria-hidden="true">ⓘ</span><div><strong>Символ, не результат теста</strong><p>Это авторская традиция Numerology для саморефлексии и развлечения. Числа не измеряют характер, здоровье, способности или будущее. Проверяй образы своим опытом, а важные решения принимай по фактам.</p></div></aside>
+  {% endmacro %}
+
+  {% macro source_card(source) %}
+  <article class="pe-source">
+    <span class="pe-label">{{ source[0] }}</span>
+    <h3>{{ source[1] }}</h3>
+    <p>{{ source[3] }}</p>
+    <a href="{{ source[2] }}" rel="noopener noreferrer" target="_blank">Читать первоисточник ↗</a>
+  </article>
+  {% endmacro %}
+
+  {% macro number_nav(endpoint, current) %}
+  <nav class="pe-number-nav" aria-label="Выбрать число">
+    {% for n in digits %}<a href="{{ url_for(endpoint, number=n) }}"{% if n == current %} aria-current="page"{% endif %} aria-label="Число {{ n }}">{{ n }}</a>{% endfor %}
+  </nav>
+  {% endmacro %}
+
+  {% if view == "home" %}
+  <section class="pe-hero pe-home-hero">
+    <div class="pe-hero-copy">
+      <p class="pe-label">NUMEROLOGY / ОТКРЫТАЯ ЭНЦИКЛОПЕДИЯ</p>
+      <h1>Числа, образы<br><em>и вопросы к себе.</em></h1>
+      <p class="pe-lead">Исследуй редакционные истории девяти чисел, структуру психоматрицы и реальные способы размышлять над жизненными дилеммами. Здесь не нужна дата рождения или регистрация.</p>
+      <div class="pe-actions"><a class="nm-primary" href="#numbers">Начать исследование ↓</a><a href="{{ url_for('public_encyclopedia_evidence') }}">Что можно считать знанием? →</a></div>
+      <small>Открытое чтение. Никаких персональных результатов и скрытого профилирования по выбранному числу.</small>
+    </div>
+    <div class="pe-orbit-wrap">
+      <svg class="pe-orbit" viewBox="0 0 360 360" aria-hidden="true" focusable="false">
+        <defs><radialGradient id="pe-glow"><stop offset="0" stop-color="#75a8a0" stop-opacity=".2"/><stop offset="1" stop-color="#75a8a0" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="180" cy="180" r="171" fill="url(#pe-glow)"/>
+        <circle cx="180" cy="180" r="157" class="pe-orbit-outline"/><circle cx="180" cy="180" r="132" class="pe-orbit-outline pe-dash"/>
+        <circle cx="180" cy="180" r="92" class="pe-orbit-outline"/>
+        <g class="pe-orbit-turn"><ellipse cx="180" cy="180" rx="163" ry="76" transform="rotate(-35 180 180)" class="pe-orbit-teal"/><ellipse cx="180" cy="180" rx="147" ry="61" transform="rotate(41 180 180)" class="pe-orbit-gold"/></g>
+        {% for n,x,y in orbit %}<line x1="180" y1="180" x2="{{ x }}" y2="{{ y }}" class="pe-orbit-spoke"/><circle cx="{{ x }}" cy="{{ y }}" r="17" class="pe-orbit-node"/><text x="{{ x }}" y="{{ y+5 }}" text-anchor="middle" class="pe-orbit-number">{{ n }}</text>{% endfor %}
+        <circle cx="180" cy="180" r="55" class="pe-orbit-core"/><text x="180" y="173" text-anchor="middle" class="pe-orbit-center">1—9</text><text x="180" y="196" text-anchor="middle" class="pe-orbit-caption">ОБРАЗЫ</text>
+      </svg>
+      <div class="pe-orbit-note"><span aria-hidden="true">◇</span> Справочная карта, без расчёта даты</div>
+    </div>
+  </section>
+  <section class="pe-metrics" aria-label="Фактическое содержание библиотеки">
+    <div><b>09</b><span>глубоких статей</span></div><div><b>{{ total_practices }}</b><span>редакционных практик</span></div><div><b>{{ total }}</b><span>вымышленных ситуаций</span></div><div><b>08</b><span>жизненных тем</span></div>
+  </section>
+  {{ symbolic_notice() }}
+  <section id="numbers" class="pe-section">
+    <header class="pe-section-title"><p class="pe-label">01 / ЧИСЛА</p><h2>Девять самостоятельных образов</h2><p>Каждая статья включает восемь тем, расширенные пояснения, практические вопросы и редакционные примеры. Выбирай любой образ.</p></header>
+    <div class="pe-number-grid">
+      {% for card in cards %}
+      <a href="{{ url_for('public_encyclopedia_number', number=card.number) }}" class="pe-number-card pe-tone-{{ card.number }}">
+        <span class="pe-number-ghost" aria-hidden="true">{{ "%02d"|format(card.number) }}</span>
+        <span class="pe-number-medal" aria-hidden="true">{{ card.mark }}</span><span class="pe-label">ЧИСЛО {{ card.number }}</span>
+        <h3>{{ card.title }}</h3><p>{{ card.theme }}</p><span class="pe-card-bottom">8 тем · Читать статью <b aria-hidden="true">↗</b></span>
+      </a>
+      {% endfor %}
+    </div>
+    <p class="pe-small">{{ origin }} · авторский русский каталог · символическая интерпретация</p>
+  </section>
+  <section class="pe-section">
+    <header class="pe-section-title"><p class="pe-label">02 / МАСТЕРСКАЯ</p><h2>От интереса к действию</h2></header>
+    <div class="pe-feature-grid">
+      <a class="pe-feature" href="{{ url_for('public_encyclopedia_matrix') }}"><span class="pe-feature-icon" aria-hidden="true">▦</span><div><span class="pe-label">ИНТЕРАКТИВ</span><h3>Разобрать матрицу</h3><p>9 ячеек × 4 категории повторений. Без персонального расчёта.</p><b>Открыть мастерскую →</b></div></a>
+      <a class="pe-feature" href="{{ url_for('public_encyclopedia_cases') }}"><span class="pe-feature-icon" aria-hidden="true">◎</span><div><span class="pe-label">АТЛАС ДИЛЕММ</span><h3>{{ total }} ситуаций</h3><p>Вымышленные сюжеты в восьми темах: поиск, вопросы, возможные шаги.</p><b>Исследовать библиотеку →</b></div></a>
+      <a class="pe-feature" href="{{ url_for('public_encyclopedia_practice') }}"><span class="pe-feature-icon" aria-hidden="true">◇</span><div><span class="pe-label">ЛИЧНЫЙ ВЫБОР</span><h3>Практикум самонаблюдения</h3><p>Выбери вопрос и один обратимый шаг, который можешь проверить сам.</p><b>Открыть упражнения →</b></div></a>
+      <a class="pe-feature" href="{{ url_for('public_encyclopedia_evidence') }}"><span class="pe-feature-icon" aria-hidden="true">ⓘ</span><div><span class="pe-label">МЕТОД И ПРЕДЕЛ</span><h3>Границы доказательности</h3><p>Где символическая интерпретация, где арифметика и где научное измерение.</p><b>Различать источники →</b></div></a>
+      <a class="pe-feature" href="/articles"><span class="pe-feature-icon" aria-hidden="true">✧</span><div><span class="pe-label">РЕДАКЦИЯ</span><h3>Статьи и материалы</h3><p>Новые публикации, истории и общеобразовательные материалы проекта.</p><b>Открыть журнал →</b></div></a>
+      {% if atlas_enabled %}<a class="pe-feature" href="/atlas"><span class="pe-feature-icon" aria-hidden="true">Ⅰ</span><div><span class="pe-label">КУЛЬТУРНЫЙ КОНТЕКСТ</span><h3>Музей чисел</h3><p>Архивные традиции, Ло Шу и музейные сведения о картах.</p><b>Открыть музей →</b></div></a>{% endif %}
+    </div>
+  </section>
+
+  {% elif view == "number" %}
+  <a class="pe-back" href="{{ url_for('public_encyclopedia_home') }}#numbers">← Все девять статей</a>
+  <section class="pe-hero pe-number-hero pe-tone-{{ card.number }}">
+    <div><p class="pe-label">ЧИСЛО {{ "%02d"|format(card.number) }} / 09 · РЕДАКЦИОННЫЙ ОБРАЗ</p>
+      <h1>{{ card.title }}</h1><p class="pe-lead">{{ card.theme }}</p>
+      <blockquote class="pe-motto">{{ card.motto }}<cite>Девиз образа в редакции Numerology</cite></blockquote>
+      <p class="pe-small">{{ origin }} · выбор числа не определяет, кто ты.</p>
+    </div><div class="pe-emblem" aria-hidden="true"><i></i><span>{{ card.mark }}</span><b>{{ card.number }}</b></div>
+  </section>
+  {{ symbolic_notice() }}
+  {{ number_nav('public_encyclopedia_number', card.number) }}
+  <section class="pe-section">
+    <header class="pe-section-title"><p class="pe-label">КАРТА СЮЖЕТА</p><h2>Три ракурса образа</h2><p>Редакционные метафоры для поиска подходящих вопросов; не результаты оценки человека.</p></header>
+    <div class="pe-visual-grid">
+      {% for label in ("Образ ресурса", "Образ риска", "Вариант развития") %}
+      <article class="pe-visual pe-visual-{{ loop.index }}"><span class="pe-label">{{ "%02d"|format(loop.index) }} / {{ label }}</span><h3>{{ card.visual[loop.index0] }}</h3><p>{{ card.visual[loop.index0+3] }}</p></article>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="pe-section">
+    <header class="pe-section-title"><p class="pe-label">01–08 / ПОЛНАЯ СТАТЬЯ</p><h2>Восемь тем для чтения</h2><p>Разворачивай пояснения и упражнения по интересу. Никакая тема не назначается автоматически.</p></header>
+    <nav class="pe-anchor-list" aria-label="Оглавление статьи">
+      {% for section in card.sections %}<a href="#theme-{{ loop.index }}"><b>{{ "%02d"|format(loop.index) }}</b><span>{{ section.title }}</span></a>{% endfor %}
+    </nav>
+    <div class="pe-deep-grid">
+      {% for section in card.sections %}
+      <article class="pe-reading" id="theme-{{ loop.index }}">
+        <header><span aria-hidden="true">{{ "%02d"|format(loop.index) }}</span><div><span class="pe-label">СИМВОЛИЧЕСКАЯ ТЕМА</span><h3>{{ section.title }}</h3></div></header>
+        <p class="pe-editorial-copy">{{ section.body }}</p>
+        <details><summary>Расширенное пояснение <span aria-hidden="true">＋</span></summary><p class="pe-editorial-copy">{{ section.depth }}</p></details>
+        <details class="pe-practice-detail"><summary>Вопрос или упражнение <span aria-hidden="true">◇</span></summary><p>{{ section.practice }}</p><small>Сверь с фактической ситуацией. Ответ можно записать у себя; эта страница ничего не сохраняет.</small></details>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="pe-section">
+    <header class="pe-section-title"><p class="pe-label">ПРИМЕРЫ / НЕ ИСТОРИИ КЛИЕНТОВ</p><h2>В действии</h2></header>
+    <div class="pe-context-grid">{% for title,text in card.cases %}<article class="pe-reading"><span class="pe-label">РЕДАКЦИОННЫЙ ПРИМЕР {{ loop.index }}</span><h3>{{ title }}</h3><p class="pe-editorial-copy">{{ text }}</p></article>{% endfor %}</div>
+  </section>
+  <section class="pe-reading pe-article-resources">
+    <p class="pe-label">СВЯЗАННЫЕ ПУТИ</p><h2>Проверяй образ опытом</h2><p>Эта статья основана на авторской базе Numerology. Научные и исторические материалы отделены от символики; они не подтверждают число как психологическое измерение.</p>
+    <div class="pe-actions"><a class="nm-primary" href="{{ url_for('public_encyclopedia_practice', number=card.number) }}">Практикум →</a><a href="{{ url_for('public_encyclopedia_matrix', cell=card.number) }}">Ячейка матрицы →</a><a href="{{ url_for('public_encyclopedia_evidence') }}">Источники и пределы →</a></div>
+  </section>
+  {{ number_nav('public_encyclopedia_number', card.number) }}
+
+  {% elif view == "matrix" %}
+  <section class="pe-page-title">
+    <p class="pe-label">МАСТЕРСКАЯ / 3 × 3</p><h1>Психоматрица<br><em>без личного расчёта.</em></h1>
+    <p class="pe-lead">Выбери одну из девяти ячеек, а затем категорию повторений цифры. Сравни четыре разных редакционных комментария на одном условном примере.</p>
+  </section>
+  {{ symbolic_notice() }}
+  <section class="pe-matrix-layout">
+    <div class="pe-matrix-panel">
+      <p class="pe-label">УСЛОВНЫЙ КВАДРАТ</p><h2>Выбери ячейку</h2><p>Другие ячейки сохраняют демонстрационные значения. Это не психоматрица посетителя.</p>
+      <div class="pe-matrix-grid" aria-label="Девять ячеек условного квадрата">
+        {% for cell in cells %}<a href="{{ url_for('public_encyclopedia_matrix', cell=cell.number) }}"{% if cell.number == current.number %} aria-current="page"{% endif %} aria-label="Ячейка {{ cell.number }}: {{ cell.title }}"><small>{{ cell.number }}</small><strong>{{ cell.raw }}</strong><span>{{ cell.label }}</span></a>{% endfor %}
+      </div>
+      <div class="pe-matrix-key"><span>— &nbsp; 0</span><span>Цифры = повторения</span><span>3 = категория 3+</span></div>
+      <small>{{ origin }} · традиционная структура проекта, не математический тест личности.</small>
+    </div>
+    <article class="pe-reading pe-matrix-reading" id="matrix-reading">
+      <p class="pe-label">ЯЧЕЙКА {{ current.number }} / 09</p><h2>{{ current.title }}</h2>
+      <p>{{ current.meaning }}</p>
+      <h3>Условное количество повторений</h3>
+      <nav class="pe-count-nav" aria-label="Выбрать категорию повторений">{% for label in count_labels %}<a href="{{ url_for('public_encyclopedia_matrix', cell=current.number, count=loop.index0) }}#matrix-reading"{% if loop.index0 == current.count %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+      <div class="pe-insight"><span class="pe-label">СИМВОЛИЧЕСКИЙ КОММЕНТАРИЙ · {{ count_labels[current.count] }}</span><p>{{ current.reflection }}</p></div>
+      <p class="pe-small">Категория 0 не означает отсутствие качества, а 3+ не означает высокий уровень или преимущество. Здесь изменяется только текст редакционного ракурса.</p>
+      <a href="{{ url_for('public_encyclopedia_number', number=current.number) }}">Читать статью о числе {{ current.number }} →</a>
+    </article>
+  </section>
+  <section class="pe-section">
+    <header class="pe-section-title"><p class="pe-label">КАК РАЗЛИЧАТЬ</p><h2>От числа к вопросу, не к ярлыку</h2></header>
+    <div class="pe-flow-grid">
+      <article><b>01</b><h3>Арифметика</h3><p>В принятом алгоритме подсчитывают повторения цифр. Повторение — количество, не балл.</p></article>
+      <article><b>02</b><h3>Символика</h3><p>Категория количества выбирает разные авторские комментарии.</p></article>
+      <article><b>03</b><h3>Наблюдение</h3><p>При желании сравни вопрос с конкретным опытом. Не делай вывода только из числа.</p></article>
+    </div>
+    <p><a href="{{ url_for('public_encyclopedia_evidence') }}">Почему счёт цифр не является тестом личности →</a></p>
+  </section>
+
+  {% elif view == "cases" %}
+  <section class="pe-page-title">
+    <p class="pe-label">ЭТИКА / ИСТОРИЯ / {{ total }} ВЫМЫШЛЕННЫХ ИСТОРИЙ</p><h1>Библиотека<br><em>жизненных ситуаций.</em></h1>
+    <p class="pe-lead">Найди знакомую дилемму в восьми темах. В каждой истории есть конфликт важных ценностей, вопрос и возможный обратимый шаг.</p>
+  </section>
+  <div class="pe-topic-grid">
+    {% for topic in topics %}<a href="{{ url_for('public_encyclopedia_cases', topic=topic[0]) }}#catalog" class="pe-topic"{% if selected and selected[0] == topic[0] %} aria-current="page"{% endif %}><span aria-hidden="true">{{ topic[1] }}</span><div><h3>{{ topic[2] }}</h3><small>{{ topic_counts[topic[0]] }} ситуаций</small></div></a>{% endfor %}
+  </div>
+  {% if selected %}
+  <article class="pe-reading pe-topic-intro"><span class="pe-label">РАКУРС ТЕМЫ</span><h2>{{ selected[2] }}</h2><p>{{ selected[4] }}</p><details><summary>Вопросы и общий обратимый шаг <span aria-hidden="true">＋</span></summary><ul>{% for question in selected[5] %}<li>{{ question }}</li>{% endfor %}</ul><p>{{ selected[6] }}</p></details></article>
+  {% endif %}
+  <section class="pe-section" id="catalog">
+    <header class="pe-section-title"><p class="pe-label">ПОИСК БЕЗ РЕГИСТРАЦИИ</p><h2>Найти ситуацию</h2><p>Вводи только общие ключевые слова, без имён, адресов, личных историй или других чувствительных данных.</p></header>
+    <form method="get" action="{{ url_for('public_encyclopedia_cases') }}#catalog" class="pe-search">
+      <label>Тема<select name="topic"><option value="">Все восемь тем</option>{% for topic in topics %}<option value="{{ topic[0] }}"{% if selected and selected[0] == topic[0] %} selected{% endif %}>{{ topic[2] }} ({{ topic_counts[topic[0]] }})</option>{% endfor %}</select></label>
+      <label>Ключевые слова<input type="search" name="q" value="{{ query }}" maxlength="120" placeholder="например: переезд, работа"></label>
+      <button class="nm-primary" type="submit">Найти ↗</button>
+      {% if selected or query %}<a href="{{ url_for('public_encyclopedia_cases') }}#catalog">Сбросить</a>{% endif %}
+    </form>
+    <p class="pe-result-count" role="status"><b>{{ count }}</b> из {{ total }} историй · страница {{ page }} из {{ pages }}</p>
+    <div class="pe-case-grid">
+      {% for case in cases %}
+      <article class="pe-case-card"><span class="pe-label">{{ case.id }} · ВЫМЫШЛЕННЫЙ ПРИМЕР</span><h3>{{ case.title }}</h3><p>{{ case.situation }}</p><small>{{ case.tension }}</small><a href="{{ url_for('public_encyclopedia_case', case_id=case.id) }}">Разобрать ситуацию →</a></article>
+      {% else %}<div class="pe-reading"><h3>Ничего не найдено</h3><p>Уточни слово или выбери другую тему.</p><a href="{{ url_for('public_encyclopedia_cases') }}">Все ситуации →</a></div>{% endfor %}
+    </div>
+    <nav class="pe-pagination" aria-label="Страницы ситуаций">
+      {% if page > 1 %}<a href="{{ url_for('public_encyclopedia_cases',topic=selected[0] if selected else '',q=query,page=page-1) }}#catalog">← Предыдущая</a>{% endif %}
+      <b>{{ page }} / {{ pages }}</b>
+      {% if page < pages %}<a href="{{ url_for('public_encyclopedia_cases',topic=selected[0] if selected else '',q=query,page=page+1) }}#catalog">Следующая →</a>{% endif %}
+    </nav>
+  </section>
+  <aside class="pe-notice"><span aria-hidden="true">ⓘ</span><div><strong>Все истории вымышлены</strong><p>Это авторские учебные примеры, не случаи из кабинетов клиентов. Подходы и источники помогают рассматривать ситуацию, но не дают правильного ответа вместо человека.</p></div></aside>
+
+  {% elif view == "case" %}
+  <a class="pe-back" href="{{ url_for('public_encyclopedia_cases', topic=chosen.topic) }}#catalog">← {{ selected[2] }}</a>
+  <section class="pe-page-title">
+    <p class="pe-label">{{ chosen.id }} · ВЫМЫШЛЕННАЯ ИСТОРИЯ · {{ position }} / {{ topic_counts[chosen.topic] }}</p><h1>{{ chosen.title }}</h1>
+    <p class="pe-lead">{{ chosen.situation }}</p>
+  </section>
+  <div class="pe-tension"><span aria-hidden="true">◇</span><div><p class="pe-label">ДВЕ ВАЖНЫЕ СТОРОНЫ</p><h2>{{ chosen.tension }}</h2></div></div>
+  <section class="pe-context-grid pe-case-reading">
+    <article class="pe-reading"><span class="pe-label">01 / САМОСТОЯТЕЛЬНЫЙ ВОПРОС</span><h2>Что стоит уточнить?</h2><p>{{ chosen.question }}</p></article>
+    <article class="pe-reading"><span class="pe-label">02 / ОБРАТИМЫЙ ШАГ</span><h2>Что можно попробовать?</h2><p>{{ chosen.step }}</p></article>
+    <article class="pe-reading"><span class="pe-label">03 / НАБЛЮДЕНИЕ</span><h2>Что получилось?</h2><p>Если шаг безопасен и подходит тебе, после него отметь для себя, что действительно произошло, чего ты ещё не знаешь и какие варианты остались. Не считай результат заранее известным.</p></article>
+  </section>
+  <section class="pe-section"><header class="pe-section-title"><p class="pe-label">ДЛЯ САМОСТОЯТЕЛЬНОГО ЧТЕНИЯ</p><h2>Связанный ракурс</h2><p>Источник помогает увидеть другой подход, но не является происхождением этой вымышленной истории или доказательством исхода.</p></header>{{ source_card(source) }}</section>
+  <aside class="pe-notice"><span aria-hidden="true">ⓘ</span><div><strong>Выбор остаётся за тобой</strong><p>История не заменяет профессиональную помощь, особенно при угрозах безопасности, здоровье, юридических и финансовых вопросах. При непосредственной угрозе жизни или здоровью обращайся за срочной помощью, а не жди комментария.</p></div></aside>
+  <nav class="pe-pagination" aria-label="Другие ситуации этой темы">
+    {% if previous_case %}<a href="{{ url_for('public_encyclopedia_case', case_id=previous_case.id) }}">← {{ previous_case.title }}</a>{% endif %}
+    <a href="{{ url_for('public_encyclopedia_cases', topic=chosen.topic) }}#catalog">Вся тема</a>
+    {% if next_case %}<a href="{{ url_for('public_encyclopedia_case', case_id=next_case.id) }}">{{ next_case.title }} →</a>{% endif %}
+  </nav>
+
+  {% elif view == "practice" %}
+  <section class="pe-page-title">
+    <p class="pe-label">ПРАКТИЧЕСКАЯ МАСТЕРСКАЯ / {{ total_practices }} РЕДАКЦИОННЫХ ПРАКТИК</p><h1>Примерить вопрос.<br><em>Не назначать себе ярлык.</em></h1>
+    <p class="pe-lead">Выбирай любой образ из каталога и любую практику. Не обязательно связывать упражнение с собственной датой рождения.</p>
+  </section>
+  <div class="pe-flow-grid"><article><b>01</b><h3>Выбери</h3><p>Что сейчас заслуживает внимания?</p></article><article><b>02</b><h3>Попробуй</h3><p>Один небольшой, безопасный и обратимый шаг.</p></article><article><b>03</b><h3>Заметь</h3><p>Что фактически произошло? Какой вывод ты можешь сделать сам?</p></article></div>
+  {{ symbolic_notice() }}
+  <section class="pe-section">
+    <header class="pe-section-title"><p class="pe-label">ВЫБОР СВОБОДНЫЙ</p><h2>Девять наборов вопросов</h2></header>
+    <div class="pe-practice-numbers">{% for item in cards %}<a href="{{ url_for('public_encyclopedia_practice', number=item.number) }}#practice-list"{% if item.number == card.number %} aria-current="page"{% endif %}><b>{{ item.number }}</b><span>{{ item.title }}</span></a>{% endfor %}</div>
+  </section>
+  <section class="pe-section" id="practice-list">
+    <header class="pe-section-title"><p class="pe-label">ЧИСЛО {{ card.number }} · 8 РЕДАКЦИОННЫХ ПРАКТИК</p><h2>{{ card.title }}</h2><p>Упражнения — варианты для добровольной саморефлексии, не клиническая программа или индивидуальное назначение. Свои ответы можно хранить лично, на этой странице ничего писать не нужно.</p></header>
+    <div class="pe-context-grid">
+      {% for section in card.sections %}<article class="pe-reading pe-practice-card"><span class="pe-label">ПРАКТИКА {{ "%02d"|format(loop.index) }}</span><h3>{{ section.title }}</h3><p>{{ section.practice }}</p><a href="{{ url_for('public_encyclopedia_number', number=card.number) }}#theme-{{ loop.index }}">Контекст упражнения →</a></article>{% endfor %}
+    </div>
+    <p class="pe-small">{{ origin }} · не оценка успешности и не программа лечения.</p>
+  </section>
+  <aside class="pe-notice"><span aria-hidden="true">ⓘ</span><div><strong>Ориентир для самостоятельного чтения</strong><p>Если интересует именно практическая работа со стрессом, отдельно изучи <a href="https://www.who.int/publications/i/item/9789240003927" target="_blank" rel="noopener noreferrer">руководство ВОЗ</a>. Оно не подтверждает числовые интерпретации.</p></div></aside>
+
+  {% elif view == "evidence" %}
+  <section class="pe-page-title"><p class="pe-label">МЕТОДОЛОГИЯ / ГРАНИЦЫ ПРИМЕНЕНИЯ</p><h1>Что символ означает,<br><em>а что не измеряет.</em></h1><p class="pe-lead">Разделяем четыре разных типа содержания, чтобы читатель понимал источник и предел каждого вывода.</p></section>
+  <div class="pe-evidence-grid">
+    <article class="pe-reading"><span class="pe-label">01 / АВТОРСКАЯ ТРАДИЦИЯ</span><h2>Символика</h2><p>Девять образов, нумерологические циклы и комментарии психоматрицы — редакционные интерпретации. Они не являются подтверждённым методом определения черт, совместимости, здоровья или будущих событий.</p><small>Подходит для знакомства с культурой, историей проекта и добровольной саморефлексии.</small></article>
+    <article class="pe-reading"><span class="pe-label">02 / ПРОВЕРЯЕМАЯ ПРОЦЕДУРА</span><h2>Арифметика</h2><p>Сложение, редукция и подсчёт цифр дают воспроизводимый математический результат. Проверяемость вычисления сама по себе не подтверждает значение символа или его связь с личностью.</p><small>Можно проверить вычисление; нельзя на этом основании предсказывать судьбу.</small></article>
+    <article class="pe-reading"><span class="pe-label">03 / ИССЛЕДОВАТЕЛЬСКИЕ МЕТОДЫ</span><h2>Самоотчёт</h2><p>Пять шкал IPIP строятся на ответах на утверждения, а не на дате. Не превращаем исходные суммы в процентили без подходящих норм. Нельзя сравнивать несопоставимые языки, версии или условия заполнения как единое измерение.</p><small>Изменение самооценки не устанавливает причину или диагноз.</small></article>
+    <article class="pe-reading"><span class="pe-label">04 / ФИЛОСОФИЯ И ДЕЙСТВИЕ</span><h2>Вопросы и практика</h2><p>Этические дилеммы, философские идеи и учебные упражнения расширяют поле выбора. Их не нужно принимать буквально или подстраивать под число. Обратимый шаг можно проверить наблюдениями.</p><small>Не замена врачу, психологу, юристу или финансовому специалисту.</small></article>
+  </div>
+  <section class="pe-section"><header class="pe-section-title"><p class="pe-label">ПЕРВОИСТОЧНИКИ</p><h2>Отдельные проверяемые материалы</h2><p>Ссылки ниже относятся к указанному инструменту или теме, а не подтверждают нумерологическое толкование.</p></header><div class="pe-evidence-grid">{% for source in references %}{{ source_card(source) }}{% endfor %}</div></section>
+  <section class="pe-reading"><p class="pe-label">ПРИВАТНОСТЬ ОТКРЫТОГО РАЗДЕЛА</p><h2>Как пользоваться</h2><p>Чтение не требует аккаунта, даты рождения или сохранения личных записей. Матрица работает на условных цифрах. В поиск ситуаций вводи только общие слова. Внешние ссылки открываются добровольно; там действуют правила соответствующего сайта.</p><a href="{{ url_for('public_encyclopedia_home') }}">Вернуться в энциклопедию →</a></section>
+  {% endif %}
+</main>
+<footer class="nm-shell nm-footer pe-footer">
+  <div><b>◇ NUMEROLOGY</b><small>Открытая редакционная библиотека</small><small>Символическая интерпретация, не диагностика</small></div>
+  <nav aria-label="Ссылки энциклопедии"><a href="{{ url_for('public_encyclopedia_home') }}">Числа</a><a href="{{ url_for('public_encyclopedia_evidence') }}">Источники</a><a href="/articles">Статьи</a><a href="#learn-content">Наверх ↑</a></nav>
+</footer>
+</body>
+</html>

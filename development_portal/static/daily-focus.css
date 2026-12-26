@@ -1,0 +1,32 @@
+.df{--df-panel:#201e1a;--df-deep:#181a18;--df-ink:#f4ede2;--df-muted:#c4bbad;--df-border:#625842;--df-gold:#dfbd83;--df-mint:#b2cec0;--df-blue:#b1c7db;color:var(--df-ink);padding-bottom:42px}
+.df h1,.df h2,.df h3{line-height:1.2;margin:.25em 0 .55em;color:var(--df-ink);overflow-wrap:anywhere}
+.df h1{font-family:Georgia,serif;font-size:clamp(2.8rem,8vw,5.5rem);font-weight:400;letter-spacing:-.04em}
+.df h1 em{font-style:normal;color:var(--df-gold)}.df h2{font-size:clamp(1.45rem,4vw,2.15rem)}
+.df p,.df small{color:var(--df-muted);line-height:1.55;overflow-wrap:anywhere}.df .nm-eyebrow{color:var(--df-gold)}
+.df-hero{display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:20px;background:radial-gradient(ellipse at 80% 40%,#333c31,#201e19 67%);border:1px solid var(--df-border);border-radius:24px;padding:clamp(20px,5vw,55px);margin:24px 0 16px}
+.df-art{width:100%;height:auto;max-height:245px}.df-date,.df-badge{display:inline-block;border:1px solid #7a7056;border-radius:20px;color:var(--df-gold);padding:5px 11px;font-size:.88rem;overflow-wrap:anywhere}
+.df-journey,.df-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.df-journey>div,.df-stats article{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;gap:4px;background:#24241f;border:1px solid var(--df-border);padding:14px;border-radius:16px}
+.df-journey span{color:var(--df-gold);font-size:.85rem;letter-spacing:.1em}
+.df-card{background:linear-gradient(140deg,#25231d,#1b1e19);border:1px solid var(--df-border);padding:clamp(16px,4vw,32px);border-radius:22px;margin:20px 0;overflow-wrap:anywhere}
+.df-form{display:grid;gap:14px;margin:14px 0;min-width:0}.df-form>label{display:grid;gap:5px}.df-form small{font-size:.84rem}
+.df-form textarea,.df-form select{background:#181c18;color:var(--df-ink);border:1px solid #82785f;border-radius:10px;width:100%;min-width:0;font:inherit;padding:11px;resize:vertical}
+.df-fieldset{border:0;padding:0;margin:0;min-width:0}.df-fieldset legend{font-weight:700;padding:0 0 8px}
+.df-domains{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.df-domain{display:flex;align-items:center;gap:9px;border:1px solid #716953;border-radius:12px;background:#242a23;padding:13px;min-width:0;cursor:pointer}
+.df-domain:has(input:checked){border-color:var(--df-mint);background:#31423a}.df-domain b,.df-domain small{overflow-wrap:anywhere;display:block}.df-domain>span,.df-icon{color:var(--df-gold);font-size:1.35em}
+.df-lab-choice{grid-column:1/-1;align-items:flex-start}.df-lab-choice small{margin-top:4px}
+.df input[type=radio],.df input[type=checkbox]{accent-color:var(--df-mint);width:18px;height:18px;flex:none}
+.df-form .df-check{display:flex;align-items:flex-start;gap:9px;line-height:1.5;font-size:.94rem}
+.df-button{display:inline-flex;align-items:center;justify-content:center;border:1px solid #857957;border-radius:11px;padding:10px 14px;min-height:44px;font:inherit;background:#2d3027;color:var(--df-ink);white-space:normal;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.df-primary,.df-selected{background:#c0d6c7;color:#17291f;border-color:#c0d6c7;font-weight:700}.df-form>.df-button{justify-self:start}.df a:focus-visible,.df button:focus-visible,.df select:focus-visible,.df textarea:focus-visible,.df input:focus-visible,.df summary:focus-visible{outline:3px solid var(--df-gold);outline-offset:3px}
+.df-entry-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.df-prompt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.df-prompt article{padding:16px;min-width:0;background:#202a23;border:1px solid #576b5c;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere}.df-prompt article>span{color:var(--df-mint);font-size:.89rem}
+.df-symbol{display:flex;gap:14px;align-items:center;background:#302821;border:1px solid #826b4e;border-radius:15px;padding:14px}.df-symbol>span{display:grid;place-items:center;border:1px solid #ad8c59;color:var(--df-gold);border-radius:50%;width:45px;height:45px;font-size:1.45rem;flex:none}.df-note{font-size:.9rem}.df-symbol p{margin:.4rem 0 0}
+.df-feedback-actions{display:flex;flex-wrap:wrap;gap:8px}.df-feedback-actions form{margin:0;min-width:0}.df-feedback{margin:19px 0}
+.df-details,.df-history{border-top:1px solid var(--df-border);padding:13px 0}.df-details summary,.df-history summary{cursor:pointer;color:var(--df-gold);overflow-wrap:anywhere}.df-history summary small{display:inline-block;margin:0 6px}.df-history summary b{color:var(--df-ink);margin:0 6px}
+.df-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.df-stats strong{color:var(--df-mint);font-size:1.9rem}
+.df-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.df-day{display:flex;align-items:center;flex-direction:column;gap:5px;min-width:0;border:1px solid #645d4c;border-radius:12px;padding:8px 3px;text-align:center;background:#24251f}.df-day>span{font-weight:700;font-size:1.45rem;color:var(--df-gold)}.df-tried{border-color:#84aa94;background:#304438}.df-tried>span{color:var(--df-mint)}.df-skipped>span{color:var(--df-muted)}.df-empty{background:#1c1e1b}.df-day small{font-size:.74rem}.df-day time{font-size:.73rem;color:var(--df-muted)}
+.df-outcomes{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.df-outcomes span{background:#263229;border-radius:9px;padding:9px 12px;color:var(--df-ink);border:1px solid #647e69}.df-outcomes b{color:var(--df-mint)}.df-compare{border-left:3px solid var(--df-blue);padding-left:12px}.df-alert{background:#422b27;border:1px solid #aa7768;border-radius:12px;padding:14px;color:#ffe3da!important}
+.df-footer{margin:24px 0;text-align:center;color:var(--df-muted);font-size:.9rem;line-height:1.55}.df-pagination{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--df-muted)}
+@media(max-width:650px){.df-hero{grid-template-columns:1fr;gap:0}.df-art{max-height:145px}.df-journey{gap:5px}.df-journey>div{padding:9px;font-size:.86rem}.df-journey small{font-size:.76rem}.df-domains,.df-prompt{grid-template-columns:1fr}.df-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.df-week{grid-template-columns:repeat(4,minmax(0,1fr))}.df-button,.df-form>.df-button{width:100%;justify-self:stretch}.df-feedback-actions form{flex:1 1 100%}.df-day{padding:8px}.df-hero h1{font-size:clamp(2.6rem,11vw,4rem)}}

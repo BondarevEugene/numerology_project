@@ -18,5 +18,5 @@ from hr_v82 import app as calculator
 
 
 def create_app(settings=None):
-    portal=create_portal({**(settings or {}),"SUITE_ENABLED":True})
+    portal=create_portal({"NUMEROLOGY_ATLAS_ENABLED": True, **(settings or {}),"SUITE_ENABLED":True})
     return DispatcherMiddleware(portal,{"/numerology":calculator})

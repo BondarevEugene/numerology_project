@@ -92,7 +92,7 @@
     <p class="pm-muted">Нумерологические трактовки — повод для размышления, а не психологическое измерение. Они не входят в графики и не меняют реальные оценки.</p>
     {% if personality.symbol %}
       <div class="pm-symbol-grid"><div><b>{{ personality.symbol.day }}</b><span>Число дня рождения<strong>{{ personality.symbol.day_title }}</strong></span></div></div>
-      <a class="pm-link" href="{{ url_for('cabinet_reading',id=personality.symbol.id) }}">Открыть обе трактовки и PDF →</a>
+      <a class="pm-link" href="{{ url_for('cabinet_reading',id=personality.symbol.id) }}">Открыть трактовку и PDF →</a>
       <form method="post" action="{{ url_for('personality_map_portrait') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="pm-secondary" name="action" value="clear">Убрать портрет с карты</button></form>
     {% endif %}
     {% if readings %}
