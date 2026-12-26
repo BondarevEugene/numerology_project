@@ -138,3 +138,10 @@ async def portal_personality(number: int, catalog: PersonalityCatalog | None = N
         if remote is not None:
             return _enrich(remote), "neon"
     return _enrich(bundled_personalities()[number]), "snapshot"
+
+def context_cases(number: int) -> tuple[tuple[str, str], ...]:
+    """Concrete situations for the ninth page and the web portrait."""
+    return tuple(zip(
+        ("Работа и ответственность", "Отношения и границы", "Личная практика"),
+        _practice_notes()["contexts"][str(number)], strict=True,
+    ))

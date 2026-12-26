@@ -310,7 +310,8 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
     y = _heading(c, "Две стороны проявления", "Самонаблюдение вместо ярлыков", accent)
     y = _section(c, editorial, 1, y, accent)
     y = _section(c, editorial, 2, y, accent)
-    _triad(c, editorial.visual[:3], y, accent)
+    if y >= 165:
+        _triad(c, editorial.visual[:3], y, accent)
     c.showPage()
 
     _header(c, 5, editorial.number, accent, "Отношения")

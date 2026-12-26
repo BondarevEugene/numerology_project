@@ -58,6 +58,8 @@
     </div>
     <div class="np-section-heading"><h2>Практические ориентиры</h2></div>
     <div class="np-triad">{% for label in ('Когда помогает', 'Когда мешает', 'Что попробовать') %}<article><small>{{ label }}</small><strong>{{ editorial.visual[loop.index0+3] }}</strong></article>{% endfor %}</div>
+    <div class="np-section-heading"><h2>Портрет в жизненных ситуациях</h2></div>
+    <div class="np-chapters">{% for title, body in context_cases %}<article class="np-chapter np-context"><h3>{{ title }}</h3><p>{{ body }}</p></article>{% endfor %}</div>
     <details class="np-chapter"><summary>Исходная трактовка из библиотеки проекта</summary><p class="np-original">{{ portrait.original }}</p></details>
     <p class="np-caption">Редакция 2 · {{ 'актуальная база знаний Neon' if editorial_source == 'neon' else 'сохранённая редакция базы знаний' }}. Символическая интерпретация для самонаблюдения, не научное измерение личности.</p>
   </section>

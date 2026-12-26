@@ -11,7 +11,7 @@ from numerology_suite import create_app  # suite sets the explicit shared module
 
 # isort: split
 from numerology_bot.extended_pdf import ReportFacts, render_extended
-from numerology_bot.personality_v2 import KEYS, VISUAL, PersonalityCatalog, portal_personality, validate
+from numerology_bot.personality_v2 import KEYS, VISUAL, PersonalityCatalog, context_cases, portal_personality, validate
 from pypdf import PdfReader
 from werkzeug.test import Client
 from werkzeug.wrappers import Response
@@ -89,7 +89,7 @@ class ExtendedTests(unittest.TestCase):
             p, source = asyncio.run(portal_personality(number))
             assert source == "snapshot"
             assert sum(len(body) for _, body in p.sections) > 3200
-            result = PdfReader(BytesIO(render_extended(ReportFacts.day(date(2000, 2, number)), p)))
+            result = PdfReader(BytesIO(render_extended(ReportFacts.day(date(2000, 2, number)), p, extra_sections=context_cases(number))))
             assert len(result.pages) == 10
             text = " ".join(" ".join(page.extract_text().split()) for page in result.pages)
             for _, body in p.sections:

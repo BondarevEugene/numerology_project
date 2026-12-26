@@ -228,7 +228,7 @@ def create_app(settings=None):
         from flask import send_file
         from hr_v82 import parse_birth
         from numerology_bot.extended_pdf import ReportFacts, render_extended
-        from numerology_bot.personality_v2 import PersonalityCatalog, portal_personality
+        from numerology_bot.personality_v2 import PersonalityCatalog, context_cases, portal_personality
 
         def load_editorial(value):
             catalog = (app.config["PERSONALITY_V2_CATALOG"] or PersonalityCatalog.from_env()) if app.config["PERSONALITY_V2_ENABLED"] else None
@@ -285,7 +285,7 @@ def create_app(settings=None):
 
                 editorial, source = load_editorial(value)
                 try:
-                    pdf = render_extended(report, editorial)
+                    pdf = render_extended(report, editorial, extra_sections=context_cases(editorial.number))
                 except ValueError:
                     error = "Не удалось сформировать PDF. Полный текст доступен ниже."
                 else:
@@ -353,6 +353,7 @@ def create_app(settings=None):
             reading_id=reading_id,
             editorial=editorial,
             editorial_source=source,
+            context_cases=context_cases(editorial.number) if editorial else (),
             today=datetime.now(UTC).date().isoformat(),
         ), 400 if error else 200
 
