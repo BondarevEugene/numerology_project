@@ -21,6 +21,7 @@ class SuiteTest(unittest.TestCase):
             }),Response)
             portal=client.get("/")
             assert portal.status_code==200 and "/numerology/" in portal.text
+            assert "две числовые традиции" not in portal.text
             assert 'nm-number-ring' not in portal.text and 'nm-orbit-node' not in portal.text
             assert portal.text.count('class="nm-electron-motion ')==3
             assert portal.text.count('href="#nm-molecular-fragment"')==3
@@ -39,6 +40,7 @@ class SuiteTest(unittest.TestCase):
             css.close()
             r=client.post("/numerology/",data={"birth":"1992-09-14","action":"report"})
             assert r.status_code==200 and "Психоматрица" in r.text
+            assert "12-страничный PDF" in r.text
             pdf=client.post("/numerology/",data={"birth":"1992-09-14","action":"pdf"})
             assert pdf.status_code==200 and pdf.data.startswith(b"%PDF")
             assert client.get("/graph").status_code==302
