@@ -219,3 +219,29 @@ The eight original topic guides remain. Each now contains 23 or 24 **original fi
 ### Три графические редакции личной книги
 
 The book form accepts optional theme `folio` (default), `atlas`, or `modern`. Strict validation rejects unknown/duplicate choices. Folio uses parchment and engraved details; atlas uses light scientific panels; modern uses graphite, gold and a geometric helix. No change to consent, selected sections, data queries, or date bounds. All themes show the same underlying data: five-trait raw-score radar and previous comparable result (same language and version only), one-date wheel of life (missing axes explicitly absent), recent actual calendar cells (zero distinct from missing), eight dated scatter plots, experiment status counts and selected personal decision chronology, plus cover/contents. The demo reports carry visible synthetic-data marks on every page; they do not represent a real user. Output is generated in-memory. Real endpoint, empty data, long text, comparative scoring, rendering geometry and theme validation are tested.
+
+### Карта личности — центральный экран кабинета
+
+В `/cabinet` перед прежними разделами выводится единая карта
+(`development_portal/personality_map.py`, `templates/personality_map.html`).
+Все данные берутся из существующих таблиц текущего владельца:
+
+- Последний день с отметками и предыдущий день: восемь осей, сравнение только
+  измеренных значений; неполное колесо не заполняется.
+- Отдельно восемь графиков фактических точек за 30 календарных дней (Киев),
+  число дней и число наблюдений. Ноль — результат, отсутствие — пропуск.
+- Последний результат IPIP (10–50) и разница с предыдущим результатом той же
+  версии и языка; выбор ценностей и интересов. Это не общий индекс личности,
+  процентили, диагноз или оценка способностей.
+- Счётчики сохранённых экспериментов и состояний осмысления, без чтения личных
+  текстов; ссылки на лабораторию, профиль, журнал, библиотеку и книгу PDF.
+- Символический слой отдельно: только после явного выбора собственного
+  сохранённого расчёта показываются оба существующих числа. Сохраняется только
+  ссылка на расчёт в новой таблице `personality_map_selection` (FK cascade);
+  снятие выбора не удаляет исходник. Числа никогда не влияют на графики.
+  Переход к полной трактовке использует прежний экран расчёта.
+
+Нет внешних запросов, нового платного сервиса, переноса базы или доступа
+администраторов к содержанию карты. Записи не дублируются. Серверный Jinja,
+адаптивные CSS/SVG без скриптов, пустые состояния, no-store, CSRF, проверка
+владельца и удаления связанного расчёта. Оба метода арифметики сохранены.

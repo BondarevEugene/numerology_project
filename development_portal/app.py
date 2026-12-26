@@ -188,9 +188,12 @@ def create_app(settings=None):
             )
             .fetchall()
         )
+        from personality_map import current_map
+
         return render_template(
             "numerology_home.html",
             view="cabinet",
+            personality=current_map(db(), g.user["id"]),
             archived=count,
             linked=linked,
             readings=readings,
@@ -558,6 +561,7 @@ def create_app(settings=None):
         from numerology_cycles import register as register_cycles
         from numerology_pair import register as register_pair
         from personality_lab import register as register_lab
+        from personality_map import register as register_map
         from reflection_point import register as register_reflection
         from scientific_profile import register as register_profile
         from situation_library import register as register_situations
@@ -570,6 +574,7 @@ def create_app(settings=None):
         register_profile(app, db)
         register_situations(app)
         register_book(app, db)
+        register_map(app, db)
         if app.config["NUMEROLOGY_ATLAS_ENABLED"]:
             register_atlas(app, db)
 

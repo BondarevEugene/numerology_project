@@ -1,0 +1,105 @@
+<section class="pm" aria-labelledby="pm-title" id="personality-map">
+  <header class="pm-intro">
+    <div><p class="pm-kicker">ATLAS PERSONAE / ЛИЧНАЯ КАРТА</p><h2 id="pm-title">Карта личности</h2><p>Мои черты, ценности и опыт. Не итоговый рейтинг, а разные способы посмотреть на себя.</p></div>
+    <a class="pm-action" href="{{ url_for('development_book') }}">Собрать мою книгу <span aria-hidden="true">↗</span></a>
+  </header>
+  <div class="pm-overview" aria-label="Мои наблюдения за последние 30 дней">
+    <div><span>Дни наблюдений · 30 дней</span><b>{{ personality.observation_days }}<small> / 30</small></b></div>
+    <div><span>Отдельные самооценки · 30 дней</span><b>{{ personality.measurement_count }}</b></div>
+    <div><span>Попробованные эксперименты · всего</span><b>{{ personality.experiments.tried }}</b></div>
+    <div><span>Завершённые осмысления · всего</span><b>{{ personality.reflection.closed }}</b></div>
+  </div>
+  <div class="pm-main-grid">
+    <article class="pm-panel pm-life">
+      <p class="pm-kicker">01 / СЕГОДНЯ И РАНЕЕ</p>
+      <h3>Мой жизненный баланс</h3>
+      <p class="pm-muted">{% if personality.dates %}Последний день с отметками: <time>{{ personality.dates[0] }}</time>{% else %}Пока нет наблюдений. Начни с одной важной для тебя сферы.{% endif %}</p>
+      <figure class="pm-wheel">
+        <svg viewBox="0 0 320 320" role="img" aria-label="Колесо восьми сфер жизни; значения приведены в списке">
+          <circle cx="160" cy="160" r="137" class="pm-orbit"/>
+          {% for ring in personality.rings %}<polygon points="{{ ring }}" class="pm-ring"/>{% endfor %}
+          {% for a in personality.axes %}<line x1="160" y1="160" x2="{{ a.axis_x }}" y2="{{ a.axis_y }}" class="pm-axis"/><text x="{{ a.label_x }}" y="{{ a.label_y }}" class="pm-axis-label">{{ loop.index }}</text>{% endfor %}
+          {% if personality.prior_full %}<polygon points="{% for a in personality.prior_axes %}{{ a.x }},{{ a.y }} {% endfor %}" class="pm-prior"/>{% endif %}
+          {% if personality.full %}<polygon points="{% for a in personality.axes %}{{ a.x }},{{ a.y }} {% endfor %}" class="pm-shape"/>{% endif %}
+          {% for a in personality.prior_axes if a.value is not none %}<circle cx="{{ a.x }}" cy="{{ a.y }}" r="3" class="pm-prior-dot"/>{% endfor %}
+          {% for a in personality.axes if a.value is not none %}<circle cx="{{ a.x }}" cy="{{ a.y }}" r="4.5" class="pm-dot"/>{% endfor %}
+          {% if not personality.dates %}<text x="160" y="160" class="pm-empty-chart">Нет оценок</text>{% endif %}
+        </svg>
+        <figcaption><span class="pm-legend"><i></i> Последние отметки</span>{% if personality.dates|length > 1 %}<span class="pm-legend pm-legend-prior"><i></i> {{ personality.dates[1] }}</span>{% endif %}<span>Шкала 0–10 · Пропуски не заполняются</span></figcaption>
+      </figure>
+      <ul class="pm-domain-list">
+      {% for item in personality.domains %}
+        <li><span class="pm-index">{{ loop.index }}</span><a href="{{ url_for('personality_lab',focus=item.domain.key) }}">{{ item.domain.label }}</a><b>{% if item.value is not none %}{{ item.value }}<small>/10</small>{% else %}—{% endif %}</b>
+        {% if item.delta is not none %}<span class="pm-delta" aria-label="Изменение к предыдущей дате">{{ '%+d'|format(item.delta) }}</span>{% else %}<span class="pm-delta">—</span>{% endif %}</li>
+      {% endfor %}
+      </ul>
+      <a class="pm-link" href="{{ url_for('personality_lab') }}">Записать наблюдение / сравнить даты →</a>
+    </article>
+    <article class="pm-panel pm-psych">
+      <p class="pm-kicker">02 / САМООПИСАНИЕ</p>
+      <h3>Пять черт личности</h3>
+      {% if personality.traits %}
+      <p class="pm-muted">IPIP · {{ personality.profile_date }} · {{ personality.profile_locale|upper }}. Баллы ответов, не процентили и не оценка способностей.</p>
+      <div class="pm-traits">
+      {% for trait in personality.traits %}
+        <div class="pm-trait"><div><span>{{ trait.label }}</span><b>{{ trait.score }}<small>/50</small>{% if trait.delta is not none %}<small> · {{ '%+d'|format(trait.delta) }}</small>{% endif %}</b></div>
+        <svg viewBox="0 0 160 8" preserveAspectRatio="none" role="img" aria-label="{{ trait.label }}: {{ trait.score }} из 50, диапазон 10–50"><rect width="160" height="8" rx="4" class="pm-bar-bg"/><rect width="{{ trait.x }}" height="8" rx="4" class="pm-bar"/><circle cx="{{ trait.x }}" cy="4" r="3.5" class="pm-dot"/></svg></div>
+      {% endfor %}
+      </div>
+      <p class="pm-muted">Шкала 10–50. Изменения показаны только относительно предыдущего результата той же версии и языка.</p>
+      <a class="pm-link" href="{{ url_for('scientific_profile') }}">Подробнее о чертах и методике →</a>
+      {% else %}
+      <div class="pm-empty"><span aria-hidden="true">✳</span><strong>Пять разных сторон характера</strong><p>Опросник из 50 добровольных ответов. Результат появится здесь после завершения.</p><a class="pm-link" href="{{ url_for('scientific_profile') }}">Открыть психологический профиль →</a></div>
+      {% endif %}
+      <div class="pm-values">
+        <p class="pm-kicker">03 / МОИ ОРИЕНТИРЫ</p><h3>Что мне важно</h3>
+        {% if personality.preferences.date %}<p class="pm-muted">Мой выбор от {{ personality.preferences.date }}</p>{% endif %}
+        <h4>Ценности</h4><div class="pm-chips">{% for value in personality.preferences["values"] %}<span>{{ value }}</span>{% else %}<p>Ещё не выбраны.</p>{% endfor %}</div>
+        <h4>Интересы</h4><div class="pm-chips pm-interests">{% for interest in personality.preferences.interests %}<span>{{ interest }}</span>{% else %}<p>Ещё не выбраны.</p>{% endfor %}</div>
+        <a class="pm-link" href="{{ url_for('scientific_profile') }}">Уточнить свои ориентиры →</a>
+      </div>
+    </article>
+  </div>
+  <article class="pm-panel pm-dynamics">
+    <div class="pm-section-head"><div><p class="pm-kicker">04 / ОПЫТ ВО ВРЕМЕНИ</p><h3>Последние 30 дней</h3><p class="pm-muted">Каждая точка — твоя отметка. Без предположений о пропущенных днях.</p></div><a class="pm-link" href="{{ url_for('personality_lab',period='30') }}">Все графики →</a></div>
+    <div class="pm-micro-grid">
+    {% for item in personality.domains %}
+      <a class="pm-micro" href="{{ url_for('personality_lab',focus=item.domain.key,period='30') }}"><div><span>{{ item.domain.icon }} {{ item.domain.label }}</span></div>
+        <svg viewBox="0 0 180 70" role="img" aria-label="{{ item.count }} отметок за 30 дней">
+          {% for y in (15,27.5,40) %}<line x1="37" y1="{{ y }}" x2="154" y2="{{ y }}" class="pm-axis"/>{% endfor %}
+          <text x="5" y="18" class="pm-tick">10</text><text x="12" y="43" class="pm-tick">0</text>
+          {% for p in item.points %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="3.5" class="pm-dot"><title>{{ p.day }}: {{ p.value }}/10</title></circle>{% endfor %}
+          <text x="37" y="61" class="pm-tick">−29 дн.</text><text x="124" y="61" class="pm-tick">сегодня</text>
+        </svg><small>{{ item.count }} отметок</small>
+      </a>
+    {% endfor %}
+    </div>
+  </article>
+  <div class="pm-main-grid pm-journal-grid">
+    <article class="pm-panel"><p class="pm-kicker">05 / ОТ МЫСЛИ К ДЕЙСТВИЮ</p><h3>Мои эксперименты</h3>
+      <div class="pm-count-grid"><span><b>{{ personality.experiments.planned }}</b>В планах</span><span><b>{{ personality.experiments.tried }}</b>Попробовал</span><span><b>{{ personality.experiments.skipped }}</b>Пропустил</span></div>
+      <p class="pm-muted">Все сохранённые действия. Не количество успехов, а история собственных попыток.</p>
+      <a class="pm-link" href="{{ url_for('personality_lab',_anchor='experiments') }}">Перейти к экспериментам →</a>
+    </article>
+    <article class="pm-panel"><p class="pm-kicker">06 / СМЫСЛ И РЕШЕНИЯ</p><h3>Точка осмысления</h3>
+      <div class="pm-count-grid"><span><b>{{ personality.reflection.draft }}</b>Черновики</span><span><b>{{ personality.reflection.queued + personality.reflection.processing }}</b>В ожидании</span><span><b>{{ personality.reflection.ready }}</b>Комментарии</span><span><b>{{ personality.reflection.closed }}</b>Завершено</span>{% if personality.reflection.failed %}<span><b>{{ personality.reflection.failed }}</b>Не обработано</span>{% endif %}</div>
+      <p class="pm-muted">Содержание записей остаётся в личном журнале.</p><a class="pm-link" href="{{ url_for('reflection_point') }}">Открыть журнал →</a><a class="pm-link" href="{{ url_for('situation_library') }}">188 ситуаций для осмысления →</a>
+    </article>
+  </div>
+  <article class="pm-panel pm-symbol" id="pm-symbol">
+    <p class="pm-kicker">ОТДЕЛЬНЫЙ КОНТУР / СИМВОЛИЧЕСКИЙ ВЗГЛЯД</p>
+    <h3>Мой числовой портрет</h3>
+    <p class="pm-muted">Нумерологические трактовки — повод для размышления, а не психологическое измерение. Они не входят в графики и не меняют реальные оценки.</p>
+    {% if personality.symbol %}
+      <div class="pm-symbol-grid"><div><b>{{ personality.symbol.day }}</b><span>День рождения · метод бота<strong>{{ personality.symbol.day_title }}</strong></span></div><div><b>{{ personality.symbol.full }}</b><span>Полная дата · метод портала<strong>{{ personality.symbol.full_title }}</strong></span></div></div>
+      <a class="pm-link" href="{{ url_for('cabinet_reading',id=personality.symbol.id) }}">Открыть обе трактовки и PDF →</a>
+      <form method="post" action="{{ url_for('personality_map_portrait') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="pm-secondary" name="action" value="clear">Убрать портрет с карты</button></form>
+    {% endif %}
+    {% if readings %}
+      <details class="pm-select"{% if not personality.symbol %} open{% endif %}><summary>{{ 'Выбрать другой расчёт' if personality.symbol else 'Добавить свой сохранённый расчёт' }}</summary>
+      <form method="post" action="{{ url_for('personality_map_portrait') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Моя дата рождения<select name="reading" required><option value="">Выбрать дату</option>{% for r in readings %}<option value="{{ r.id }}"{% if personality.symbol and personality.symbol.id == r.id %} selected{% endif %}>{{ r.birth }}</option>{% endfor %}</select></label>
+      <label class="pm-confirm"><input type="checkbox" name="confirm" value="1" required> Это мой расчёт. Показать два символических результата на карте.</label><button class="pm-action" name="action" value="select">Добавить на карту</button></form></details>
+    {% else %}<a class="pm-link" href="{{ url_for('cabinet_reading') }}">Сделать расчёт по дате →</a>{% endif %}
+  </article>
+  <footer class="pm-note">Карта собирается из твоих собственных записей. Нет единого балла личности, сравнения с другими людьми или автоматического психологического заключения.</footer>
+</section>
