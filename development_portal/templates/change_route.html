@@ -1,0 +1,60 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Маршрут изменений · Numerology</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='personality-map.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='change-route.css') }}"></head>
+<body><header class="nm-shell nm-header"><a class="nm-logo" href="{{ url_for('home') }}">◇ NUMEROLOGY</a><nav><a href="{{ url_for('cabinet') }}">← Карта личности</a></nav></header>
+<main class="nm-shell pm cr">
+<header class="cr-hero"><p class="pm-kicker">ITER VITAE / МОЙ ПУТЬ</p><h1>Маршрут изменений</h1><p>Не обязательно менять всё сразу. Выбери то, что важно тебе, попробуй маленькое действие и отметь, что произошло.</p>
+<div class="cr-nav"><a href="#goals" class="pm-action">Мои цели ↓</a><a href="#review" class="pm-secondary">Месячный обзор ↓</a></div>
+<svg viewBox="0 0 440 150" class="cr-path" role="img" aria-label="Четыре этапа: выбрать, попробовать, заметить, осмыслить">
+<path d="M25 95 Q70 15 150 65 T285 75 T415 35" fill="none" stroke="#65877a" stroke-width="2" stroke-dasharray="5 6"/>
+<g fill="#a5d8c8" stroke="#18342c" stroke-width="2"><circle cx="25" cy="95" r="8"/><circle cx="150" cy="65" r="8"/><circle cx="285" cy="75" r="8"/><circle cx="415" cy="35" r="8"/></g>
+<g fill="#dae8e0" text-anchor="middle" font-size="12"><text x="36" y="118">Выбрать</text><text x="150" y="48">Попробовать</text><text x="285" y="100">Заметить</text><text x="397" y="18">Осмыслить</text></g></svg>
+</header>
+{% if error %}<p class="cr-error" role="alert">{{ error }}</p>{% endif %}
+<section class="pm-panel cr-top" id="goals"><div><p class="pm-kicker">01 / НАПРАВЛЕНИЕ</p><h2>Мои цели</h2><p class="pm-muted">Цели принадлежат тебе. Никакой обязательной последовательности, оценок успешности или предсказаний.</p></div>
+<div class="pm-count-grid">{% for key,label in states.items() %}<span><b>{{ goals|selectattr('status','equalto',key)|list|length }}</b>{{ label }}</span>{% endfor %}</div>
+<details class="cr-add"{% if not goals %} open{% endif %}><summary>+ Новая цель</summary><form method="post" class="cr-form"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Сфера<select name="domain">{% for d in domains %}<option value="{{ d.key }}"{% if d.key==focus %} selected{% endif %}>{{ d.label }}</option>{% endfor %}</select></label>
+<label>Чего хочу?<input name="title" maxlength="100" required placeholder="Например, найти время для обучения"></label>
+<label>Почему это важно лично мне?<textarea name="reason" rows="2" maxlength="400"></textarea></label>
+<label>По чему я сам пойму, что приблизился к цели?<textarea name="evidence" rows="2" maxlength="400"></textarea></label>
+<label>Ориентировочная дата (необязательно)<input type="date" name="due"></label>
+<label class="cr-check"><input type="checkbox" name="consent" value="1" required> Сохранить в моём личном кабинете</label>
+<button class="pm-action" name="action" value="goal_create">Добавить цель</button></form></details></section>
+{% for goal in goals %}
+<article class="pm-panel cr-goal" id="goal-{{ goal.id }}">
+<div class="cr-goal-head"><div><p class="pm-kicker">{{ by_key[goal.domain].icon }} {{ by_key[goal.domain].label }} · {{ states[goal.status] }}</p><h3>{{ goal.title }}</h3>{% if goal.due %}<p class="pm-muted">Ориентир: {{ goal.due }}</p>{% endif %}</div><a class="pm-link" href="{{ url_for('personality_lab',focus=goal.domain) }}">Наблюдения в сфере →</a></div>
+{% if goal.reason %}<p class="cr-text"><strong>Почему мне важно:</strong> {{ goal.reason }}</p>{% endif %}
+{% if goal.evidence %}<p class="cr-text"><strong>Мой признак результата:</strong> {{ goal.evidence }}</p>{% endif %}
+<div class="cr-status"><span>Маленькие действия · {{ goal.actions|length }}</span><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="goal" value="{{ goal.id }}"><label>Состояние цели<select name="status">{% for key,label in states.items() %}<option value="{{ key }}"{% if key==goal.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><button class="pm-secondary" name="action" value="goal_status">Сохранить</button></form></div>
+{% for item in goal.actions %}<details class="cr-action"><summary><span>{{ item.planned_day }} · {{ action_states[item.status] }}</span><strong>{{ item.step }}</strong></summary><form method="post" class="cr-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="goal" value="{{ goal.id }}"><input type="hidden" name="experiment" value="{{ item.id }}">
+<label>Что произошло?<select name="status">{% for key,label in action_states.items() %}<option value="{{ key }}"{% if key==item.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Моё наблюдение<textarea name="observation" maxlength="400" rows="3">{{ item.observation }}</textarea></label><button class="pm-action" name="action" value="action_update">Сохранить наблюдение</button><button class="pm-secondary" name="action" value="action_unlink">Убрать связь с целью (действие останется в лаборатории)</button></form></details>{% else %}<p class="pm-muted">Пока нет связанных действий.</p>{% endfor %}
+{% if goal.status=="active" %}
+<details class="cr-add"><summary>+ Запланировать маленькое действие</summary><form class="cr-form" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="goal" value="{{ goal.id }}">
+<label>Что попробую?<textarea name="step" maxlength="300" rows="2" required placeholder="{{ by_key[goal.domain].step }}"></textarea></label>
+<label>Дата<input name="planned_day" type="date" value="{{ now }}" min="{{ min_day }}" max="{{ max_day }}" required></label>
+<label class="cr-check"><input type="checkbox" name="consent" value="1" required> Добавить действие в общий журнал экспериментов</label><button class="pm-action" name="action" value="action_create">Запланировать</button></form></details>
+{% if goal.available %}<details class="cr-add"><summary>Связать с существующим экспериментом</summary><form method="post" class="cr-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="goal" value="{{ goal.id }}"><label>Эксперимент<select name="experiment" required><option value="">Выбери запись</option>{% for e in goal.available %}<option value="{{ e.id }}">{{ e.planned_day }} · {{ e.step }}</option>{% endfor %}</select></label><label class="cr-check"><input name="confirm" type="checkbox" value="1" required> Связать с этой целью без копирования записи</label><button class="pm-action" name="action" value="action_link">Связать</button></form></details>{% endif %}{% endif %}
+<details class="cr-add"><summary>Изменить цель</summary><form method="post" class="cr-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="goal" value="{{ goal.id }}">
+<label>Сфера<select name="domain">{% for d in domains %}<option value="{{ d.key }}"{% if d.key==goal.domain %} selected{% endif %}{% if goal.actions and d.key!=goal.domain %} disabled{% endif %}>{{ d.label }}</option>{% endfor %}</select></label>
+<label>Цель<input name="title" value="{{ goal.title }}" maxlength="100" required></label><label>Почему важно<textarea name="reason" maxlength="400" rows="2">{{ goal.reason }}</textarea></label><label>Признак результата<textarea name="evidence" maxlength="400" rows="2">{{ goal.evidence }}</textarea></label><label>Дата<input type="date" name="due" value="{{ goal.due or '' }}"></label><button class="pm-action" name="action" value="goal_edit">Сохранить</button></form></details>
+<details class="cr-delete"><summary>Удалить цель</summary><form method="post" class="cr-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="goal" value="{{ goal.id }}"><label class="cr-check"><input type="checkbox" name="confirm" value="1" required> Удалить цель и её связи. Действия остаются в журнале.</label><button class="pm-secondary" name="action" value="goal_delete">Удалить</button></form></details></article>
+{% endfor %}
+<section class="pm-panel cr-month" id="review"><p class="pm-kicker">02 / МОЙ ОПЫТ ВО ВРЕМЕНИ</p><h2>Месячный обзор</h2>
+<form method="get" class="cr-period"><label>Месяц<input type="month" name="month" value="{{ month }}" max="{{ now_month }}" required></label><button class="pm-secondary">Показать обзор</button></form>
+<p class="pm-muted">{{ start }} — {{ end }}. Сравнение только сохранённых отметок внутри выбранного месяца. Действия учитываются по запланированной дате и текущему статусу.</p>
+<div class="pm-count-grid"><span><b>{{ snapshot.days }}</b>Дней с отметками</span><span><b>{{ snapshot.marks }}</b>Самооценок</span>{% for k,label in action_states.items() %}<span><b>{{ snapshot.counts[k] }}</b>{{ label }}</span>{% endfor %}</div>
+<div class="cr-metrics">{% for item in snapshot.series %}<div><span>{{ item.domain.label }}</span><svg viewBox="0 0 120 24" role="img" aria-label="{% if item.first %}{{ item.first.value }} из 10{% else %}Нет оценок{% endif %}{% if item.delta is not none %}, последняя {{ item.last.value }} из 10{% endif %}"><line x1="5" y1="12" x2="115" y2="12" stroke="#4b655c" stroke-width="1"/>{% if item.first %}<circle cx="{{ 5+11*item.first.value }}" cy="8" r="4" class="pm-prior-dot"/>{% endif %}{% if item.last and item.delta is not none %}<circle cx="{{ 5+11*item.last.value }}" cy="16" r="4" class="pm-dot"/>{% endif %}</svg><small>{% if item.first %}{{ item.first.value }}/10 · {{ item.first.day[5:] }}{% else %}—{% endif %}{% if item.delta is not none %} → {{ item.last.value }}/10 · {{ item.last.day[5:] }}{% endif %}</small><b>{% if item.delta is not none %}{{ '%+d'|format(item.delta) }}{% else %}—{% endif %}</b></div>{% endfor %}</div>
+<p class="pm-muted">Бронзовая точка — первая отметка; зелёная — последняя, если в месяце есть две даты. Разница не доказывает причину.</p>
+<h3>Что я понял за этот месяц</h3><form method="post" class="cr-form"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Что заметил в своём опыте?<textarea name="noticed" maxlength="600" rows="3">{{ review.noticed if review else '' }}</textarea></label>
+<label>Чему научился, что хочу сохранить?<textarea name="learned" maxlength="600" rows="3">{{ review.learned if review else '' }}</textarea></label>
+<label>Что попробую дальше?<textarea name="next_step" maxlength="600" rows="3">{{ review.next_step if review else '' }}</textarea></label>
+<label class="cr-check"><input type="checkbox" name="consent" value="1" required> Сохранить мои выводы за {{ month }}</label><button class="pm-action" name="action" value="review_save">Сохранить обзор</button></form>
+<form method="post" class="cr-form"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="cr-check"><input type="checkbox" name="confirm" value="1" required> Скачать личные данные и мои выводы за этот месяц</label><button class="pm-secondary" name="action" value="review_export">Скачать CSV ↓</button></form>
+{% if review %}<details class="cr-delete"><summary>Удалить мои выводы за месяц</summary><form method="post" class="cr-form"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="cr-check"><input type="checkbox" name="confirm" value="1" required> Удалить выводы, сохранив исходные наблюдения и действия</label><button class="pm-secondary" name="action" value="review_delete">Удалить выводы</button></form></details>{% endif %}
+<a class="pm-link" href="{{ url_for('reflection_point') }}">Если нужно осмыслить сложную ситуацию →</a><br><a class="pm-link" href="{{ url_for('development_book') }}">Собрать мою книгу развития →</a></section>
+<footer class="pm-note">NUMEROLOGY · Твои действия, твои наблюдения, твои решения. Без предписаний и оценивания личности.</footer></main></body></html>

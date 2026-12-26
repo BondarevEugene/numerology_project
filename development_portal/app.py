@@ -104,7 +104,7 @@ def create_app(settings=None):
 
     @app.before_request
     def authenticate():
-        if request.endpoint == "reflection_point":
+        if request.endpoint in {"reflection_point", "change_route"}:
             request.max_content_length = 24_000
         g.user = None
         user_id = session.get("uid")
@@ -555,6 +555,7 @@ def create_app(settings=None):
         return redirect(url_for("graph", _anchor=slug), code=303)
 
     if app.config["SUITE_ENABLED"]:
+        from change_route import register as register_change_route
         from development_book import register as register_book
         from lila_portal import register as register_lila
         from numerology_atlas import register as register_atlas
@@ -575,6 +576,7 @@ def create_app(settings=None):
         register_situations(app)
         register_book(app, db)
         register_map(app, db)
+        register_change_route(app, db)
         if app.config["NUMEROLOGY_ATLAS_ENABLED"]:
             register_atlas(app, db)
 
