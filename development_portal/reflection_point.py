@@ -57,6 +57,24 @@ SOURCES = {
     "interests": ("Карьерное самоисследование", "O*NET® · профессиональные интересы",
                   "https://www.onetcenter.org/IP.html",
                   "Инструмент помогает исследовать, какие виды рабочих занятий человеку интересны. Интересы отличаются от навыков и не определяют единственно верную профессию."),
+    "ethics": ("Прикладная этика", "Santa Clara University · этическое решение",
+               "https://www.scu.edu/ethics/ethics-resources/a-framework-for-ethical-decision-making/",
+               "Этическое рассмотрение решения включает уточнение обстоятельств, интересов затронутых людей, последствий и конкурирующих принципов."),
+    "dilemmas": ("Философия", "Stanford Encyclopedia of Philosophy · моральные дилеммы",
+                 "https://plato.stanford.edu/entries/moral-dilemmas/",
+                 "Моральная дилемма может возникнуть, когда разные значимые обязательства требуют несовместимых действий. Не всякий конфликт имеет бесспорный выход."),
+    "negotiation": ("Переговоры", "Harvard Law School · интересы сторон",
+                    "https://www.pon.harvard.edu/daily/negotiation-skills-daily/principled-negotiation-focus-interests-create-value/",
+                    "В переговорах полезно различать заявленные требования и стоящие за ними интересы, рассматривая совместимые варианты до принятия решения."),
+    "roles": ("Социология", "OpenStax · социальные роли",
+              "https://openstax.org/books/introduction-sociology-3e/pages/4-3-social-constructions-of-reality",
+              "Один человек участвует в нескольких социальных ролях. Их требования могут вступать в конфликт или создавать чрезмерную нагрузку."),
+    "coping": ("Учебник психологии", "OpenStax · способы совладания со стрессом",
+               "https://openstax.org/books/psychology-2e/pages/14-4-regulation-of-stress",
+               "Совладание со стрессом может включать работу с причиной затруднения или собственным эмоциональным откликом. Подход зависит от обстоятельств."),
+    "resilience": ("Психологическое просвещение", "APA · адаптация к переменам",
+                   "https://www.apa.org/topics/resilience/building-your-resilience",
+                   "Адаптация к трудностям не означает отсутствие переживаний. Ресурсы, связи и доступная поддержка могут помогать в период перемен."),
     "samaritan": ("Библейская притча", "Евангелие от Луки 10:25–37",
                   "https://bible.usccb.org/bible/luke/10",
                   "В притче о добром самарянине помощь исходит от неожиданного человека; вопрос о ближнем раскрывается через поступок. Это литературно-религиозный сюжет, не историческое доказательство."),
@@ -324,7 +342,13 @@ def register(app, db):
             if entry["due"]:
                 entry["due_local"] = datetime.fromisoformat(entry["due"]).astimezone(KYIV).strftime("%d.%m · %H:%M")
             rows.append(entry)
+        from situation_cases import BY_CASE
+
+        example = request.args.get("case")
+        if example and example not in BY_CASE:
+            abort(404)
         return render_template("reflection_point.html", entries=rows, statuses=STATUSES,
+                               example=BY_CASE.get(example),
                                fields=tuple(zip(FIELDS,LABELS)), safety=SAFETY, available=available(),
                                counts={state: sum(row["status"] == state for row in rows) for state in STATUSES})
     start_worker(app)

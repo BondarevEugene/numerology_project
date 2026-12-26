@@ -1,6 +1,7 @@
 """Original educational reflections; no diagnostic algorithms, no external transmission."""
 from flask import abort, g, redirect, render_template, request, url_for
 from reflection_point import SOURCES
+from situation_cases import BY_CASE, CASES
 
 TOPICS = (
     ("relationships","◎","Отношения и границы","Когда близость и свобода входят в конфликт.",
@@ -39,12 +40,35 @@ TOPICS = (
 BY_TOPIC = {topic[0]:topic for topic in TOPICS}
 
 
+def search_cases(topic=None, query=""):
+    words = query.casefold().split()
+    return tuple(case for case in CASES if (not topic or case.topic == topic) and all(
+        word in f"{case.title} {case.situation} {case.tension} {case.question}".casefold() for word in words))
+
+
 def register(app):
     @app.get("/cabinet/situations")
     def situation_library():
         if not g.user:
             return redirect(url_for("login"))
-        topic=request.args.get("topic")
+        topic=request.args.get("topic") or None
         if topic and topic not in BY_TOPIC:
             abort(404)
-        return render_template("situation_library.html", topics=TOPICS, selected=BY_TOPIC.get(topic), sources=SOURCES)
+        query = request.args.get("q","").strip()
+        if len(query)>120:
+            abort(400)
+        case_id=request.args.get("case")
+        chosen=BY_CASE.get(case_id)
+        if case_id and not chosen:
+            abort(404)
+        if chosen:
+            topic=chosen.topic
+        matches=search_cases(topic,query)
+        pages=max(1,(len(matches)+11)//12)
+        page=request.args.get("page",1,type=int)
+        if not 1<=page<=pages:
+            abort(404)
+        return render_template("situation_library.html", topics=TOPICS, selected=BY_TOPIC.get(topic),
+                               sources=SOURCES, cases=matches[(page-1)*12:page*12], chosen=chosen,
+                               total=len(CASES), count=len(matches), page=page, pages=pages, query=query,
+                               topic_counts={t[0]:sum(c.topic==t[0] for c in CASES) for t in TOPICS})
