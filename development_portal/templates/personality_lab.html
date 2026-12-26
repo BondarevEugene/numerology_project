@@ -65,7 +65,7 @@
 {% if readings %}<form method="post" action="{{ url_for('personality_lab',focus=focus.key,period=period) }}#reflection" class="lab-form">
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="reflect">
 <label>Сохранённый расчёт<select name="reading" required><option value="">Выбери дату</option>{% for r in readings %}<option value="{{ r.id }}">{{ r.birth }}</option>{% endfor %}</select></label>
-<label>Метод<select name="method"><option value="day">День рождения</option><option value="full_date">Полная дата</option></select></label>
+<input type="hidden" name="method" value="day"><p>Число дня рождения</p>
 <label class="lab-consent"><input type="checkbox" name="consent" value="1" required> Показать символический текст рядом с выбранной сферой. Сопоставление не сохраняется.</label><button class="nm-primary">Сопоставить</button>
 </form>{% else %}<p>Чтобы добавить символический взгляд, сначала добровольно сохрани свой расчёт в <a href="{{ url_for('cabinet_reading') }}">личном портрете</a>.</p>{% endif %}
 {% if reflection %}<article class="lab-symbol"><span class="lab-symbol-number">{{ reflection.number }}</span><div><p class="nm-eyebrow">{{ reflection.method }} · редакция Neon 2</p><h3>{{ reflection.title }}</h3><h4>{{ reflection.heading }}</h4><p>{{ reflection.body }}</p><p class="lab-muted">Где это совпадает с моими реальными наблюдениями, а где расходится? Вывод делает сам человек.</p></div></article>{% endif %}</section>

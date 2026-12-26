@@ -17,18 +17,14 @@
   <section class="nm-cab np-intro">
     <p class="nm-eyebrow">◇ &nbsp; МОЙ РАСЧЁТ</p>
     <h1>Символический портрет</h1>
-    <p>Два сохранённых метода. Сравни их арифметику и архивные трактовки. Это не психологическая диагностика, медицинская оценка или прогноз.</p>
+    <p>Один портрет по числу дня рождения, подробные трактовки и практические вопросы. Это не психологическая диагностика, медицинская оценка или прогноз.</p>
     {% if error %}<p class="np-error" role="alert">{{ error }}</p>{% endif %}
     <form class="nm-reading np-form" method="post" action="{{ url_for('cabinet_reading') }}">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <label>Дата рождения<input type="date" name="birth" value="{{ birth }}" max="{{ today }}" min="1900-01-01" required></label>
       <div class="nm-actions">
         <button class="nm-primary" name="action" value="preview">Рассчитать →</button>
-        {% if report %}<button class="np-outline" name="action" value="pdf">Краткий PDF · полная дата</button>
-        {% if extended_enabled %}
-        <button class="np-outline" name="action" value="pdf_v2_day">Подробный PDF · день рождения</button>
-        <button class="np-outline" name="action" value="pdf_v2_full">Подробный PDF · полная дата</button>
-        {% endif %}{% endif %}
+        {% if report %}<button class="np-outline" name="action" value="pdf">Скачать портрет · 10 страниц PDF</button>{% endif %}
       </div>
       {% if report %}
       <label class="nm-consent"><input type="checkbox" name="confirm" value="1"> Сохранить эту дату и расчёт в личном кабинете. Дата не передаётся в Telegram.</label>
@@ -38,22 +34,32 @@
   </section>
   {% if report and portrait %}
   <section class="np-methods" aria-labelledby="np-method-title">
-    <div class="np-section-heading"><p class="nm-eyebrow">I &nbsp; / &nbsp; ДВА ПОДХОДА</p><h2 id="np-method-title">Два числа одной даты</h2></div>
-    <div class="np-method-grid">
-    {% for method in portrait.methods %}
-      <article class="np-method np-method-{{ loop.index }}">
-        <div class="np-method-icon"><span>{{ method.number }}</span></div>
-        <div><p class="np-kicker">{{ method.label }}</p><h3>{{ method.title }}</h3>
-          <details class="np-formula"><summary>Как получено число</summary>
-            <p>{{ method.addition }}</p>
-            <div class="np-steps">{% for number in method.steps %}<b>{{ number }}</b>{% if not loop.last %}<span aria-hidden="true">→</span>{% endif %}{% endfor %}</div>
-          </details>
-        </div>
-        <details class="np-archive"><summary>Прежняя трактовка из библиотеки портала</summary><p class="nm-text">{{ method.text }}</p></details>
-      </article>
-    {% endfor %}
+    <div class="np-section-heading"><p class="nm-eyebrow">I &nbsp; / &nbsp; CODEX PERSONAE</p><h2 id="np-method-title">Твой личный портрет</h2></div>
+    <article class="np-method np-method-2">
+      <div class="np-method-icon"><span>{{ editorial.number }}</span></div>
+      <div><p class="np-kicker">Число сознания · день рождения</p><h3>{{ editorial.title }}</h3>
+        <p>{{ editorial.theme }}</p>
+        <p class="np-formula">Расчёт: {{ portrait.addition or portrait.number }}</p>
+      </div>
+      <blockquote class="np-archive">{{ editorial.motto }}</blockquote>
+    </article>
+    <div class="np-triad">
+      {% for label in ('Сила', 'Тень', 'Точка роста') %}<article><small>{{ label }}</small><strong>{{ editorial.visual[loop.index0] }}</strong></article>{% endfor %}
     </div>
-    <p class="np-caption">Трактовки взяты из исходной библиотеки портала, а число дня рассчитано тем же модулем, что и в боте. Содержание редакционного текста в боте может отличаться. Формулы не заменяют друг друга.</p>
+    <div class="np-section-heading"><h2>Цикл развития</h2><p>Символические темы для размышлений, не прогноз.</p></div>
+    <div class="np-cycle">{% for n, label in editorial.cycle %}<article><b>{{ n }}</b><span>{{ label }}</span></article>{% if not loop.last %}<span aria-hidden="true">→</span>{% endif %}{% endfor %}</div>
+    <nav class="np-index" aria-label="Главы портрета">{% for title, body in editorial.sections %}<a href="#np-chapter-{{ loop.index }}">{{ '%02d'|format(loop.index) }} · {{ title }}</a>{% endfor %}</nav>
+    <div class="np-chapters">
+      {% for title, body in editorial.sections %}
+      <article id="np-chapter-{{ loop.index }}" class="np-chapter">
+        <p class="np-kicker">ГЛАВА {{ '%02d'|format(loop.index) }}</p><h3>{{ title }}</h3><p>{{ body }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    <div class="np-section-heading"><h2>Практические ориентиры</h2></div>
+    <div class="np-triad">{% for label in ('Когда помогает', 'Когда мешает', 'Что попробовать') %}<article><small>{{ label }}</small><strong>{{ editorial.visual[loop.index0+3] }}</strong></article>{% endfor %}</div>
+    <details class="np-chapter"><summary>Исходная трактовка из библиотеки проекта</summary><p class="np-original">{{ portrait.original }}</p></details>
+    <p class="np-caption">Редакция 2 · {{ 'актуальная база знаний Neon' if editorial_source == 'neon' else 'сохранённая редакция базы знаний' }}. Символическая интерпретация для самонаблюдения, не научное измерение личности.</p>
   </section>
   <section class="np-lab" aria-labelledby="np-map-title">
     <div class="np-section-heading"><p class="nm-eyebrow">II &nbsp; / &nbsp; ЖИВАЯ ПСИХОМАТРИЦА</p><h2 id="np-map-title">Девять чисел твоего расчёта</h2><p>Выбери число, чтобы раскрыть его частоту и три оригинальных варианта трактовки.</p></div>
@@ -76,14 +82,14 @@
           <b>{{ digit.key }}</b><meter min="0" max="{{ max_count or 1 }}" value="{{ digit.count }}" aria-label="Количество цифр {{ digit.key }}">{{ digit.count }}</meter><strong>{{ digit.count }}</strong>
         </a>
         {% endfor %}
-        <p class="np-caption">Четыре рабочих числа из модуля бота: {{ portrait.working_numbers|join(' · ') }}.</p>
-        <p class="np-caption">{{ 'Оба действующих калькулятора дали одинаковые частоты в матрице.' if portrait.same_matrix else 'Частоты двух калькуляторов в отдельных ячейках отличаются; в карточках показаны обе версии.' }}</p>
+        <p class="np-caption">Четыре рабочих числа психоматрицы: {{ portrait.working_numbers|join(' · ') }}.</p>
+
       </div>
     </div>
     <div class="np-digit-grid" id="np-digit-panel">
       {% for digit in portrait.digits %}
       <article class="np-digit-card" id="np-digit-{{ digit.key }}" data-digit-card="{{ digit.key }}">
-        <header><span class="np-digit-glyph">{{ digit.key }}</span><div><h3 tabindex="-1">{{ digit.name }}</h3><p>{{ digit.count }} вхождений по формуле сайта{% if digit.bot_count != digit.count %} · {{ digit.bot_count }} по формуле бота{% endif %}</p></div></header>
+        <header><span class="np-digit-glyph">{{ digit.key }}</span><div><h3 tabindex="-1">{{ digit.name }}</h3><p>{{ digit.count }} вхождений в расчёте</p></div></header>
         <p>Заполненная ячейка: {{ digit.raw or "—" }}. В старом справочнике есть три отдельные словесные трактовки. Мы не присваиваем человеку уровень здоровья, способностей или судьбы.</p>
         {% for variant in digit.variants %}
         <details><summary>{{ variant.label }} · архив</summary><p>{{ variant.text }}</p></details>

@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import lru_cache
+from pathlib import Path
 from unicodedata import category
 
 from psycopg import Error
@@ -96,3 +99,42 @@ class PersonalityCatalog:
         except Exception:  # noqa: BLE001 - optional catalog, no DSN or raw error in logs
             LOG.warning("Extended catalog is unavailable (read)")
             return None
+
+
+@lru_cache(maxsize=1)
+def bundled_personalities() -> dict[int, Personality]:
+    """Approved revision 2, identical to the imported editorial seed."""
+    rows = json.loads(Path(__file__).with_name("personality_v2_ru.json").read_text(encoding="utf-8"))
+    result = {}
+    for row in rows:
+        number = row["number"]
+        personality = validate(row, number, "ru")
+        if personality is None or number in result:
+            raise ValueError("Invalid bundled editorial catalog")
+        result[number] = personality
+    if set(result) != set(range(1, 10)):
+        raise ValueError("Incomplete bundled editorial catalog")
+    return result
+
+
+@lru_cache(maxsize=1)
+def _practice_notes():
+    return json.loads(Path(__file__).with_name("personality_practice_ru.json").read_text(encoding="utf-8"))
+
+
+def _enrich(personality: Personality) -> Personality:
+    """Additional practical examples; the approved Neon text remains verbatim."""
+    notes = _practice_notes()[str(personality.number)]
+    return replace(personality, sections=tuple(
+        (title, body + "\n\n" + note)
+        for (title, body), note in zip(personality.sections, notes, strict=True)
+    ))
+
+
+async def portal_personality(number: int, catalog: PersonalityCatalog | None = None) -> tuple[Personality, str]:
+    """Neon first; the exact approved snapshot keeps the full report usable."""
+    if catalog is not None:
+        remote = await catalog.get(number, "ru")
+        if remote is not None:
+            return _enrich(remote), "neon"
+    return _enrich(bundled_personalities()[number]), "snapshot"

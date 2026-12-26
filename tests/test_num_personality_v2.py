@@ -11,7 +11,7 @@ from numerology_suite import create_app  # suite sets the explicit shared module
 
 # isort: split
 from numerology_bot.extended_pdf import ReportFacts, render_extended
-from numerology_bot.personality_v2 import KEYS, VISUAL, PersonalityCatalog, validate
+from numerology_bot.personality_v2 import KEYS, VISUAL, PersonalityCatalog, portal_personality, validate
 from pypdf import PdfReader
 from werkzeug.test import Client
 from werkzeug.wrappers import Response
@@ -53,7 +53,7 @@ class ExtendedTests(unittest.TestCase):
             raise OSError("fixture only")
         assert asyncio.run(PersonalityCatalog(broken).get(1, "ru")) is None
 
-    def test_portal_owner_route_and_two_distinct_formulas(self):
+    def test_portal_owner_route_and_single_formula(self):
         seen = []
         async def read(number, locale):
             seen.append((number, locale))
@@ -70,9 +70,29 @@ class ExtendedTests(unittest.TestCase):
                 "invite":"test-only-invite"}).status_code == 303
             page = client.get("/cabinet/reading")
             csrf = re.search(r'name="csrf" value="([^"]+)"',page.text)[1]
-            for action, n in (("pdf_v2_day",8),("pdf_v2_full",3)):
+            for action, n in (("pdf_v2_day",8),("pdf",8)):
                 result = client.post("/cabinet/reading",data={"csrf":csrf,"birth":"2000-02-17","action":action})
                 assert result.status_code == 200
                 assert len(PdfReader(BytesIO(result.data)).pages) == 10
                 assert seen[-1] == (n,"ru")
             assert len(seen) == 2
+            preview = client.post("/cabinet/reading", data={"csrf":csrf,"birth":"2000-02-17","action":"preview"})
+            assert preview.status_code == 200
+            assert "1 + 7 = 8" in preview.text
+            assert "Проверка текста 8." in preview.text
+            assert "pdf_v2_full" not in preview.text
+            assert "актуальная база знаний Neon" in preview.text
+            assert client.post("/cabinet/reading",data={"csrf":csrf,"birth":"2000-02-17","action":"pdf_v2_full"}).status_code == 400
+
+    def test_real_snapshot_all_nine_detailed_pdf(self):
+        for number in range(1, 10):
+            p, source = asyncio.run(portal_personality(number))
+            assert source == "snapshot"
+            assert sum(len(body) for _, body in p.sections) > 3200
+            result = PdfReader(BytesIO(render_extended(ReportFacts.day(date(2000, 2, number)), p)))
+            assert len(result.pages) == 10
+            text = " ".join(" ".join(page.extract_text().split()) for page in result.pages)
+            for _, body in p.sections:
+                for paragraph in body.split("\n\n"):
+                    assert " ".join(paragraph.split()) in text
+

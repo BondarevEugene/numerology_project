@@ -306,7 +306,7 @@ def register(app, db):
                     error = "Сначала подтверди, что хочешь прочитать символический портрет рядом с наблюдениями."
                 else:
                     method = request.form.get("method")
-                    if method not in {"day", "full_date"}:
+                    if method != "day":
                         abort(400)
                     reading_id = request.form.get("reading", type=int)
                     if not reading_id:
@@ -317,18 +317,18 @@ def register(app, db):
                         if not row:
                             abort(404)
                         from numerology_bot.engine import digit_root
-                        from numerology_bot.personality_v2 import PersonalityCatalog
+                        from numerology_bot.personality_v2 import PersonalityCatalog, portal_personality
 
                         birth = date.fromisoformat(row["birth"])
-                        number = digit_root(birth.day if method == "day" else birth.day+birth.month+birth.year)
+                        number = digit_root(birth.day)
                         catalog = app.config.get("PERSONALITY_V2_CATALOG") or PersonalityCatalog.from_env()
-                        personality = asyncio.run(catalog.get(number, "ru"))
+                        personality, _ = asyncio.run(portal_personality(number, catalog))
                         if personality is None:
                             error = "Расширенная редакция пока недоступна. Самооценки и графики работают независимо."
                         else:
                             heading, body = personality.sections[BY_KEY[focus].section]
                             reflection = {"number": number, "title": personality.title,
-                                          "method": "День рождения" if method=="day" else "Полная дата",
+                                          "method": "День рождения",
                                           "heading": heading, "body": body}
             else:
                 abort(400)

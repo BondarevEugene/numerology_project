@@ -175,7 +175,7 @@ def test_map_authentication_provenance_and_portrait(tmp_path):
     with sqlite3.connect(dbpath) as conn:
         conn.row_factory = sqlite3.Row
         m = build_map(conn, uid, now)
-        assert (m["symbol"]["day"], m["symbol"]["full"]) == (2, 6)
+        assert m["symbol"]["day"] == 2 and "full" not in m["symbol"]
         assert m["traits"][0]["score"] == 25 and m["domains"][0]["value"] == 0
     assert (
         client.post(endpoint, data={"csrf": token, "action": "clear"}).status_code
