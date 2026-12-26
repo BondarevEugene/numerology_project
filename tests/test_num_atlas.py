@@ -67,7 +67,7 @@ class AtlasWebTests(unittest.TestCase):
         self.folder = TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
         settings = {
-            "TESTING": True,
+            "TESTING": True, "NUMEROLOGY_ATLAS_ENABLED": True,
             "DATABASE": str(Path(self.folder.name) / "portal.sqlite"),
             "SECRET_KEY": "test-only-" + "s" * 32,
             "PILOT_CODE": "test-only-invite-long",

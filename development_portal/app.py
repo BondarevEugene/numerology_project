@@ -60,6 +60,7 @@ def create_app(settings=None):
         SUITE_ENABLED=False,
         PERSONALITY_V2_ENABLED=os.getenv("NUMEROLOGY_PERSONALITY_V2_ENABLED") == "1",
         PERSONALITY_V2_CATALOG=None,
+        NUMEROLOGY_ATLAS_ENABLED=False,
         TELEGRAM_BRIDGE_TOKEN=os.getenv("DEVELOPMENT_PORTAL_TELEGRAM_TOKEN", ""),
         TELEGRAM_PEPPER=os.getenv("DEVELOPMENT_PORTAL_TELEGRAM_PEPPER", ""),
         TELEGRAM_BOT_USERNAME=os.getenv("DEVELOPMENT_PORTAL_BOT_USERNAME", ""),
@@ -144,6 +145,7 @@ def create_app(settings=None):
             "csrf": session["csrf"],
             "bridge_enabled": enabled,
             "suite_enabled": app.config["SUITE_ENABLED"],
+            "atlas_enabled": app.config["NUMEROLOGY_ATLAS_ENABLED"],
         }
 
     def sign_in(uid):
@@ -552,10 +554,13 @@ def create_app(settings=None):
         from numerology_atlas import register as register_atlas
         from numerology_cycles import register as register_cycles
         from numerology_pair import register as register_pair
+        from personality_lab import register as register_lab
 
         register_lila(app, db)
         register_cycles(app, db)
         register_pair(app, db)
-        register_atlas(app, db)
+        register_lab(app, db)
+        if app.config["NUMEROLOGY_ATLAS_ENABLED"]:
+            register_atlas(app, db)
 
     return app
