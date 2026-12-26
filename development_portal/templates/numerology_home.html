@@ -41,6 +41,7 @@
 <section class="nm-cab"><p class="nm-eyebrow">◇ &nbsp; ЛИЧНОЕ ПРОСТРАНСТВО</p><h1>Мой кабинет</h1><p>Привет, {{ g.user.login }}. Выбирай свой маршрут. Сохранённые расчёты и наблюдения остаются только в твоём кабинете.</p></section>
 <section class="nw-grid nw-cab-grid" aria-label="Личные пространства">
   <a class="nw-card nw-cycles" href="{{ url_for('personality_lab') }}"><div class="nw-card-copy"><span>◇ / МОИ НАБЛЮДЕНИЯ</span><h3>Лаборатория личности</h3><p>8 сфер жизни, собственные оценки, графики и отдельный символический портрет.</p><b>Открыть лабораторию →</b></div></a>
+  <a class="nw-card nw-pair" href="{{ url_for('reflection_point') }}"><div class="nw-card-copy"><span>◈ / ЛИЧНЫЙ ЖУРНАЛ</span><h3>Точка осмысления</h3><p>Выгрузи сложную ситуацию из мыслей, получи другой взгляд и выбери собственный путь.</p><b>Открыть журнал →</b></div></a>
   <a class="nw-card nw-portrait" href="{{ url_for('cabinet_reading') }}"><div class="nw-card-copy"><span>01 / ПОРТРЕТ</span><h3>Новый расчёт</h3><p>Два метода, матрица, архив и PDF.</p><b>Рассчитать →</b></div></a>
   <a class="nw-card nw-pair" href="{{ url_for('numerology_pair') }}"><div class="nw-card-copy"><span>02 / ДВЕ ДАТЫ</span><h3>Совместимость</h3><p>Символическое сравнение двух портретов.</p><b>Открыть →</b></div></a>
   <a class="nw-card nw-lila" href="{{ url_for('lila_home') }}"><div class="nw-card-copy"><span>03 / ИГРА</span><h3>Личная Лила</h3><p>Продолжить или начать символическое путешествие.</p><b>Моё поле →</b></div></a>

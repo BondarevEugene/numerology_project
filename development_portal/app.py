@@ -104,6 +104,8 @@ def create_app(settings=None):
 
     @app.before_request
     def authenticate():
+        if request.endpoint == "reflection_point":
+            request.max_content_length = 24_000
         g.user = None
         user_id = session.get("uid")
         if user_id is not None:
@@ -555,11 +557,13 @@ def create_app(settings=None):
         from numerology_cycles import register as register_cycles
         from numerology_pair import register as register_pair
         from personality_lab import register as register_lab
+        from reflection_point import register as register_reflection
 
         register_lila(app, db)
         register_cycles(app, db)
         register_pair(app, db)
         register_lab(app, db)
+        register_reflection(app, db)
         if app.config["NUMEROLOGY_ATLAS_ENABLED"]:
             register_atlas(app, db)
 

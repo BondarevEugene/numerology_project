@@ -190,3 +190,18 @@ Profiler и WHO-5. Местные тесты пока не имитируютс�
   Не выводить причинную связь между экспериментом и самооценками; никаких
   автоматических напоминаний и внешних отправок. Дополнительная owner-scoped
   таблица на существующем томе, прежние записи не мигрируются и не стираются.
+
+### Точка осмысления
+
+Private cabinet journal at `/cabinet/reflection`. Drafts remain on the portal; users explicitly request one automated virtual consultant comment for each entry. No birth date, title, account ID, health scores or past entries go to the provider. No access via Telegram, Neon, search or operator interfaces. Religion is independently opt-in. No diagnoses or medical/financial/legal advice; urgent-risk response bypasses philosophical commentary. This is not a continuously monitored crisis channel. Sources are reviewed, enumerated, linked and labeled by type, never generated links. The underlying journal and user decisions remain separate from symbolic calculations. Users can edit drafts, cancel pending reviews, save decisions and delete entries; deletion cannot recall a request already sent or instantly erase backups.
+
+The optional worker uses the same web service (one gunicorn worker), polls a durable SQLite queue, processes entries eligible from 07:00 Europe/Kyiv, and reserves a durable global daily attempt before each provider call. Default maximum 10 attempts/day, 2,600 output tokens/attempt; never automatically retries a failed request. Backlog can carry to subsequent days. Without explicit provider configuration the journal remains available, but requests to submit for review are rejected. No new Railway service.
+
+Enable only after smoke testing with fictional data, owner approval of AI costs and provider/privacy review:
+- `NUMEROLOGY_REFLECTION_WORKER=1`
+- `NUMEROLOGY_REFLECTION_OPENAI_KEY` (dedicated, restricted project key; set via secrets, never commit)
+- `NUMEROLOGY_REFLECTION_MODEL` (operator-selected Responses API model supporting strict JSON schema)
+- Operator may set `NUMEROLOGY_REFLECTION_DAILY_LIMIT` (1–100, default 10; invalid limit disables worker); actual live cost depends on selected model/input/output. Provider `store:false` does not guarantee zero abuse-monitoring retention, see https://developers.openai.com/api/docs/guides/your-data.
+- Admin readiness should expose only configuration availability, aggregate queue/error and attempt counts, never journal text. No new management endpoint is exposed in this release. Review consent, retention, backup and access policy before launch. Model safety and relevance need actual production-like evaluation; local provider tests do not validate generated advice.
+
+Sources: WHO's stress self-help guide, Stanford Encyclopedia of Philosophy (Epictetus), Library of Congress (Lincoln's cabinet), and the Gospel of Luke 10 as optional religious literature, not proof. Only original editorial summaries are used. No reproduction of proprietary instruments.

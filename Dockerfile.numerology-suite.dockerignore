@@ -38,3 +38,9 @@
 !numerology_project/static/fonts/DejaVuSans.ttf
 !numerology_project/static/images/
 !numerology_project/static/images/vitruvian.png
+
+!development_portal/personality_lab.py
+!development_portal/reflection_point.py
+!telegram_bot/numerology_bot/editorial.py
+!telegram_bot/numerology_bot/personality_v2.py
+!telegram_bot/numerology_bot/extended_pdf.py
