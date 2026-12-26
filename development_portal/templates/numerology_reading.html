@@ -52,7 +52,7 @@
     <div class="np-chapters">
       {% for title, body in editorial.sections %}
       <article id="np-chapter-{{ loop.index }}" class="np-chapter">
-        <p class="np-kicker">ГЛАВА {{ '%02d'|format(loop.index) }}</p><h3>{{ title }}</h3><p>{{ body }}</p>
+        <p class="np-kicker">ГЛАВА {{ '%02d'|format(loop.index) }}</p><h3>{{ title }}</h3>{% for paragraph in body.split("\n\n") %}<p>{{ paragraph }}</p>{% endfor %}
       </article>
       {% endfor %}
     </div>

@@ -122,12 +122,18 @@ def _practice_notes():
     return json.loads(Path(__file__).with_name("personality_practice_ru.json").read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=1)
+def _depth_notes():
+    return json.loads(Path(__file__).with_name("personality_depth_ru.json").read_text(encoding="utf-8"))
+
+
 def _enrich(personality: Personality) -> Personality:
     """Additional practical examples; the approved Neon text remains verbatim."""
     notes = _practice_notes()[str(personality.number)]
+    depth = _depth_notes()[str(personality.number)]
     return replace(personality, sections=tuple(
-        (title, body + "\n\n" + note)
-        for (title, body), note in zip(personality.sections, notes, strict=True)
+        (title, f"{body}\n\n{detailed}\n\n{note}")
+        for (title, body), detailed, note in zip(personality.sections, depth, notes, strict=True)
     ))
 
 
