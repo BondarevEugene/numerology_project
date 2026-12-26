@@ -387,3 +387,107 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
     c.showPage()
     c.save()
     return out.getvalue()
+
+def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(), sample=False) -> bytes:
+    """Ten text-rich folios; one full chapter per section, with visible arithmetic."""
+    if facts.method != "day" or facts.number != editorial.number:
+        raise ValueError("Birth-day report mismatch")
+    if len(editorial.sections) != 8 or len(context_cases) != 3:
+        raise ValueError("Incomplete codex")
+    if len(facts.counts) != 9 or any(type(n) is not int or not 0 <= n <= 32 for n in facts.counts):
+        raise ValueError("Invalid digit frequency")
+    _fonts()
+    accent = COLORS[editorial.number-1]
+    out = BytesIO()
+    c = Canvas(out, pagesize=A4, pageCompression=1)
+    c.setTitle("Numerology · Codex Personae")
+    c.setAuthor("Yevhenii Bondariev · OmniFactory")
+    c.setSubject("Расширенный символический портрет — число дня рождения")
+
+    _header(c, 1, editorial.number, accent, "Обзор")
+    _box(c, X, 528, CW, 218, DARK, radius=16)
+    _avatar(c, W-X-88, 637, 66, editorial.number, "#dbc9a3")
+    _p(c, "CODEX PERSONAE / ПОРТРЕТ", X+20, 729, CW-190, size=10, leading=14,
+       font="NumBold", color="#e0c597")
+    _p(c, f"Число сознания {editorial.number}", X+20, 692, CW-192,
+       size=24, leading=29, font="NumDisplay", color="#f6f5ed")
+    _p(c, editorial.title, X+20, 622, CW-190, size=17, leading=22,
+       font="NumBold", color="#f6f5ed")
+    _p(c, f"{facts.birth:%d.%m.%Y} · День рождения" + (" · ПРИМЕР" if sample else ""),
+       X+20, 555, CW-42, size=10, leading=13, color="#d4e1df")
+    y = _p(c, editorial.motto, X, 510, size=17, leading=24, font="NumDisplay", color=accent)-12
+    y = _p(c, editorial.theme, X, y, font="NumBold", size=12, leading=17)-10
+    y = _p(c, "Расчёт: " + facts.formula(), X, y, font="NumBold", size=12, leading=17,
+           color=accent)-15
+    y = _triad(c, editorial.visual[:3], y, accent)
+    y = _p(c, "Психоматрица · количество цифр", X, y, font="NumBold", size=13, leading=17)-10
+    w = (CW-8*6)/9
+    for i, count in enumerate(facts.counts):
+        x = X+i*(w+6)
+        _box(c,x,y-45,w,45,"#e7ddc8",LINE,5)
+        _p(c,str(i+1),x+7,y-5,w-12,font="NumBold",color=accent,size=11,leading=14,bottom=y-45)
+        _p(c,f"×{count}",x+7,y-20,w-12,size=10,leading=13,bottom=y-45)
+        _box(c,x+7,y-40,w-14,4,"#d8cbb2",radius=2)
+        if count:
+            _box(c,x+7,y-40,(w-14)*count/max(1,*facts.counts),4,accent,radius=2)
+    y -= 59
+    _p(c, "Матрица показывает частоты, а не измеряет способности. Число сознания вычисляется исключительно из дня рождения.", X, y, size=10.5, leading=15, color=SOFT)
+    c.showPage()
+
+    chapters = (
+        ("Внутреннее устройство", "Мотивы · внутренние противоречия · личные ориентиры"),
+        ("Сила в проявлении", "Ресурсы образа · зрелое проявление · практическая проверка"),
+        ("Тень и точки напряжения", "Привычные реакции · внутренние конфликты · выход из повторения"),
+        ("Отношения и границы", "Близость · уважение · разговоры о сложном"),
+        ("Работа и материальная реализация", "Интересы · ответственность · финансовые решения"),
+        ("Цикл развития", "Символическая последовательность · практические шаги"),
+        ("Жизненная ситуация", "Пример · альтернативные взгляды · действие"),
+        ("Самонаблюдение", "Вопросы к себе · сверка с реальным опытом"),
+    )
+    for index, (heading, sub) in enumerate(chapters):
+        page = index+2
+        _header(c, page, editorial.number, accent, heading)
+        y = _heading(c, heading, sub, accent)
+        if index == 5:
+            cycle = "  →  ".join(f"{n} · {label}" for n,label in editorial.cycle)
+            y = _p(c, cycle, X, y, font="NumBold", size=11.2, leading=16, color=accent)-14
+        title, body = editorial.sections[index]
+        if title != heading:
+            y = _p(c,title,X,y,font="NumBold",size=12.5,leading=18,color=accent)-9
+        # Text stays readable and complete; paragraph boundaries are preserved.
+        y = _p(c,body,X,y,size=12,leading=18.2,bottom=64)-18
+        if index == 5 and y > 175:
+            cell = (CW-26)/3
+            for j,(n,label) in enumerate(editorial.cycle):
+                xx = X+j*(cell+13)
+                _box(c,xx,y-74,cell,74,"#e4e9dd",LINE,8)
+                _p(c,str(n),xx+9,y-7,cell-18,size=15,leading=19,font="NumBold",color=accent,bottom=y-73)
+                _p(c,label,xx+9,y-29,cell-18,size=9.8,leading=13,bottom=y-73)
+                if j < 2:
+                    _line(c,xx+cell+2,y-36,xx+cell+11,y-36,accent,1.3)
+        if index in (1, 2, 3, 4, 6, 7):
+            labels = {1:("Ориентир силы",0),2:("Признак напряжения",1),
+                      3:("Когда помогает",3),4:("Когда мешает",4),
+                      6:("Следующий шаг",5),7:("Точка роста",2)}
+            label, v = labels[index]
+            if y > 163:
+                _card(c,label,editorial.visual[v],y,accent,78)
+        c.showPage()
+
+    _header(c, 10, editorial.number, accent, "Применение")
+    y = _heading(c, "Портрет в жизни", "Три самостоятельных примера и личная практика", accent)
+    for title, body in context_cases:
+        y = _p(c,title,X,y,font="NumBold",size=13,leading=18,color=accent)-6
+        y = _p(c,body,X,y,size=11.6,leading=17,bottom=64)-17
+    if y > 200:
+        y = _p(c,"Неделя наблюдений",X,y,font="NumBold",size=12,leading=17,color=accent)-7
+        y = _p(c,"Выбери один обратимый шаг и каждый день отмечай факт, действие и результат. Не оценивай себя по числу.",X,y,size=10.8,leading=15)-10
+        for i in range(1,8):
+            if y < 84:
+                break
+            _p(c,f"{i:02d}",X,y,34,font="NumBold",size=9,leading=12,color=accent)
+            _line(c,X+34,y-12,W-X,y-12)
+            y -= 20
+    c.showPage()
+    c.save()
+    return out.getvalue()
