@@ -7,8 +7,9 @@
 <meta name="description" content="{{ description }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='public-encyclopedia.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
 </head>
-<body class="pe-body">
+<body class="pe-body num-brand">
 <a class="pe-skip" href="#learn-content">Перейти к содержанию</a>
 <header class="nm-shell nm-header">
   <a class="nm-logo" href="{{ url_for('home') }}"><span aria-hidden="true">◇</span> NUMEROLOGY</a>
@@ -263,9 +264,7 @@
   <section class="pe-reading"><p class="pe-label">ПРИВАТНОСТЬ ОТКРЫТОГО РАЗДЕЛА</p><h2>Как пользоваться</h2><p>Чтение не требует аккаунта, даты рождения или сохранения личных записей. Матрица работает на условных цифрах. В поиск ситуаций вводи только общие слова. Внешние ссылки открываются добровольно; там действуют правила соответствующего сайта.</p><a href="{{ url_for('public_encyclopedia_home') }}">Вернуться в энциклопедию →</a></section>
   {% endif %}
 </main>
-<footer class="nm-shell nm-footer pe-footer">
-  <div><b>◇ NUMEROLOGY</b><small>Открытая редакционная библиотека</small><small>Символическая интерпретация, не диагностика</small></div>
-  <nav aria-label="Ссылки энциклопедии"><a href="{{ url_for('public_encyclopedia_home') }}">Числа</a><a href="{{ url_for('public_encyclopedia_evidence') }}">Источники</a><a href="/articles">Статьи</a><a href="#learn-content">Наверх ↑</a></nav>
-</footer>
+
+{% include "numerology_signature.html" %}
 </body>
 </html>

@@ -2,8 +2,9 @@
 <title>Маршрут изменений · Numerology</title>
 <link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}">
 <link rel="stylesheet" href="{{ url_for('static',filename='personality-map.css') }}">
-<link rel="stylesheet" href="{{ url_for('static',filename='change-route.css') }}"></head>
-<body><header class="nm-shell nm-header"><a class="nm-logo" href="{{ url_for('home') }}">◇ NUMEROLOGY</a><nav><a href="{{ url_for('cabinet') }}">← Карта личности</a></nav></header>
+<link rel="stylesheet" href="{{ url_for('static',filename='change-route.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
+</head>
+<body class="num-brand"><header class="nm-shell nm-header"><a class="nm-logo" href="{{ url_for('home') }}">◇ NUMEROLOGY</a><nav><a href="{{ url_for('cabinet') }}">← Карта личности</a></nav></header>
 <main class="nm-shell pm cr">
 <header class="cr-hero"><p class="pm-kicker">ITER VITAE / МОЙ ПУТЬ</p><h1>Маршрут изменений</h1><p>Не обязательно менять всё сразу. Выбери то, что важно тебе, попробуй маленькое действие и отметь, что произошло.</p>
 <div class="cr-nav"><a href="#goals" class="pm-action">Мои цели ↓</a><a href="#review" class="pm-secondary">Месячный обзор ↓</a></div>
@@ -57,4 +58,5 @@
 <form method="post" class="cr-form"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="cr-check"><input type="checkbox" name="confirm" value="1" required> Скачать личные данные и мои выводы за этот месяц</label><button class="pm-secondary" name="action" value="review_export">Скачать CSV ↓</button></form>
 {% if review %}<details class="cr-delete"><summary>Удалить мои выводы за месяц</summary><form method="post" class="cr-form"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="cr-check"><input type="checkbox" name="confirm" value="1" required> Удалить выводы, сохранив исходные наблюдения и действия</label><button class="pm-secondary" name="action" value="review_delete">Удалить выводы</button></form></details>{% endif %}
 <a class="pm-link" href="{{ url_for('reflection_point') }}">Если нужно осмыслить сложную ситуацию →</a><br><a class="pm-link" href="{{ url_for('development_book') }}">Собрать мою книгу развития →</a></section>
-<footer class="pm-note">NUMEROLOGY · Твои действия, твои наблюдения, твои решения. Без предписаний и оценивания личности.</footer></main></body></html>
+<div class="pm-note" role="note">NUMEROLOGY · Твои действия, твои наблюдения, твои решения. Без предписаний и оценивания личности.</div></main>{% include "numerology_signature.html" %}
+</body></html>

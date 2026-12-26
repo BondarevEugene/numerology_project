@@ -6,8 +6,9 @@
   <title>Лила · NUMEROLOGY</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='lila-portal.css') }}">
   <script src="{{ url_for('static', filename='lila-portal.js') }}" defer></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
 </head>
-<body>
+<body class="num-brand">
 <header class="ll-header"><a href="/" class="ll-brand">◈ NUMEROLOGY</a><nav aria-label="Навигация"><a href="/cabinet">Личный кабинет</a><a href="/lila">Мои партии</a></nav></header>
 <main class="ll-shell">
   <section class="ll-hero">
@@ -120,6 +121,7 @@
       </details>{% endfor %}</div>
   </section>
 </main>
-<footer class="ll-footer"><span>NUMEROLOGY · художественная игра для самонаблюдения</span><a href="/cabinet">В личный кабинет →</a></footer>
+<div class="ll-footer" role="note"><span>NUMEROLOGY · художественная игра для самонаблюдения</span><a href="/cabinet">В личный кабинет →</a></div>
+{% include "numerology_signature.html" %}
 </body>
 </html>

@@ -1,6 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Редактор базы · Numerology</title><link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='knowledge-admin.css') }}"></head>
-<body><header class="nm-shell nm-header"><a class="nm-logo" href="/">◇ NUMEROLOGY</a><nav><a href="/admin">Управление</a><a href="/cabinet">Кабинет</a></nav></header>
+<title>Редактор базы · Numerology</title><link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='knowledge-admin.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
+</head>
+<body class="num-brand"><header class="nm-shell nm-header"><a class="nm-logo" href="/">◇ NUMEROLOGY</a><nav><a href="/admin">Управление</a><a href="/cabinet">Кабинет</a></nav></header>
 <main class="nm-shell ka"><p class="nm-eyebrow">Редакционная коллегия · опубликовано отдельно</p><h1>Редактор трактовок</h1>
 <p>Исходная авторская трактовка защищена от перезаписи. Здесь редактируются углубления, практические вопросы, примеры и пояснения матрицы. Черновик виден только редакции; публикация меняет локальную базу портала и следующий отчёт, не существующие PDF.</p>
 <p class="ka-state">Источник: {{ 'Neon (новая публикация имеет приоритет; локальное опубликование приостановлено)' if upstream=='neon' else 'локальная редакционная база' }} · {{ 'Есть черновик' if draft else 'Сохранённая публикация' }}</p>
@@ -17,4 +18,5 @@
 <button class="nm-primary" name="action" value="save">Сохранить черновик</button></form>
 {% if draft and upstream!='neon' %}<form method="post" class="ka-publish"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="source_hash" value="{{source_hash}}"><input type="hidden" name="revision" value="{{draft.revision}}"><label><input type="checkbox" name="confirm" value="1" required> Проверил текст, он не противоречит исходному авторскому описанию и не содержит диагнозов или прогнозов.</label><button class="nm-primary" name="action" value="publish">Опубликовать редакцию</button></form>{% endif %}
 <h2>История публикаций</h2>{% for event in history %}<form method="post" class="ka-history"><span>{{event.published_at[:16].replace('T',' ')}} UTC · редактор №{{event.actor}}</span><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="source_hash" value="{{source_hash}}"><input type="hidden" name="revision" value="{{draft.revision if draft else 0}}"><input type="hidden" name="publication" value="{{event.id}}"><label><input type="checkbox" value="1" name="confirm" required> Вернуть предыдущий текст в черновик</label><button name="action" value="restore">Восстановить →</button></form>{% else %}<p>Новых публикаций ещё нет. Исходное содержание сохранено.</p>{% endfor %}
-</main><footer class="nm-shell nm-footer">NUMEROLOGY · Редакционная зона</footer></body></html>
+</main>{% include "numerology_signature.html" %}
+</body></html>

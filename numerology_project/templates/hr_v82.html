@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if request.script_root == "/numerology" %}Numerology · Расчёт по дате{% else %}Genesis HR® | Intelligence Systems v8.2 PRO{% endif %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='hr_v82.css') }}">
+{% if request.script_root == "/numerology" %}<link rel="stylesheet" href="/static/numerology-signature.css">{% endif %}
 </head>
-<body>
+<body{% if request.script_root == "/numerology" %} class="num-brand num-calculator"{% endif %}>
   <aside class="rail">
     <a class="brand" href="{{ url_for('index') }}">{{ "NUMEROLOGY" if request.script_root == "/numerology" else "GENESIS" }}</a>
     {% if request.script_root == "/numerology" %}<p><a href="/">← Numerology</a></p>{% endif %}
@@ -94,7 +95,8 @@
       <p>Введи дату рождения. Появятся квадрат Пифагора, архетип и его архивная трактовка. PDF можно скачать без регистрации.</p>
     </section>
     {% endif %}
-    <footer>{% if request.script_root == "/numerology" %}NUMEROLOGY · Краткий символический расчёт · Yevhenii Bondariev · <a href="/learn">Энциклопедия</a>{% else %}GENESIS HR® · Intelligence Systems · Архивная редакция{% endif %}</footer>
+    {% if request.script_root != "/numerology" %}<footer>GENESIS HR® · Intelligence Systems · Архивная редакция</footer>{% endif %}
   </main>
+{% if request.script_root == "/numerology" %}{% include "numerology_signature.html" %}{% endif %}
 </body>
 </html>

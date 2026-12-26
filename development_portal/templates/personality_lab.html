@@ -5,8 +5,9 @@
 <title>Лаборатория личности · Numerology</title>
 <link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}">
 <link rel="stylesheet" href="{{ url_for('static',filename='personality-lab.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
 </head>
-<body>
+<body class="num-brand">
 <header class="nm-shell nm-header"><a class="nm-logo" href="/">◇ NUMEROLOGY</a><nav><a href="{{ url_for('cabinet') }}">← Кабинет</a></nav></header>
 <main class="nm-shell lab">
 <section class="lab-hero">
@@ -71,5 +72,6 @@
 {% if reflection %}<article class="lab-symbol"><span class="lab-symbol-number">{{ reflection.number }}</span><div><p class="nm-eyebrow">{{ reflection.method }} · редакция Neon 2</p><h3>{{ reflection.title }}</h3><h4>{{ reflection.heading }}</h4><p>{{ reflection.body }}</p><p class="lab-muted">Где это совпадает с моими реальными наблюдениями, а где расходится? Вывод делает сам человек.</p></div></article>{% endif %}</section>
 <section class="lab-section" id="methods"><p class="nm-eyebrow">08 / НАУЧНЫЙ КОНТУР</p><h2>Проверенные методики</h2><p class="lab-muted">Официальные инструменты вне числовой модели. Пока открываем первоисточники; собственные баллы и перевод появятся только после проверки методики, языка и условий использования.</p><div class="lab-methods">{% for title, description, url, action in methods %}<article><span class="lab-tag">ПЕРВОИСТОЧНИК</span><h3>{{ title }}</h3><p>{{ description }}</p><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ action }} ↗</a></article>{% endfor %}</div></section>
 <section class="lab-section"><p class="nm-eyebrow">09 / АРХИВ</p><h2>Мои отметки</h2><p class="lab-muted">Последние 14 дней с ответами; выгрузка включает все свои оценки.</p><form method="post" action="{{ url_for('personality_lab') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="lab-secondary" name="action" value="export">Скачать CSV ↓</button></form>{% for day, entries in history.items() %}<details class="lab-date"><summary>{{ day }} · {{ entries|length }} сфер</summary><div class="lab-chips">{% for label,value in entries %}<span>{{ label }} <b>{{ value }}/10</b></span>{% endfor %}</div><form method="post" action="{{ url_for('personality_lab',focus=focus.key,period=period) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="day" value="{{ day }}"><label class="lab-consent"><input type="checkbox" name="confirm" value="1" required> Удалить все отметки этой даты</label><button class="lab-secondary" name="action" value="delete">Удалить день</button></form></details>{% else %}<p>Пока нет сохранённых отметок.</p>{% endfor %}</section>
-<footer class="lab-foot">NUMEROLOGY · Личный исследовательский кабинет. Никаких выводов о здоровье, способностях, отношениях или деньгах на основании даты рождения.</footer></main>
+<div class="lab-foot" role="note">NUMEROLOGY · Личный исследовательский кабинет. Никаких выводов о здоровье, способностях, отношениях или деньгах на основании даты рождения.</div></main>
+{% include "numerology_signature.html" %}
 </body></html>

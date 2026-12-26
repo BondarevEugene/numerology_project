@@ -7,8 +7,9 @@
   <link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}">
   <link rel="stylesheet" href="{{ url_for('static',filename='numerology-portrait.css') }}">
   <script src="{{ url_for('static',filename='numerology-portrait.js') }}" defer></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
 </head>
-<body>
+<body class="num-brand">
 <header class="nm-shell nm-header">
   <a class="nm-logo" href="/">◇ NUMEROLOGY</a>
   <nav><a href="{{ url_for('cabinet') }}">← Кабинет</a></nav>
@@ -125,6 +126,7 @@
   </section>
   {% endif %}
 </main>
-<footer class="nm-shell nm-footer"><span>NUMEROLOGY · Символическая традиция</span><span>OmniFactory · Yevhenii Bondariev</span></footer>
+
+{% include "numerology_signature.html" %}
 </body>
 </html>

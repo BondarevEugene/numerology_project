@@ -1,0 +1,35 @@
+<footer class="ns-footer" aria-label="О платформе Numerology" data-numerology-signature>
+  <div class="ns-footer-inner">
+    <div class="ns-intro">
+      <div class="ns-brandline">
+        <span class="ns-seal" aria-hidden="true">
+          <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width=".8">
+            <circle cx="28" cy="28" r="24" stroke-dasharray="1 3"/>
+            <path d="M28 7 49 28 28 49 7 28Z M28 16 40 28 28 40 16 28Z"/>
+            <g class="ns-orbit"><ellipse cx="28" cy="28" rx="20" ry="8" transform="rotate(35 28 28)"/><ellipse cx="28" cy="28" rx="20" ry="8" transform="rotate(-35 28 28)"/><circle cx="45" cy="19" r="1.8" fill="currentColor" stroke="none"/></g>
+            <circle cx="28" cy="28" r="2" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <div><p class="ns-kicker">Пространство самопознания</p><a class="ns-wordmark" href="/">NUMEROLOGY</a></div>
+      </div>
+      <p>Числа, символы, личные наблюдения и искусство осмысления. Не готовые ответы, а новые ракурсы.</p>
+      <a class="ns-platform" href="https://omnifactory.up.railway.app/">OmniFactory ↗</a>
+    </div>
+    <nav aria-label="Разделы платформы">
+      <h2>Исследуй</h2>
+      {% set flags=feature_flags|default({}) %}
+      {% if flags.get('public_library',true) %}<a href="/learn">Энциклопедия</a><a href="/articles">Журнал</a><a href="/learn/evidence">Методы и источники</a>{% endif %}
+      {% if flags.get('atlas',true) and (atlas_enabled|default(true)) %}<a href="/atlas">Музей чисел</a>{% endif %}
+      <a href="/numerology/">Расчёт по дате</a><a href="/cabinet">Личный кабинет</a>
+    </nav>
+    <div>
+      <h2>Люди и идея</h2>
+      <div class="ns-credits">
+        <div class="ns-credit"><small>Founder &amp; Creator</small><strong>Yevhenii Bondariev</strong></div>
+        <div class="ns-credit"><small>Inspired by</small><strong>Olga Voloshka</strong></div>
+      </div>
+      <p>Самостоятельный проект экосистемы OmniFactory.</p>
+    </div>
+  </div>
+  <div class="ns-bottom"><span>© 2026 Numerology · OmniFactory</span><span>Авторские символические трактовки не являются научной диагностикой или предсказанием.</span></div>
+</footer>
