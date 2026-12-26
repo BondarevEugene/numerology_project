@@ -24,8 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r development_portal/requirements.txt -r numerology_project/requirements-hr-v82.txt pypdf
-      - run: python -m unittest discover -s tests -p 'test_num*.py' -v
+      - run: python -m pip install -r development_portal/requirements.txt -r numerology_project/requirements-hr-v82.txt pypdf pytest
+      - run: PYTHONPATH=development_portal:telegram_bot:numerology_project python -m pytest -q tests/test_num*.py
       - run: node tests/num_atlas_dom_test.js && node --check development_portal/static/lila-portal.js && node --check development_portal/static/numerology-portrait.js
       - run: cd numerology_project && python -m unittest discover -s tests -p test_hr_v82.py -v
       - run: docker build -f Dockerfile.numerology-suite -t numerology-suite .

@@ -552,18 +552,24 @@ def create_app(settings=None):
         return redirect(url_for("graph", _anchor=slug), code=303)
 
     if app.config["SUITE_ENABLED"]:
+        from development_book import register as register_book
         from lila_portal import register as register_lila
         from numerology_atlas import register as register_atlas
         from numerology_cycles import register as register_cycles
         from numerology_pair import register as register_pair
         from personality_lab import register as register_lab
         from reflection_point import register as register_reflection
+        from scientific_profile import register as register_profile
+        from situation_library import register as register_situations
 
         register_lila(app, db)
         register_cycles(app, db)
         register_pair(app, db)
         register_lab(app, db)
         register_reflection(app, db)
+        register_profile(app, db)
+        register_situations(app)
+        register_book(app, db)
         if app.config["NUMEROLOGY_ATLAS_ENABLED"]:
             register_atlas(app, db)
 

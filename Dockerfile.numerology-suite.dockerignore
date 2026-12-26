@@ -44,3 +44,9 @@
 !telegram_bot/numerology_bot/editorial.py
 !telegram_bot/numerology_bot/personality_v2.py
 !telegram_bot/numerology_bot/extended_pdf.py
+
+!development_portal/scientific_profile.py
+
+!development_portal/situation_library.py
+
+!development_portal/development_book.py
