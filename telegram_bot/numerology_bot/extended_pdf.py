@@ -25,7 +25,7 @@ X = 44
 CW = W - 2 * X
 INK = "#312a24"
 SOFT = "#5d5248"
-PAPER = "#f5eedf"
+PAPER = "#efe1bf"
 DARK = "#26383a"
 LINE = "#d2c0a3"
 COLORS = ("#835b32", "#375f5d", "#685579", "#335f75", "#90472f",
@@ -98,7 +98,13 @@ def _line(c, x1, y1, x2, y2, color=LINE, width=0.8):
 def _header(c, page, number, accent, chapter, total=10):
     c.setFillColor(HexColor(PAPER))
     c.rect(0, 0, W, H, fill=1, stroke=0)
-    # Engraved double-folio rule and geometric corner marks. No fake parchment damage.
+    # A restrained, warmer parchment sheet with a slightly darker outer edge.
+    c.setFillColor(HexColor("#e5d4aa"))
+    c.rect(0, 0, W, 16, fill=1, stroke=0)
+    c.rect(0, H-16, W, 16, fill=1, stroke=0)
+    c.rect(0, 16, 16, H-32, fill=1, stroke=0)
+    c.rect(W-16, 16, 16, H-32, fill=1, stroke=0)
+    # Engraved double-folio rule and geometric corner marks.
     for inset in (19, 24):
         c.setStrokeColor(HexColor("#ad966b" if inset == 19 else "#d8c7a5"))
         c.setLineWidth(.45)
@@ -493,31 +499,46 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
             y -= 20
     c.showPage()
     if matrix_detail:
-        for page, items in ((11, matrix_detail[:5]), (12, matrix_detail[5:])):
+        for page, items in ((11, matrix_detail[:4]), (12, matrix_detail[4:])):
             _header(c, page, editorial.number, accent, "Психоматрица", total)
             sub = ("Девять ячеек · смысл, повторения и вопросы к себе"
                    if page == 11 else "Продолжение · жизненные ориентиры без оценок")
             y = _heading(c, "Расшифровка психоматрицы", sub, accent)
+            # The exact 3×3 square is visible beside the comments on both pages.
+            rail = 112
+            side = 32
+            for i, n in enumerate((1,4,7,2,5,8,3,6,9)):
+                xx, yy = X+(i%3)*side, y-(i//3)*side
+                count = facts.counts[n-1]
+                active = any(v["number"] == n for v in items)
+                _box(c, xx, yy-side+2, side-2, side-2,
+                     "#dfcf9f" if active else "#eae0c9", accent if active else LINE, 4)
+                _p(c, str(n), xx+4, yy-3, side-8, font="NumBold", size=10,
+                   leading=12, color=accent, bottom=yy-side+2)
+                _p(c, f"×{count}", xx+4, yy-17, side-8, size=9, leading=11,
+                   bottom=yy-side+2)
+            _p(c, "Квадрат 3 × 3", X, y-104, rail-10, font="NumBold",
+               size=10, leading=14, color=accent)
+            side_y = _p(c, "Выделены ячейки этой страницы. × — число повторений, не баллы.",
+                        X, y-125, rail-10, size=9, leading=12, color=SOFT)-12
+            _p(c, "Рабочие числа: " + " · ".join(map(str, facts.working)), X, side_y,
+               rail-10, size=9, leading=12, color=SOFT)
+            x = X+rail
+            width = CW-rail
             if page == 11:
-                y = _p(c, f"Четыре рабочих числа: {' · '.join(map(str, facts.working))}. "
-                       "Цифры даты и этих чисел считаются вместе; нули пропускаются.",
-                       X, y, size=10.5, leading=14, color=SOFT)-14
+                y = _p(c, "Цифры даты рождения и четырёх рабочих чисел считаются вместе; нули пропускаются.",
+                       x, y, width, size=10, leading=13, color=SOFT)-15
             for item in items:
                 num, count = item["number"], item["count"]
-                y0 = y
-                _box(c, X, y-35, 42, 35, "#e6ddc9", LINE, 6)
-                _p(c, f"{num} ×{count}", X+4, y-7, 36, font="NumBold", size=10,
-                   leading=13, color=accent, bottom=y-35)
-                y = _p(c, item["title"], X+54, y, CW-54, font="NumBold",
-                       size=12, leading=16, color=accent)-4
-                y = _p(c, item["meaning"], X+54, y, CW-54, size=10.2, leading=14)-5
-                y = _p(c, item["reflection"], X+54, y, CW-54, size=10.2, leading=14)-12
-                y = min(y, y0-45)
-                _line(c, X, y+4, W-X, y+4)
+                y = _p(c, f"{num} ×{count}  ·  {item['title']}", x, y, width,
+                       font="NumBold", size=11.7, leading=15.5, color=accent)-5
+                y = _p(c, item["meaning"], x, y, width, size=10, leading=13.6)-5
+                y = _p(c, item["reflection"], x, y, width, size=10, leading=13.6)-12
+                _line(c, x, y+4, W-X, y+4)
                 y -= 7
-            if page == 12 and y > 110:
-                _p(c, "Пустая ячейка не означает отсутствие способности; большое число повторений не подтверждает особый талант. Сопоставляй символические вопросы со своими реальными наблюдениями.",
-                   X, y, size=10.2, leading=14, color=SOFT)
+            if page == 12 and y > 125:
+                _p(c, "Пустая ячейка не означает отсутствие способности; повторения не подтверждают особый талант. Сопоставляй вопросы с опытом.",
+                   x, y, width, size=10, leading=13.6, color=SOFT)
             c.showPage()
     c.save()
     return out.getvalue()

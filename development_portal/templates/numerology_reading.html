@@ -85,15 +85,20 @@
         </a>
         {% endfor %}
         <p class="np-caption">Дата рождения и четыре рабочих числа: {{ portrait.working_numbers|join(' · ') }}. Нули не учитываются; повторения — фактическое количество цифр, а не баллы.</p>
+
+
+      </div>
+    </div>
+    <div class="np-matrix-reading">
+      <aside class="np-matrix-side" aria-label="Психоматрица и выбор ячейки"><h3>Квадрат психоматрицы</h3>
         <div class="np-square" aria-label="Квадрат психоматрицы">
           {% for n in (1,4,7,2,5,8,3,6,9) %}{% set digit = portrait.digits[n-1] %}
           <a href="#np-digit-{{ n }}" data-digit-target="{{ n }}"><small>{{ n }}</small><strong>{{ digit.raw or '—' }}</strong></a>
           {% endfor %}
         </div>
-
-      </div>
-    </div>
-    <div class="np-digit-grid" id="np-digit-panel">
+        <p class="np-caption">Нажми на ячейку, чтобы прочитать пояснение.</p>
+      </aside>
+      <div class="np-digit-grid" id="np-digit-panel">
       {% for digit in portrait.digits %}
       <article class="np-digit-card" id="np-digit-{{ digit.key }}" data-digit-card="{{ digit.key }}">
         <header><span class="np-digit-glyph">{{ digit.key }}</span><div><h3 tabindex="-1">{{ digit.name }}</h3><p>{{ digit.count }} вхождений в расчёте</p></div></header>
@@ -106,6 +111,7 @@
         {% endfor %}
       </article>
       {% endfor %}
+    </div>
     </div>
     <p class="np-caption">Трактовки и дополнения: {{ 'Neon' if knowledge_source == 'neon' else 'локальная редакционная база данных' }}. Числа не измеряют личность; сравни комментарии со своим опытом.</p>
   </section>

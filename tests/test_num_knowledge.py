@@ -56,6 +56,7 @@ def test_deep_full_matrix_pages(tmp_path):
             report = PdfReader(BytesIO(render_deep(facts, enrich_from_rows(n, rows),
                 context_cases=cases_from_rows(n, rows), matrix_detail=matrix)))
             assert len(report.pages) == 12
+            assert all("Квадрат 3 × 3" in page.extract_text() for page in report.pages[10:])
             text = " ".join(" ".join(p.extract_text().split()) for p in report.pages[10:])
             for item in matrix:
                 assert item["title"] in text

@@ -17,7 +17,8 @@
     if (moveFocus) {
       const heading = selected.querySelector("h3");
       if (heading) heading.focus({preventScroll: true});
-      selected.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+      const square = document.querySelector(".np-matrix-reading");
+      (square || selected).scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
     }
   };
   for (const control of controls) {
