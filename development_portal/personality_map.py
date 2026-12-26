@@ -157,7 +157,19 @@ def build_map(conn, uid, now):
             "full": full_date,
             "full_title": TITLES[full_date - 1],
         }
+    active_goals = conn.execute(
+        "SELECT COUNT(*) FROM change_goal WHERE user_id=? AND status='active'", (uid,)
+    ).fetchone()[0]
+    agenda = conn.execute(
+        "SELECT COUNT(*) AS planned,MIN(e.planned_day) AS next_day FROM personality_experiment e "
+        "JOIN change_goal_experiment l ON l.experiment_id=e.id JOIN change_goal c ON c.id=l.goal_id "
+        "WHERE c.user_id=? AND e.user_id=? AND c.status='active' AND e.status='planned'",
+        (uid, uid),
+    ).fetchone()
     return {
+        "active_goals": active_goals,
+        "planned_actions": agenda["planned"],
+        "next_action_day": agenda["next_day"],
         "traits": traits,
         "profile_date": local_day(profile["completed"]) if profile else None,
         "profile_locale": profile["locale"] if profile else None,

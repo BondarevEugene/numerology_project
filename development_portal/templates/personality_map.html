@@ -1,7 +1,7 @@
 <section class="pm" aria-labelledby="pm-title" id="personality-map">
   <header class="pm-intro">
     <div><p class="pm-kicker">ATLAS PERSONAE / ЛИЧНАЯ КАРТА</p><h2 id="pm-title">Карта личности</h2><p>Мои черты, ценности и опыт. Не итоговый рейтинг, а разные способы посмотреть на себя.</p></div>
-    <a class="pm-action" href="{{ url_for('development_book') }}">Собрать мою книгу <span aria-hidden="true">↗</span></a>
+    <div class="pm-map-actions"><a class="pm-action" href="{{ url_for('change_route') }}">Мой маршрут изменений <span aria-hidden="true">↗</span></a>{% if personality.active_goals %}<small>{{ personality.active_goals }} активных целей · {{ personality.planned_actions }} действий в планах{% if personality.next_action_day %}<br>Первая запланированная дата: {{ personality.next_action_day }}{% endif %}</small>{% endif %}<a class="pm-link" href="{{ url_for('development_book') }}">Собрать мою книгу →</a></div>
   </header>
   <div class="pm-overview" aria-label="Мои наблюдения за последние 30 дней">
     <div><span>Дни наблюдений · 30 дней</span><b>{{ personality.observation_days }}<small> / 30</small></b></div>

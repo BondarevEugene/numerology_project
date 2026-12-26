@@ -42,6 +42,7 @@ SECTIONS = {
     "checkins": "Оценки восьми сфер и динамика",
     "experiments": "Мои эксперименты и наблюдения",
     "decisions": "Мои собственные выводы (текст)",
+    "change_route": "Мои цели и месячные обзоры (текст)",
 }
 PAPER = HexColor("#f5eedf")
 INK = HexColor("#312a24")
@@ -118,6 +119,24 @@ def selected_data(conn, uid, sections, start, end):
                 timestamp_period,
             )
         ]
+    if "change_route" in sections:
+        goals = [
+            {**dict(r), "updated": local_day(r["updated"])}
+            for r in conn.execute(
+                "SELECT domain,title,reason,evidence,due,status,updated FROM change_goal WHERE user_id=? "
+                "AND julianday(updated)>=julianday(?) AND julianday(updated)<julianday(?) ORDER BY updated",
+                timestamp_period,
+            )
+        ]
+        reviews = [
+            {**dict(r), "updated": local_day(r["updated"])}
+            for r in conn.execute(
+                "SELECT month,noticed,learned,next_step,updated FROM change_review WHERE user_id=? "
+                "AND julianday(updated)>=julianday(?) AND julianday(updated)<julianday(?) ORDER BY month",
+                timestamp_period,
+            )
+        ]
+        result["change_route"] = (goals, reviews)
     return result
 
 
@@ -1381,6 +1400,9 @@ def render_book(data, start, end, theme="folio", *, sample=False):
             count = f"Отметок: {len(data[key])}"
         elif key == "experiments":
             count = f"Экспериментов: {len(data[key])}"
+        elif key == "change_route":
+            goals, reviews = data[key]
+            count = f"Целей: {len(goals)} · обзоров: {len(reviews)}"
         else:
             count = f"Выводов: {len(data[key])}"
         summaries.append([f"{i:02d}", label_text, count])
@@ -1553,6 +1575,48 @@ def render_book(data, start, end, theme="folio", *, sample=False):
                 story[mark:] = [KeepTogether(story[mark:])]
         if not rows:
             add("Нет сохранённых выводов в выбранный период.")
+    if "change_route" in data:
+        chapter("Мой маршрут изменений", "05")
+        goals, reviews = data["change_route"]
+        add(
+            "Сохранённые цели и личные обзоры, изменённые в выбранный период. Даты относятся к последнему редактированию; это не оценка успеха."
+        )
+        for i, row in enumerate(goals, 1):
+            story.append(
+                _record_header(i, row["updated"], BY_KEY[row["domain"]].label, pal)
+            )
+            add(row["title"], h2)
+            add(
+                "Состояние: "
+                + {
+                    "active": "В работе",
+                    "paused": "На паузе",
+                    "completed": "Завершена",
+                }[row["status"]],
+                meta,
+            )
+            if row["due"]:
+                add("Ориентир: " + row["due"], meta)
+            if row["reason"]:
+                add("Почему важно: " + row["reason"], record)
+            if row["evidence"]:
+                add("Мой признак результата: " + row["evidence"], record)
+        if not goals:
+            add("В выбранный период цели не обновлялись.")
+        if reviews:
+            chapter("Мои месячные обзоры", "05 / ОБЗОР")
+        for i, row in enumerate(reviews, 1):
+            story.append(_record_header(i, row["updated"], row["month"], pal))
+            for field, title in (
+                ("noticed", "Что заметил"),
+                ("learned", "Чему научился"),
+                ("next_step", "Что попробую дальше"),
+            ):
+                if row[field]:
+                    add(title, label)
+                    add(row[field], record)
+        if not reviews:
+            add("В выбранный период месячные обзоры не обновлялись.")
     doc.build(story, onFirstPage=page, onLaterPages=page)
     return out.getvalue()
 
