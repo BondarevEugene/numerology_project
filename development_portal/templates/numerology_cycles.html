@@ -5,8 +5,9 @@
   <title>Личные циклы · Numerology</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='numerology-cycles.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
 </head>
-<body class="nc-page">
+<body class="nc-page num-brand">
   <header class="nm-shell nm-header">
     <a class="nm-logo" href="{{ url_for('home') }}">◇ NUMEROLOGY</a>
     <nav aria-label="Навигация"><a href="{{ url_for('cabinet') }}">← Мой кабинет</a><a href="{{ url_for('cabinet_reading') }}">Мои расчёты</a></nav>
@@ -148,6 +149,7 @@
       <section class="nc-placeholder"><div aria-hidden="true">◉</div><h2>Год, месяц, день</h2><p>Выбери дату, чтобы открыть символический цикл и живой календарь.</p></section>
     {% endif %}
   </main>
-  <footer class="nm-shell nm-footer"><div><b>✦ NUMEROLOGY</b><small>Символические традиции · не научный прогноз</small></div><small>Только добровольные записи · личный кабинет</small></footer>
+  <div class="nm-shell nm-footer" role="note"><div><b>✦ NUMEROLOGY</b><small>Символические традиции · не научный прогноз</small></div><small>Только добровольные записи · личный кабинет</small></div>
+{% include "numerology_signature.html" %}
 </body>
 </html>

@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Numerology · Студия управления</title><link rel="stylesheet" href="{{ url_for('static',filename='numerology-admin.css') }}"></head>
-<body><header class="na-header"><div class="na-shell na-header-inner">
+<title>Numerology · Студия управления</title><link rel="stylesheet" href="{{ url_for('static',filename='numerology-admin.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
+</head>
+<body class="num-brand"><header class="na-header"><div class="na-shell na-header-inner">
 <a class="na-brand" href="{{ url_for('home') }}"><span aria-hidden="true">◇</span><div>NUMEROLOGY<small>СТУДИЯ УПРАВЛЕНИЯ</small></div></a>
 <nav aria-label="Меню"><a href="{{ url_for('cabinet') }}">Кабинет ↗</a><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Выйти</button></form></nav>
 </div></header>
@@ -34,4 +35,5 @@
 {% endif %}
 {% if role=='owner' %}<section id="audit" class="na-section"><header><span>05 / АУДИТ</span><h2>Журнал управления</h2><p>Последние 100 административных действий. Без ключей, паролей и содержимого записей.</p></header><div class="na-table-wrap"><table><thead><tr><th>Время (UTC)</th><th>Администратор</th><th>Действие</th><th>Объект</th></tr></thead><tbody>{% for entry in audit %}<tr><td>{{ entry.at }}</td><td>#{{ entry.actor }}</td><td>{{ entry.action }}</td><td>{{ entry.target }}</td></tr>{% else %}<tr><td colspan="4">Записей пока нет.</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
 {% endif %}
-</main><footer class="na-shell na-footer"><span>◇ NUMEROLOGY · OMNIFACTORY</span><small>Закрытая студия · Автор Yevhenii Bondariev</small></footer></body></html>
+</main>{% include "numerology_signature.html" %}
+</body></html>

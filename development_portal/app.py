@@ -194,7 +194,7 @@ def create_app(settings=None):
             response.headers["Link"] = '<https://numerologyportal-production.up.railway.app' + quote(request.path) + '>; rel="canonical"'
         response.headers["Content-Security-Policy"] = (
             "default-src 'none'; style-src 'self'; form-action 'self'; "
-            "img-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+            "img-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'"
         )
         return response
 

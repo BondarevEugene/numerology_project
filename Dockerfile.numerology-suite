@@ -13,7 +13,7 @@ COPY development_portal/templates/ ./development_portal/templates/
 COPY development_portal/static/ ./development_portal/static/
 COPY numerology_project/hr_v82.py numerology_project/compatibility_logic.py numerology_project/mind_logic.py numerology_project/content.py numerology_project/data.py ./numerology_project/
 COPY numerology_project/pythagoras/analyser.py ./numerology_project/pythagoras/
-COPY numerology_project/templates/hr_v82.html ./numerology_project/templates/
+COPY numerology_project/templates/hr_v82.html numerology_project/templates/numerology_signature.html ./numerology_project/templates/
 COPY numerology_project/static/hr_v82.css ./numerology_project/static/
 COPY numerology_project/static/fonts/DejaVuSans.ttf ./numerology_project/static/fonts/
 COPY numerology_project/static/images/vitruvian.png ./numerology_project/static/images/

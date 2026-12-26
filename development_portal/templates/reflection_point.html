@@ -3,8 +3,9 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Точка осмысления · Numerology</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='reflection-point.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
 </head>
-<body>
+<body class="num-brand">
 <header class="nm-shell nm-header"><a class="nm-logo" href="{{ url_for('home') }}">◇ NUMEROLOGY</a><nav><a href="{{ url_for('cabinet') }}">← Кабинет</a><a href="{{ url_for('situation_library') }}">Библиотека ситуаций</a></nav></header>
 <main class="nm-shell rp">
 <section class="rp-hero">
@@ -36,5 +37,6 @@
 </article>
 {% else %}<div class="rp-card rp-empty"><span>◇</span><p>Здесь появятся твои ситуации. Никаких обязательных заданий.</p></div>{% endfor %}
 </section>
-<footer class="rp-footer">Точка осмысления · пространство самостоятельных решений · <a href="{{ url_for('cabinet') }}">В кабинет</a></footer>
-</main></body></html>
+<div class="rp-footer" role="note">Точка осмысления · пространство самостоятельных решений · <a href="{{ url_for('cabinet') }}">В кабинет</a></div>
+</main>{% include "numerology_signature.html" %}
+</body></html>

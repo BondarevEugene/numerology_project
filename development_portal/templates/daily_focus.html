@@ -5,8 +5,9 @@
 <title>Фокус дня · Numerology</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='daily-focus.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
 </head>
-<body>
+<body class="num-brand">
 <header class="nm-shell nm-header"><a class="nm-logo" href="{{ url_for('home') }}">◇ NUMEROLOGY</a><nav><a href="{{ url_for('cabinet') }}">← Кабинет</a><a href="{{ url_for('personality_lab') }}">Личная лаборатория</a></nav></header>
 <main class="nm-shell df">
 <section class="df-hero"><div><p class="nm-eyebrow">Личное пространство</p><h1>Фокус <em>дня</em></h1><p>Один вопрос к себе. Один небольшой шаг, если захочешь. Не нужно успевать всё сразу.</p><span class="df-date">Сегодня · {{ day }} · Киев</span></div>
@@ -64,6 +65,7 @@
 {% for row in history %}<details class="df-history"><summary><span>{{ row.day }}</span><b>{{ by_key[row.domain].label }}</b><small>{{ statuses[row.status] }}{% if row.useful==1 %} · полезно{% elif row.useful==0 %} · не помогло{% endif %}</small></summary><div class="df-prompt"><article><span>Вопрос</span><p>{{ row.question }}</p></article><article><span>Шаг</span><p>{{ row.step }}</p></article></div>{% if row.basis=="lab" %}<p class="df-note">Сохранённая с этим фокусом самооценка {{ row.rating_value }}/10 от {{ row.rating_day }}.</p>{% endif %}{% if row.symbol is not none %}<p class="df-note">Символическая тема: {{ row.symbol }} · {{ symbols[row.symbol] }}. Не прогноз.</p>{% endif %}{{ feedback(row) }}{{ controls(row) }}</details>{% else %}<p>Пока нет прошлых записей. Начни, когда захочешь.</p>{% endfor %}
 {% if pages>1 %}<nav class="df-pagination" aria-label="Страницы истории">{% if page>1 %}<a href="{{ url_for('daily_focus',page=page-1) }}#history">← Новее</a>{% endif %}<span>{{ page }} из {{ pages }}</span>{% if page<pages %}<a href="{{ url_for('daily_focus',page=page+1) }}#history">Старее →</a>{% endif %}</nav>{% endif %}
 </section>
-<footer class="df-footer"><b>Только для тебя</b> · записи привязаны к твоему аккаунту, без публичных ссылок. Нет автоматических сообщений, внешних запросов или ИИ-разбора. Не добавляй пароли, документы, контакты и чужие личные сведения. Это не защищённый сейф, диагноз или руководство к финансовым, медицинским и иным серьёзным решениям. <a href="{{ url_for('cabinet') }}">В кабинет</a>.</footer>
+<div class="df-footer" role="note"><b>Только для тебя</b> · записи привязаны к твоему аккаунту, без публичных ссылок. Нет автоматических сообщений, внешних запросов или ИИ-разбора. Не добавляй пароли, документы, контакты и чужие личные сведения. Это не защищённый сейф, диагноз или руководство к финансовым, медицинским и иным серьёзным решениям. <a href="{{ url_for('cabinet') }}">В кабинет</a>.</div>
 </main>
+{% include "numerology_signature.html" %}
 </body></html>

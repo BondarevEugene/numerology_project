@@ -1,0 +1,78 @@
+/* Numerology / archival editorial identity. Locally hosted OFL typefaces, no
+   tracking or third-party assets. The dark graphite, brass, engraved lines and
+   measured movement recall the original portal without its fixed sidebar/zoom. */
+@font-face{font-family:Num Editorial;src:url("brand-fonts/editorial-regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Num Editorial;src:url("brand-fonts/editorial-bold.woff") format("woff");font-weight:600 800;font-style:normal;font-display:swap}
+@font-face{font-family:Num Interface;src:url("brand-fonts/interface-regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Num Interface;src:url("brand-fonts/interface-bold.woff") format("woff");font-weight:600 800;font-style:normal;font-display:swap}
+.num-brand{
+  --num-ink:#f0e9d9;--num-muted:#c0b9ab;--num-brass:#c9ab72;
+  --num-graphite:#101110;--num-rule:#8b744b80;--num-teal:#90b8ac;
+  --num-display:"Num Editorial",Georgia,serif;
+  --num-body:"Num Interface",system-ui,sans-serif;
+  --num-mono:ui-monospace,"DejaVu Sans Mono",Consolas,monospace;
+  font-family:var(--num-body);background-color:var(--num-graphite);
+  background-image:radial-gradient(ellipse at 80% 0%,#4b3c252e,transparent 43rem),radial-gradient(ellipse at 7% 32%,#25463d25,transparent 36rem),linear-gradient(180deg,#121310,#101110 42%,#161512);
+  background-repeat:no-repeat;min-height:100svh;
+}
+.num-brand :is(h1,h2,h3,.prompt,.pe-number-ghost,.nw-library-art){font-family:var(--num-display)}
+.num-brand h1{font-weight:600;letter-spacing:-.024em;line-height:1.04}
+.num-brand h2{font-weight:600;letter-spacing:-.014em}
+.num-brand :is(.nm-logo,.na-brand,.brand,.ns-wordmark){font-family:var(--num-display);font-weight:700;letter-spacing:.19em}
+.num-brand :is(.nm-eyebrow,.pe-label,.na-kicker,.pm-kicker,.df-kicker,.nw-card-copy>span,.ns-kicker,.ns-index,.nc-eyebrow){font-family:var(--num-mono);letter-spacing:.105em}
+.num-brand :is(.nm-header,.na-header-inner,.bar){border-bottom-color:var(--num-rule)}
+.num-brand .nm-header{position:relative}
+.num-brand .nm-header:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,var(--num-brass),#c9ab7222 35%,transparent 68%);pointer-events:none}
+.num-brand .nm-hero{border-bottom:1px solid #a2885440;padding-bottom:clamp(2.1rem,5vw,4rem)}
+.num-brand .nm-hero h1{font-size:clamp(3rem,8vw,6.1rem)}
+.num-brand .nm-hero em{font-style:normal}
+.num-brand .nw-worlds{margin-block:clamp(2rem,5vw,4rem)}
+.num-brand .nw-section-title{border-left:2px solid #c9ab7280;padding-left:clamp(.85rem,2vw,1.4rem)}
+/* Reintroduce the old portal's engraved, slightly squared panels without
+   flattening each domain's individual color or covering its data graphics. */
+.num-brand :is(.nw-card,.pe-number-card,.pe-feature,.pe-topic,.pe-case-card,.pm-panel,.lab-panel,.rp-card,.df-card,.na-panel,.na-stat,.ka details,.pa-grid article){border-radius:9px}
+.num-brand :is(.nw-card,.pe-number-card,.pe-feature,.pe-topic,.pa-grid article){box-shadow:inset 0 1px 0 #f6dfac0b,0 12px 28px #00000018}
+.num-brand :is(.nw-card,.pe-number-card,.pe-feature,.pe-topic,.pa-grid article):focus-visible{outline:2px solid var(--num-teal);outline-offset:3px}
+.num-brand .nw-card{position:relative;border-color:color-mix(in srgb,var(--accent,#c9ab72) 42%,#222722)}
+.num-brand .nw-card:before{content:"";position:absolute;top:0;left:0;width:25px;height:18px;border-left:1px solid var(--accent,var(--num-brass));border-top:1px solid var(--accent,var(--num-brass));border-radius:8px 0 0 0;pointer-events:none}
+.num-brand :is(.nm-primary,.na-primary){border-radius:6px;box-shadow:inset 0 1px 0 #fff5d345,0 4px 12px #0003;font-weight:700}
+.num-brand :is(.pe-number-card,.pe-feature,.pe-topic,.nw-card){transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+@media(hover:hover){.num-brand :is(.pe-number-card,.pe-feature,.pe-topic,.nw-card):hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 #f6dfac19,0 15px 30px #0004}}
+.num-brand .pe-body{--pe-round:.6rem}
+.num-brand .pe-main h1,.num-brand .pe-main h2{font-family:var(--num-display)}
+.num-brand .pe-main h1{font-weight:600;letter-spacing:-.025em}
+.num-brand .pe-main h2{font-weight:600}
+.num-brand .pe-hero{border-color:#b89b5e75;background:radial-gradient(ellipse at 78% 30%,#30493d3a,transparent 58%),linear-gradient(115deg,#1c1c18,#141814)}
+.num-brand .nm-cab:after{content:"";display:block;height:1px;margin-top:1.3rem;background:linear-gradient(90deg,var(--num-rule),transparent 80%)}
+/* A single reusable platform footer; distinct Numerology visual language with
+   a discreet parent-platform link and the two credits visible at every width. */
+.ns-footer{color:var(--num-ink,#f0e9d9);font-family:var(--num-body,system-ui,sans-serif);position:relative;margin:clamp(2.6rem,6vw,5rem) auto 0;width:min(1200px,calc(100% - 48px));max-width:100%;padding:0 0 1.35rem;background:linear-gradient(120deg,#1e1c16aa,#171c19aa,#151513aa);border:1px solid #a58a555e;border-top:0;border-radius:12px 12px 5px 5px;overflow:hidden}
+.ns-footer:before{content:"";display:block;height:2px;background:linear-gradient(90deg,transparent 2%,#b89b5e 25%,#d9c28d 50%,#71978b 78%,transparent 98%)}
+.ns-footer-inner{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr) minmax(0,1.1fr);gap:1.65rem;padding:clamp(1.2rem,3vw,2.5rem)}
+.ns-brandline{display:flex;align-items:center;gap:.85rem}
+.ns-seal{display:grid;place-items:center;width:56px;height:56px;flex:0 0 56px;color:#d8ba80;border:1px solid #b89b5e95;border-radius:50%;background:radial-gradient(circle,#4b432c65,transparent 65%)}
+.ns-seal svg{width:47px;height:47px;display:block}
+.ns-seal .ns-orbit{transform-origin:center;animation:ns-orbit 32s linear infinite}
+@keyframes ns-orbit{to{transform:rotate(360deg)}}
+.ns-wordmark{display:block;font-size:clamp(1.48rem,3.2vw,2.1rem);line-height:1;color:#e5d4ad;letter-spacing:.11em;text-decoration:none}
+.ns-kicker{font-size:.66rem;line-height:1.5;color:#b7aa94;letter-spacing:.13em;text-transform:uppercase;margin:0 0 .55rem}
+.ns-footer p{font-size:.9rem;line-height:1.65;color:#c0b9ab;margin:.8rem 0 0;max-width:37ch}
+.ns-footer h2{font:700 .77rem/1.4 var(--num-mono,monospace);letter-spacing:.105em;text-transform:uppercase;color:#d2b980;margin:0 0 .7rem}
+.ns-footer nav{display:grid;gap:.25rem;align-content:start;margin:0}
+.ns-footer nav a,.ns-platform{display:inline-block;color:#e0d3ba;text-decoration:none;min-height:34px;padding:.35rem 0;font-size:.88rem}
+.ns-footer nav a:hover,.ns-platform:hover{color:#f4e5c9;text-decoration:underline;text-underline-offset:4px}
+.ns-credits{display:grid;gap:.65rem}
+.ns-credit{display:grid;grid-template-columns:1fr;gap:.1rem;border-left:1px solid #b89b5e8a;padding-left:.8rem}
+.ns-credit small{font:400 .68rem/1.5 var(--num-mono,monospace);color:#bfb19a;letter-spacing:.06em}
+.ns-credit strong{font:600 1.05rem/1.45 var(--num-body,system-ui);color:#eee4cf;overflow-wrap:anywhere}
+.ns-platform{color:#a2c8b8;font-weight:700;letter-spacing:.06em}
+.ns-bottom{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;border-top:1px solid #b89b5e33;margin:0 clamp(1.2rem,3vw,2.5rem);padding-top:1rem;color:#bfb9aa;font-size:.75rem;line-height:1.6}
+.ns-bottom span:last-child{max-width:48ch;text-align:right}
+.ns-footer a:focus-visible{outline:2px solid #9dc7b7;outline-offset:3px}
+@media(max-width:800px){.ns-footer-inner{grid-template-columns:1fr 1fr;gap:1.3rem}.ns-intro{grid-column:span 2}.ns-footer-inner>div:last-child{min-width:0}.ns-footer{width:calc(100% - 32px)}}
+@media(max-width:460px){.ns-footer{width:calc(100% - 24px);margin-top:2.2rem}.ns-footer-inner{grid-template-columns:1fr;gap:1.3rem;padding:1.2rem}.ns-intro{grid-column:auto}.ns-footer nav{grid-template-columns:1fr 1fr;gap:.25rem .65rem}.ns-footer nav a,.ns-platform{min-height:44px;display:flex;align-items:center}.ns-bottom{flex-direction:column;gap:.35rem;margin:0 1.2rem}.ns-bottom span:last-child{text-align:left}.num-brand .nm-hero h1{font-size:clamp(2.9rem,11vw,4rem)}}
+@media(prefers-reduced-motion:reduce){.ns-seal .ns-orbit{animation:none}.num-brand :is(.pe-number-card,.pe-feature,.pe-topic,.nw-card){transition:none;transform:none}}
+@media print{.ns-footer{display:none}}
+.num-brand.pe-body{--pe-round:.6rem}
+.num-calculator .ns-footer{grid-column:1/-1;width:min(1200px,calc(100% - 48px));margin-top:1rem}
+@media(max-width:460px){.num-calculator .ns-footer{width:calc(100% - 24px)}}

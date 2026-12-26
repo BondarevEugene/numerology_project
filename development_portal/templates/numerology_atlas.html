@@ -6,8 +6,9 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='numerology-atlas.css') }}">
 <script src="{{ url_for('static', filename='numerology-atlas.js') }}" defer></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
 </head>
-<body class="na-body">
+<body class="na-body num-brand">
 <header class="nm-shell nm-header">
 <a class="nm-logo" href="{{ url_for('home') }}"><span aria-hidden="true">◇</span> NUMEROLOGY</a>
 <nav aria-label="Главное меню">
@@ -117,6 +118,7 @@
 <section class="na-panel"><h2>Источники экспозиции</h2><ul class="na-sources"><li><a href="{{ tarot_source }}" target="_blank" rel="noopener noreferrer">The Met · История и структура карт Таро ↗</a></li><li><a href="{{ tarot_exhibition }}" target="_blank" rel="noopener noreferrer">The Met · The World in Play: Luxury Cards ↗</a></li><li>Предметные карточки каталога The Met доступны в каждой записи. Музейные изображения не копируются.</li></ul></section>
 {% endif %}
 </main>
-<footer class="nm-shell nm-footer"><div><b>◇ NUMEROLOGY</b><small>Музей и атлас · исторический контекст</small></div><div><small>Автор платформы: Yevhenii Bondariev</small><small>Отдельный продукт OmniFactory · без передачи данных в GEN-OS</small></div></footer>
+
+{% include "numerology_signature.html" %}
 </body>
 </html>

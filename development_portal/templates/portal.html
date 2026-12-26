@@ -6,8 +6,9 @@
   <title>{% if view == "graph" %}Мой маршрут{% elif view == "register" %}Регистрация{% elif view == "login" %}Вход{% else %}Личный граф развития{% endif %} · Numerology</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
   {% if suite_enabled %}<link rel="stylesheet" href="{{ url_for('static', filename='numerology-auth.css') }}">{% endif %}
+{% if suite_enabled %}<link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">{% endif %}
 </head>
-<body>
+<body{% if suite_enabled %} class="num-brand"{% endif %}>
   <header class="shell bar">
     <a class="brand" href="{{ url_for('home') }}"><span class="sigil" aria-hidden="true">◇</span> NUMEROLOGY</a>
     {% if suite_enabled %}<a class="quiet" href="/numerology/">◇ Расчёт по дате</a>{% endif %}
@@ -143,6 +144,7 @@
     <p class="fine limits">Это образовательные шаги, не медицинские или финансовые рекомендации. Ответы и дневник о здоровье не собираются.</p>
   {% endif %}
   </main>
-  <footer class="shell foot"><span>◇ &nbsp; NUMEROLOGY</span><span>{{ "Личный кабинет · Закрытый доступ" if suite_enabled else "Личный граф · Закрытый пилот" }}</span></footer>
+  {% if not suite_enabled %}<footer class="shell foot"><span>◇ &nbsp; NUMEROLOGY</span><span>{{ "Личный кабинет · Закрытый доступ" if suite_enabled else "Личный граф · Закрытый пилот" }}</span></footer>{% endif %}
+{% if suite_enabled %}{% include "numerology_signature.html" %}{% endif %}
 </body>
 </html>

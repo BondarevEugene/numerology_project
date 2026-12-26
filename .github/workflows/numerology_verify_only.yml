@@ -54,6 +54,16 @@ jobs:
       - name: Isolated image runtime smoke
         run: |
           docker run --rm --network none --entrypoint python numerology-suite -c 'from numerology_suite import create_app; from werkzeug.test import Client; from werkzeug.wrappers import Response; app=create_app({"SECRET_KEY":"test-only-secret-xxxxxxxxxxxxxxxxxxxxxxxx", "PILOT_CODE":"test-only-invite-123456", "DATABASE":"/tmp/verification.sqlite", "SESSION_COOKIE_SECURE":False}); c=Client(app, Response); assert c.get("/").status_code == 200; assert c.get("/cabinet").status_code == 302; print("runtime smoke passed")'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Visual signature on phone and desktop
+        run: PYTHONPATH=.:development_portal:telegram_bot:numerology_project python scripts/verify_numerology_signature.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: numerology-signature-preview
+          path: numerology-style-preview/
+          if-no-files-found: ignore
   bot-and-pdf:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -6,8 +6,9 @@
   <title>Две даты · Numerology</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='numerology-pair.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
 </head>
-<body class="np-page">
+<body class="np-page num-brand">
 <header class="nm-shell nm-header">
   <a class="nm-logo" href="/">◇ NUMEROLOGY</a>
   <nav aria-label="Навигация">
@@ -174,6 +175,7 @@
     <div class="np-notice">Если вопрос вам не подходит — пропустите его. Личные границы и действительное согласие важнее любых символических трактовок.</div>
   </section>
 </main>
-<footer class="nm-shell nm-footer"><div><b>◇ NUMEROLOGY</b><small>Архивная традиция · открытый диалог · отдельный продукт OmniFactory</small></div><a href="/">На главную ↑</a></footer>
+<div class="nm-shell nm-footer" role="note"><div><b>◇ NUMEROLOGY</b><small>Архивная традиция · открытый диалог · отдельный продукт OmniFactory</small></div><a href="/">На главную ↑</a></div>
+{% include "numerology_signature.html" %}
 </body>
 </html>
