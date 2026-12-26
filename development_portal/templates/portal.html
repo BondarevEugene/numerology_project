@@ -60,6 +60,30 @@
       <script src="{{ url_for('static',filename='telegram-login.js') }}" defer></script>
       <a class="quiet" href="{{ url_for('login') }}">Вход по логину и паролю</a>
     </section>
+  {% elif view == "owner_recovery" %}
+    <section class="auth">
+      <a class="quiet" href="{{ url_for('login') }}">← Вход</a>
+      <p class="eyebrow">◇ &nbsp; ВОССТАНОВЛЕНИЕ ДОСТУПА</p>
+      <h1>Вернись в свой кабинет</h1>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      {% if login_name %}
+        <p>Восстанавливается аккаунт <strong>{{ login_name }}</strong>. Продолжай только если это твой прежний логин. Записи останутся на месте.</p>
+        <form class="fields" method="post">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label><input type="checkbox" name="confirm_account" value="1" required> Это мой аккаунт</label>
+          <label>Новый пароль<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+          <label>Повтори пароль<input type="password" name="confirm_password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+          <button class="primary" name="action" value="reset">Сохранить пароль и войти ↗</button>
+        </form>
+      {% else %}
+        <p>Введи одноразовый код, выданный владельцем. Пароль не отправляй ни в какие чаты.</p>
+        <form class="fields" method="post">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label>Код восстановления<input type="password" name="code" autocomplete="off" maxlength="32" required></label>
+          <button class="primary" name="action" value="verify">Проверить код ↗</button>
+        </form>
+      {% endif %}
+    </section>
   {% elif view in ("register", "login") %}
     <section class="auth">
       <a class="quiet" href="{{ url_for('home') }}">← На главную</a>
