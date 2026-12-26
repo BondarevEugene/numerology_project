@@ -21,7 +21,7 @@ from numerology_cycles import (
 ROOT = Path(__file__).resolve().parents[2]
 # Verify the site uses exactly the bot's source, not a translated formula.
 sys.path.insert(0, str(ROOT / "telegram_bot"))
-from numerology_bot import cycle as bot_cycle
+from numerology_bot import cycle as bot_cycle  # noqa: E402
 
 
 @pytest.fixture()

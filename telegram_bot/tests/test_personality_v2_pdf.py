@@ -5,11 +5,12 @@ from io import BytesIO
 from aiogram import Bot, Dispatcher
 from aiogram.methods import SendDocument
 from aiogram.types import Update
+from pypdf import PdfReader
+from test_telegram_flow import RecordingSession
+
 from numerology_bot.engine import calculate
 from numerology_bot.personality_v2 import KEYS, VISUAL, PersonalityCatalog
 from numerology_bot.telegram import Visits, build_router
-from pypdf import PdfReader
-from test_telegram_flow import RecordingSession
 
 
 def test_extended_pdf_from_real_bot_handler_and_ru_only():
