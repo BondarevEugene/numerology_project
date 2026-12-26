@@ -34,12 +34,12 @@ def parse_birth(value):
     return birth
 
 
-def make_report(birth, partner=None):
+def make_report(birth, partner=None, *, day_only=False):
     day, month, year = birth.day, birth.month, birth.year
     matrix, *_ = calculate_full_matrix_logic(day, month, year)
     # The legacy calculator emits a dash for an empty cell. The analyzer expects digits only.
     matrix = {k: value if value != "-" else "" for k, value in matrix.items()}
-    number = str(sum_digits(day + month + year))
+    number = str(sum_digits(day if day_only else day + month + year))
     edition = ARCHETYPES[number]
     extra = ARCHETYPE_EXTRAS.get(number, {})
     advanced = PersonalityAdvancedAnalyser(matrix).get_full_analysis()
@@ -133,7 +133,7 @@ def index():
         except ValueError:
             error = "Проверь обе даты: не раньше 1900 года и не позже сегодняшнего дня."
         else:
-            report = make_report(birth, partner)
+            report = make_report(birth, partner, day_only=request.script_root == "/numerology")
             if request.form.get("action") == "pdf":
                 return send_file(make_pdf(report), mimetype="application/pdf",
                                  as_attachment=True, download_name="genesis-hr-report.pdf")

@@ -21,7 +21,7 @@
       </details>
       {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
       <button type="submit" name="action" value="report">Рассчитать</button>
-      {% if report %}<button class="secondary" type="submit" name="action" value="pdf">Скачать PDF</button>{% endif %}
+      {% if report %}<button class="secondary" type="submit" name="action" value="pdf">{{ "Краткий PDF" if request.script_root == "/numerology" else "Скачать PDF" }}</button>{% endif %}
     </form>
     <p class="subtle">Даты нужны только для расчёта; этот модуль не записывает их в базу и не хранит историю.</p>
     {% if report %}
@@ -35,7 +35,7 @@
   <main>
     <header class="hero">
       <div>
-        <p class="eyebrow">◇ {{ "NUMEROLOGY · АРХИВНАЯ ФОРМУЛА v8.2" if request.script_root == "/numerology" else "GENESIS HUMAN RESOURCES · v8.2 PRO" }}</p>
+        <p class="eyebrow">◇ {{ "NUMEROLOGY · ЧИСЛО ДНЯ РОЖДЕНИЯ" if request.script_root == "/numerology" else "GENESIS HUMAN RESOURCES · v8.2 PRO" }}</p>
         <h1>Нумерология</h1>
         <p>{{ notice }}</p>
       </div>
@@ -66,7 +66,7 @@
     </section>
     <section id="archetype">
       <p class="eyebrow">Архетип {{ report.number }} · {{ report.birth }}</p>
-      <h2>{{ report.title }}</h2>
+      <h2>{{ report.title }}</h2>{% if request.script_root == "/numerology" %}<p>Подробный портрет и 10-страничный PDF доступны в <a href="/cabinet/reading">личном кабинете</a>.</p>{% endif %}
       <dl class="symbols">
         {% if report.arcane %}<div><dt>Аркан</dt><dd>{{ report.arcane }}</dd></div>{% endif %}
         <div><dt>Планета</dt><dd>{{ report.planet }}</dd></div>

@@ -149,13 +149,10 @@ def build_map(conn, uid, now):
     if selection:
         birth = date.fromisoformat(selection["birth"])
         day = digit_root(birth.day)
-        full_date = digit_root(birth.day + birth.month + birth.year)
         symbol = {
             "id": selection["id"],
             "day": day,
             "day_title": TITLES[day - 1],
-            "full": full_date,
-            "full_title": TITLES[full_date - 1],
         }
     active_goals = conn.execute(
         "SELECT COUNT(*) FROM change_goal WHERE user_id=? AND status='active'", (uid,)

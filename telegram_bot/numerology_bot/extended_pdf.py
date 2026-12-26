@@ -75,7 +75,7 @@ def _fonts():
 
 def _p(c, value, x, y, width=CW, *, size=12, leading=19, font="NumBody", color=INK, bottom=70):
     style = ParagraphStyle("num", fontName=font, fontSize=size, leading=leading, textColor=HexColor(color))
-    para = Paragraph(escape(str(value)), style)
+    para = Paragraph(escape(str(value)).replace("\n\n", "<br/><br/>"), style)
     _, height = para.wrap(width, H)
     if y - height < bottom:
         raise ValueError("Extended page does not fit")
@@ -310,7 +310,8 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
     y = _heading(c, "Две стороны проявления", "Самонаблюдение вместо ярлыков", accent)
     y = _section(c, editorial, 1, y, accent)
     y = _section(c, editorial, 2, y, accent)
-    _triad(c, editorial.visual[:3], y, accent)
+    if y >= 165:
+        _triad(c, editorial.visual[:3], y, accent)
     c.showPage()
 
     _header(c, 5, editorial.number, accent, "Отношения")
@@ -379,7 +380,7 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
         _line(c, X+39, y-row_h+7, W-X, y-row_h+7)
         y -= row_h
     y -= 8
-    y = _p(c, "Редакция 2 · исходный справочник Neon + согласованное расширение. Исходные формулы сохранены. Автор платформы: Yevhenii Bondariev.", X, y, size=8.5, leading=13, color=SOFT)-7
+    y = _p(c, "Редакция 2 · исходный справочник Neon + согласованное расширение. Число дня рождения. Автор платформы: Yevhenii Bondariev.", X, y, size=8.5, leading=13, color=SOFT)-7
     if portal_url:
         y = _p(c, "Открыть портал Numerology", X, y, size=10, leading=14, font="NumBold", color=accent)
         c.linkURL(portal_url, (X, y-2, X+200, y+14), relative=0, thickness=0)

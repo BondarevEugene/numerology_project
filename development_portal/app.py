@@ -226,10 +226,17 @@ def create_app(settings=None):
         if not g.user:
             return redirect(url_for("login"))
         from flask import send_file
-        from hr_v82 import make_pdf, make_report, parse_birth
+        from hr_v82 import parse_birth
+        from numerology_bot.extended_pdf import ReportFacts, render_extended
+        from numerology_bot.personality_v2 import PersonalityCatalog, context_cases, portal_personality
+
+        def load_editorial(value):
+            catalog = (app.config["PERSONALITY_V2_CATALOG"] or PersonalityCatalog.from_env()) if app.config["PERSONALITY_V2_ENABLED"] else None
+            return asyncio.run(portal_personality(ReportFacts.day(value).number, catalog))
 
         uid = g.user["id"]
         report = error = None
+        editorial = source = None
         birth = ""
         reading_id = request.args.get("id", type=int)
         if reading_id is not None:
@@ -244,7 +251,7 @@ def create_app(settings=None):
             if not row:
                 abort(404)
             birth = row["birth"]
-            report = make_report(parse_birth(birth))
+            report = ReportFacts.day(parse_birth(birth))
         if request.method == "POST":
             action = request.form.get("action")
             if action == "delete":
@@ -265,47 +272,29 @@ def create_app(settings=None):
                     ):
                         abort(404)
                 return redirect(url_for("cabinet"), code=303)
-            if action not in {"preview", "save", "pdf", "pdf_v2_day", "pdf_v2_full"}:
+            if action not in {"preview", "save", "pdf", "pdf_v2_day"}:
                 abort(400)
             birth = request.form.get("birth", "")
             try:
                 value = parse_birth(birth)
-                report = make_report(value)
+                report = ReportFacts.day(value)
             except ValueError:
                 error = "Введите корректную дату."
-            if report and action == "pdf":
-                return send_file(
-                    make_pdf(report),
-                    mimetype="application/pdf",
-                    as_attachment=True,
-                    download_name="Numerology-reading.pdf",
-                )
-            if report and action in {"pdf_v2_day", "pdf_v2_full"}:
-                if not app.config["PERSONALITY_V2_ENABLED"]:
-                    abort(404)
+            if report and action in {"pdf", "pdf_v2_day"}:
                 from io import BytesIO
 
-                from numerology_bot.extended_pdf import ReportFacts, render_extended
-                from numerology_bot.personality_v2 import PersonalityCatalog
-
-                facts = (ReportFacts.day(value) if action == "pdf_v2_day"
-                         else ReportFacts.full_date(value, report["matrix"]))
-                catalog = app.config["PERSONALITY_V2_CATALOG"] or PersonalityCatalog.from_env()
-                extended = asyncio.run(catalog.get(facts.number, "ru"))
-                if extended is None:
-                    error = "Подробный отчёт пока недоступен. Можно скачать архивный PDF."
+                editorial, source = load_editorial(value)
+                try:
+                    pdf = render_extended(report, editorial, extra_sections=context_cases(editorial.number))
+                except ValueError:
+                    error = "Не удалось сформировать PDF. Полный текст доступен ниже."
                 else:
-                    try:
-                        pdf = render_extended(facts, extended)
-                    except ValueError:
-                        error = "Подробный отчёт пока недоступен. Можно скачать архивный PDF."
-                    else:
-                        return send_file(
-                            BytesIO(pdf),
-                            mimetype="application/pdf",
-                            as_attachment=True,
-                            download_name="Numerology-portrait-v2.pdf",
-                        )
+                    return send_file(
+                        BytesIO(pdf),
+                        mimetype="application/pdf",
+                        as_attachment=True,
+                        download_name="Numerology-portrait-v2.pdf",
+                    )
             if report and action == "save":
                 if request.form.get("confirm") != "1":
                     error = "Подтверди сохранение даты расчёта в личном кабинете."
@@ -352,7 +341,9 @@ def create_app(settings=None):
         if report:
             from numerology_portrait import portrait
 
-            visual_portrait = portrait(parse_birth(birth), report)
+            visual_portrait = portrait(parse_birth(birth))
+            if editorial is None:
+                editorial, source = load_editorial(parse_birth(birth))
         return render_template(
             "numerology_reading.html",
             report=report,
@@ -360,7 +351,9 @@ def create_app(settings=None):
             birth=birth,
             error=error,
             reading_id=reading_id,
-            extended_enabled=app.config["PERSONALITY_V2_ENABLED"],
+            editorial=editorial,
+            editorial_source=source,
+            context_cases=context_cases(editorial.number) if editorial else (),
             today=datetime.now(UTC).date().isoformat(),
         ), 400 if error else 200
 

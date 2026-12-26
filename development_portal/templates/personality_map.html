@@ -91,14 +91,14 @@
     <h3>Мой числовой портрет</h3>
     <p class="pm-muted">Нумерологические трактовки — повод для размышления, а не психологическое измерение. Они не входят в графики и не меняют реальные оценки.</p>
     {% if personality.symbol %}
-      <div class="pm-symbol-grid"><div><b>{{ personality.symbol.day }}</b><span>День рождения · метод бота<strong>{{ personality.symbol.day_title }}</strong></span></div><div><b>{{ personality.symbol.full }}</b><span>Полная дата · метод портала<strong>{{ personality.symbol.full_title }}</strong></span></div></div>
+      <div class="pm-symbol-grid"><div><b>{{ personality.symbol.day }}</b><span>Число дня рождения<strong>{{ personality.symbol.day_title }}</strong></span></div></div>
       <a class="pm-link" href="{{ url_for('cabinet_reading',id=personality.symbol.id) }}">Открыть обе трактовки и PDF →</a>
       <form method="post" action="{{ url_for('personality_map_portrait') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="pm-secondary" name="action" value="clear">Убрать портрет с карты</button></form>
     {% endif %}
     {% if readings %}
       <details class="pm-select"{% if not personality.symbol %} open{% endif %}><summary>{{ 'Выбрать другой расчёт' if personality.symbol else 'Добавить свой сохранённый расчёт' }}</summary>
       <form method="post" action="{{ url_for('personality_map_portrait') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Моя дата рождения<select name="reading" required><option value="">Выбрать дату</option>{% for r in readings %}<option value="{{ r.id }}"{% if personality.symbol and personality.symbol.id == r.id %} selected{% endif %}>{{ r.birth }}</option>{% endfor %}</select></label>
-      <label class="pm-confirm"><input type="checkbox" name="confirm" value="1" required> Это мой расчёт. Показать два символических результата на карте.</label><button class="pm-action" name="action" value="select">Добавить на карту</button></form></details>
+      <label class="pm-confirm"><input type="checkbox" name="confirm" value="1" required> Это мой расчёт. Показать число дня рождения на карте.</label><button class="pm-action" name="action" value="select">Добавить на карту</button></form></details>
     {% else %}<a class="pm-link" href="{{ url_for('cabinet_reading') }}">Сделать расчёт по дате →</a>{% endif %}
   </article>
   <footer class="pm-note">Карта собирается из твоих собственных записей. Нет единого балла личности, сравнения с другими людьми или автоматического психологического заключения.</footer>

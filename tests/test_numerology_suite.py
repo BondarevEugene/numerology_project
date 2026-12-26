@@ -67,7 +67,9 @@ class SuiteTest(unittest.TestCase):
             reading={"csrf":csrf,"birth":"1990-03-02","action":"preview"}
             preview=client.post("/cabinet/reading",data=reading)
             assert preview.status_code==200
-            assert "Полная дата · архив портала" in preview.text and "День рождения · формула бота" in preview.text
+            assert "Полная дата · архив портала" not in preview.text and "Число сознания · день рождения" in preview.text
+            assert preview.text.count('class="np-chapter"') == 9
+            assert "сохранённая редакция базы знаний" in preview.text
             assert preview.text.count("data-digit-card=")==9
             assert preview.text.count("data-digit-target=")==18
             js=client.get("/static/numerology-portrait.js")
