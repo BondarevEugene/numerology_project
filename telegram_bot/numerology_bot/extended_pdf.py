@@ -95,7 +95,7 @@ def _line(c, x1, y1, x2, y2, color=LINE, width=0.8):
     c.line(x1, y1, x2, y2)
 
 
-def _header(c, page, number, accent, chapter):
+def _header(c, page, number, accent, chapter, total=10):
     c.setFillColor(HexColor(PAPER))
     c.rect(0, 0, W, H, fill=1, stroke=0)
     # Engraved double-folio rule and geometric corner marks. No fake parchment damage.
@@ -112,7 +112,7 @@ def _header(c, page, number, accent, chapter):
     _line(c, X, H - 65, W - X, H - 65)
     _line(c, X, 52, W - X, 52)
     _p(c, NOTICE, X, 43, CW - 65, size=7.3, leading=10, color=SOFT, bottom=14)
-    _p(c, f"{page:02d}/10", W - X - 48, 43, 48, size=8, leading=10, font="NumBold", color=accent, bottom=14)
+    _p(c, f"{page:02d}/{total}", W - X - 48, 43, 48, size=8, leading=10, font="NumBold", color=accent, bottom=14)
 
 
 def _heading(c, title, description, accent):
@@ -388,14 +388,17 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
     c.save()
     return out.getvalue()
 
-def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(), sample=False) -> bytes:
-    """Ten text-rich folios; one full chapter per section, with visible arithmetic."""
+def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(), sample=False, matrix_detail=()) -> bytes:
+    """Text-rich folios; one full chapter per section, with visible arithmetic."""
     if facts.method != "day" or facts.number != editorial.number:
         raise ValueError("Birth-day report mismatch")
     if len(editorial.sections) != 8 or len(context_cases) != 3:
         raise ValueError("Incomplete codex")
     if len(facts.counts) != 9 or any(type(n) is not int or not 0 <= n <= 32 for n in facts.counts):
         raise ValueError("Invalid digit frequency")
+    total = 12 if matrix_detail else 10
+    if matrix_detail and (len(matrix_detail) != 9 or tuple(x["count"] for x in matrix_detail) != facts.counts):
+        raise ValueError("Matrix detail mismatch")
     _fonts()
     accent = COLORS[editorial.number-1]
     out = BytesIO()
@@ -404,7 +407,7 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
     c.setAuthor("Yevhenii Bondariev · OmniFactory")
     c.setSubject("Расширенный символический портрет — число дня рождения")
 
-    _header(c, 1, editorial.number, accent, "Обзор")
+    _header(c, 1, editorial.number, accent, "Обзор", total)
     _box(c, X, 528, CW, 218, DARK, radius=16)
     _avatar(c, W-X-88, 637, 66, editorial.number, "#dbc9a3")
     _p(c, "CODEX PERSONAE / ПОРТРЕТ", X+20, 729, CW-190, size=10, leading=14,
@@ -446,7 +449,7 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
     )
     for index, (heading, sub) in enumerate(chapters):
         page = index+2
-        _header(c, page, editorial.number, accent, heading)
+        _header(c, page, editorial.number, accent, heading, total)
         y = _heading(c, heading, sub, accent)
         if index == 5:
             cycle = "  →  ".join(f"{n} · {label}" for n,label in editorial.cycle)
@@ -474,7 +477,7 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
                 _card(c,label,editorial.visual[v],y,accent,78)
         c.showPage()
 
-    _header(c, 10, editorial.number, accent, "Применение")
+    _header(c, 10, editorial.number, accent, "Применение", total)
     y = _heading(c, "Портрет в жизни", "Три самостоятельных примера и личная практика", accent)
     for title, body in context_cases:
         y = _p(c,title,X,y,font="NumBold",size=13,leading=18,color=accent)-6
@@ -489,5 +492,32 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
             _line(c,X+34,y-12,W-X,y-12)
             y -= 20
     c.showPage()
+    if matrix_detail:
+        for page, items in ((11, matrix_detail[:5]), (12, matrix_detail[5:])):
+            _header(c, page, editorial.number, accent, "Психоматрица", total)
+            sub = ("Девять ячеек · смысл, повторения и вопросы к себе"
+                   if page == 11 else "Продолжение · жизненные ориентиры без оценок")
+            y = _heading(c, "Расшифровка психоматрицы", sub, accent)
+            if page == 11:
+                y = _p(c, f"Четыре рабочих числа: {' · '.join(map(str, facts.working))}. "
+                       "Цифры даты и этих чисел считаются вместе; нули пропускаются.",
+                       X, y, size=10.5, leading=14, color=SOFT)-14
+            for item in items:
+                num, count = item["number"], item["count"]
+                y0 = y
+                _box(c, X, y-35, 42, 35, "#e6ddc9", LINE, 6)
+                _p(c, f"{num} ×{count}", X+4, y-7, 36, font="NumBold", size=10,
+                   leading=13, color=accent, bottom=y-35)
+                y = _p(c, item["title"], X+54, y, CW-54, font="NumBold",
+                       size=12, leading=16, color=accent)-4
+                y = _p(c, item["meaning"], X+54, y, CW-54, size=10.2, leading=14)-5
+                y = _p(c, item["reflection"], X+54, y, CW-54, size=10.2, leading=14)-12
+                y = min(y, y0-45)
+                _line(c, X, y+4, W-X, y+4)
+                y -= 7
+            if page == 12 and y > 110:
+                _p(c, "Пустая ячейка не означает отсутствие способности; большое число повторений не подтверждает особый талант. Сопоставляй символические вопросы со своими реальными наблюдениями.",
+                   X, y, size=10.2, leading=14, color=SOFT)
+            c.showPage()
     c.save()
     return out.getvalue()

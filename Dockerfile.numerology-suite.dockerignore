@@ -56,3 +56,13 @@
 !development_portal/personality_map.py
 
 !development_portal/change_route.py
+
+!telegram_bot/numerology_bot/personality_v2_ru.json
+
+!telegram_bot/numerology_bot/personality_practice_ru.json
+
+!telegram_bot/numerology_bot/personality_depth_ru.json
+
+!telegram_bot/numerology_bot/matrix_knowledge_ru.json
+
+!telegram_bot/numerology_bot/knowledge_store.py
