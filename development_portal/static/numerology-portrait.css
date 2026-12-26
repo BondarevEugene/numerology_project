@@ -24,3 +24,10 @@
 .np-square a{display:flex;flex-direction:column;gap:.35rem;padding:.65rem;border:1px solid #446464;border-radius:.5rem;min-height:3.4rem;text-decoration:none;color:#d4e6df;overflow-wrap:anywhere;background:#1d3232}
 .np-square small{font-size:.75rem;color:#91bcb2}.np-square strong{font-size:1.15rem}
 .np-digit-card p{line-height:1.6}
+
+.np-matrix-reading{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:1.2rem;align-items:start;margin-top:1.8rem}
+.np-matrix-side{padding:1rem;background:#1b2420;border:1px solid #45655a;border-radius:16px}
+.np-matrix-side h3{font:400 1.2rem Georgia,serif;margin:0}
+.np-matrix-reading .np-digit-grid{margin-top:0}
+.np-square a[aria-current="true"]{outline:2px solid #b7cda0;outline-offset:1px;background:#35483a}
+@media(max-width:640px){.np-matrix-reading{grid-template-columns:1fr;gap:.7rem}.np-square a{min-height:2.85rem;padding:.4rem .6rem}}

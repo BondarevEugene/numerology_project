@@ -72,6 +72,7 @@ class SuiteTest(unittest.TestCase):
             assert "локальная база знаний" in preview.text
             assert preview.text.count("data-digit-card=")==9
             assert preview.text.count("data-digit-target=")==27
+            assert preview.text.index("np-matrix-reading") < preview.text.index("np-square") < preview.text.index("np-digit-panel")
             js=client.get("/static/numerology-portrait.js")
             assert js.status_code==200
             js.close()
