@@ -1,0 +1,168 @@
+"""Food_Porn-style signed hosted payment contract, without contacting a provider."""
+import re
+import sqlite3
+from io import BytesIO
+
+from app import create_app
+from commerce import SIGNED, signature
+from pypdf import PdfReader
+
+READ="/cabinet/reading"
+ADMIN="/admin/commerce"
+WEBHOOK="/payments/wayforpay/webhook"
+BIRTH="2000-02-17"
+TEST_SECRET="fixture-not-real-merchant-secret"
+OPS="read_token_XYZ1234567890abcdefghijkl"
+WRITE="write_token_7890XYZ123456abcdefghijkl"
+
+
+def csrf(client,path):
+    return re.search(rb'name="csrf" value="([^"]+)"',client.get(path).data)[1].decode()
+
+
+def register(client,name):
+    assert client.post("/register",data={"csrf":csrf(client,"/register"),"login":name,"password":"private-testpassword123","invite":"commerce-test-invite"}).status_code==303
+
+
+def payload(ref,amount="199.00",status="Approved",reason=1100,merchant="fixture_merchant"):
+    data={"merchantAccount": merchant,"orderReference": ref,"amount": amount,"currency": "UAH","authCode": "111111","cardPan": "42****4242","transactionStatus": status,"reasonCode": reason}
+    data["merchantSignature"]=signature(TEST_SECRET,[data[k] for k in SIGNED])
+    return data
+
+
+def suite(tmp_path,*,sandbox=False):
+    return create_app({
+        "TESTING":True,"SECRET_KEY":"commerce-test-key"+"x"*32,"PILOT_CODE":"commerce-test-invite","DATABASE":str(tmp_path/"commerce.sqlite"),
+        "SUITE_ENABLED":True,"SESSION_COOKIE_SECURE":False,"NUMEROLOGY_ADMIN_OWNER_ID":"1",
+        "NUMEROLOGY_ADMIN_API_TOKEN":OPS,"NUMEROLOGY_ADMIN_WRITE_TOKEN":WRITE,
+        "NUMEROLOGY_WFP_ACCOUNT":"fixture_merchant","NUMEROLOGY_WFP_SECRET":TEST_SECRET,
+        "NUMEROLOGY_WFP_DOMAIN":"example.test","NUMEROLOGY_WFP_MODE":"sandbox" if sandbox else "live",
+        "NUMEROLOGY_WFP_LIVE_ENABLED":not sandbox,"NUMEROLOGY_WFP_TERMS":"https://example.test/terms","NUMEROLOGY_WFP_SUPPORT":"https://example.test/support",
+    })
+
+
+def update(client,revision,mode,price="199.00"):
+    return client.post(ADMIN,data={"csrf":csrf(client,ADMIN),"revision":revision,"mode":mode,"price":price,"confirm":"1"})
+
+
+def purchase(client,revision,birth=BIRTH):
+    return client.post(READ,data={"csrf":csrf(client,READ),"action":"buy","birth":birth,"revision":revision,"purchase_consent":"1"})
+
+
+def download(client,birth=BIRTH,action="pdf"):
+    return client.post(READ,data={"csrf":csrf(client,READ),"action":action,"birth":birth,"email_consent":"1"})
+
+
+def test_full_flow_and_isolation(tmp_path):
+    app=suite(tmp_path)
+    owner,client,other,external=app.test_client(),app.test_client(),app.test_client(),app.test_client()
+    register(owner,"commerce-owner")
+    register(client,"commerce-client")
+    register(other,"commerce-other")
+    assert client.get(ADMIN).status_code==404
+    assert client.get("/api/ops/v1/commerce").status_code==401
+    # Existing pilot is preserved until explicit owner activation.
+    assert download(client).mimetype=="application/pdf"
+    assert update(owner,0,"paid").status_code==303
+    assert update(owner,0,"paid","250").status_code==409
+    assert download(client).status_code==402
+    assert download(client,action="email").status_code==402
+    assert download(client,action="pdf_v2_day").status_code==402
+    preview=client.post(READ,data={"csrf":csrf(client,READ),"action":"preview","birth":BIRTH})
+    assert "199.00" in preview.text and "Оформить заказ" in preview.text and "Скачать портрет · 12 страниц" not in preview.text
+    first=purchase(client,1)
+    assert first.status_code==303
+    path=first.location
+    ref=path.rsplit("/",1)[-1]
+    assert purchase(client,1).location==path
+    assert other.get(path).status_code==404
+    assert other.post(path,data={"csrf":csrf(other,READ),"action":"check"}).status_code==404
+    checkout=client.get(path)
+    assert 'action="https://secure.wayforpay.com/pay"' in checkout.text
+    assert 'name="amount" value="199.00"' in checkout.text
+    assert TEST_SECRET not in checkout.text
+    assert "form-action 'self' https://secure.wayforpay.com" in checkout.headers["Content-Security-Policy"]
+    assert BIRTH not in re.search(r'<form method="post" action="https://secure.wayforpay.com/pay".*?</form>',checkout.text,re.DOTALL)[0]
+    assert update(owner,1,"paid","250").status_code==303
+    assert 'name="amount" value="199.00"' in client.get(path).text
+    assert purchase(client,2).location==path
+    assert purchase(client,1).status_code==409
+    assert external.post("/payments/wayforpay/return",data={"transactionStatus":"Approved","orderReference":ref}).status_code==303
+    assert download(client).status_code==402
+    for bad in ({**payload(ref),"merchantSignature":"0"*32},payload(ref,"250.00"),payload(ref,merchant="other_merchant"),{**payload(ref),"currency":"USD"}):
+        assert external.post(WEBHOOK,json=bad).status_code==400
+    assert external.post(WEBHOOK,json=payload(ref,status="InProcessing",reason=1101)).status_code==200
+    assert download(client).status_code==402
+    for _ in range(2):
+        ack=external.post(WEBHOOK,json=payload(ref))
+        assert ack.status_code==200
+        reply=ack.json
+        assert reply["signature"]==signature(TEST_SECRET,[ref,"accept",reply["time"]])
+    pdf=download(client)
+    assert pdf.mimetype=="application/pdf" and len(PdfReader(BytesIO(pdf.data)).pages)==12
+    assert download(other).status_code==402
+    assert download(client,"2000-02-18").status_code==402
+    assert update(owner,2,"paused","250").status_code==303
+    assert download(client).status_code==200
+    assert download(other).status_code==402
+    assert purchase(other,3).status_code==409
+    assert external.post(WEBHOOK,json=payload(ref,status="Refunded",reason=1100)).status_code==200
+    assert download(client).status_code==402
+    assert external.post(WEBHOOK,json=payload(ref)).status_code==200
+    assert download(client).status_code==402
+    assert "Возвращён" in client.get(path).text
+    assert owner.post("/admin/commerce/vip",data={"csrf":csrf(owner,ADMIN),"user_id":3,"enabled":"1","confirm":"1"}).status_code==303
+    assert download(other).status_code==200
+    assert owner.post("/admin/commerce/vip",data={"csrf":csrf(owner,ADMIN),"user_id":3,"enabled":"0","confirm":"1"}).status_code==303
+    assert download(other).status_code==402
+    with sqlite3.connect(tmp_path/"commerce.sqlite") as conn:
+        assert conn.execute("SELECT COUNT(*) FROM num_commerce_order").fetchone()[0]==1
+        assert conn.execute("SELECT COUNT(*) FROM num_commerce_entitlement").fetchone()[0]==0
+        # Payment ledger itself never holds the birth date, PAN or signature.
+        assert BIRTH not in str(conn.execute("SELECT * FROM num_commerce_order").fetchall())
+        assert "42****4242" not in str(conn.execute("SELECT * FROM num_commerce_order").fetchall())
+    admin=owner.get(ADMIN).text
+    assert BIRTH not in admin and TEST_SECRET not in admin
+    api=external.get("/api/ops/v1/commerce",headers={"Authorization":"Bearer "+OPS})
+    assert api.status_code==200 and api.json["counts"]["refunded"]==1 and api.json["collected_minor"]==0
+    assert ref not in api.text and BIRTH not in api.text
+    assert external.post("/api/ops/v1/commerce",headers={"Authorization":"Bearer "+OPS},json={"mode":"pilot","price_minor":100,"revision":3,"confirm":True}).status_code==401
+    assert external.post("/api/ops/v1/commerce",headers={"Authorization":"Bearer "+WRITE},json={"mode":"pilot","price_minor":100,"revision":3,"confirm":True}).status_code==200
+
+
+def test_sandbox_and_unsigned_status_never_unlock(tmp_path):
+    app=suite(tmp_path,sandbox=True)
+    owner,client,external=app.test_client(),app.test_client(),app.test_client()
+    register(owner,"sandbox-owner")
+    register(client,"sandbox-client")
+    assert update(owner,0,"paid").status_code==409
+    assert update(owner,0,"sandbox").status_code==303
+    path=purchase(client,1).location
+    ref=path.rsplit("/",1)[-1]
+    app.config["NUMEROLOGY_WFP_STATUS_TRANSPORT"]=lambda body: {**payload(ref),"merchantSignature":"0"*32}
+    result=client.post(path,data={"csrf":csrf(client,path),"action":"check"})
+    assert result.status_code==303 and "unavailable" in result.location
+    assert download(client).status_code==402
+    assert external.post(WEBHOOK,json=payload(ref)).status_code==200
+    assert download(client).status_code==402
+    assert "Тестовый платёж подтверждён" in client.get(path).text
+    assert owner.get(ADMIN).status_code==200
+
+
+def test_verified_status_poll_and_live_gate(tmp_path):
+    app=suite(tmp_path)
+    owner,client=app.test_client(),app.test_client()
+    register(owner,"poll-owner")
+    register(client,"poll-client")
+    app.config["NUMEROLOGY_WFP_LIVE_ENABLED"]=False
+    assert update(owner,0,"paid").status_code==409
+    app.config["NUMEROLOGY_WFP_LIVE_ENABLED"]=True
+    assert update(owner,0,"paid").status_code==303
+    path=purchase(client,1).location
+    ref=path.rsplit("/",1)[-1]
+    app.config["NUMEROLOGY_WFP_STATUS_TRANSPORT"]=lambda body: payload(ref)
+    assert client.post(path,data={"csrf":csrf(client,path),"action":"check"}).status_code==303
+    assert download(client).status_code==200
+    assert client.post(path,data={"csrf":csrf(client,path),"action":"check"}).status_code==429
+    app.config["NUMEROLOGY_WFP_SECRET"]=""
+    assert download(client).status_code==200

@@ -25,9 +25,9 @@
       <label>Дата рождения<input type="date" name="birth" value="{{ birth }}" max="{{ today }}" min="1900-01-01" required></label>
       <div class="nm-actions">
         <button class="nm-primary" name="action" value="preview">Рассчитать →</button>
-        {% if report %}<button class="np-outline" name="action" value="pdf">Скачать портрет · 12 страниц PDF</button>{% endif %}
+        {% if report and payment.allowed %}<button class="np-outline" name="action" value="pdf">Скачать портрет · 12 страниц PDF</button>{% endif %}
       </div>
-      {% if report and email_available and email_verified %}
+      {% if report and payment.allowed and email_available and email_verified %}
       <div class="np-chapter">
         <p>Отправить PDF на мой подтверждённый адрес: <strong>{{ email_verified }}</strong></p>
         <label class="nm-consent"><input type="checkbox" name="email_consent" value="1"> Согласен передать этот PDF с датой рождения через почтовый сервис Brevo на мой адрес.</label>
@@ -40,6 +40,12 @@
       <button class="np-outline" name="action" value="save">Сохранить в историю</button>
       {% endif %}
     </form>
+    {% if payment and not payment.allowed %}
+    <article class="np-chapter"><p class="np-kicker">ПОЛНОЕ ИЗДАНИЕ / 12 СТРАНИЦ</p><h2>Личный PDF · Modern</h2><p>Трактовки и психоматрица остаются доступными на экране. Оплачивается только цифровое издание по выбранной дате; повторное скачивание оплаченного отчёта доступно в том же кабинете.</p>
+    {% if payment.ready %}<h3>{{ payment.price }} ₴{% if payment.mode=='sandbox' %} · только тест{% endif %}</h3>
+    <form method="post" action="{{ url_for('cabinet_reading') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="birth" value="{{ birth }}"><input type="hidden" name="revision" value="{{ payment.revision }}"><label class="nm-consent"><input type="checkbox" name="purchase_consent" value="1" required> Сохранить дату в моём приватном заказе и подготовить счёт{% if payment.terms %}; ознакомиться с <a href="{{ payment.terms }}" rel="noopener noreferrer">условиями продажи</a>{% endif %}. Дата не передаётся платёжному сервису.</label><button class="nm-primary" name="action" value="buy">Оформить заказ →</button></form>
+    {% else %}<p>Покупка временно недоступна. Ранее оплаченные отчёты сохраняются.</p>{% endif %}</article>
+    {% endif %}<p><a href="{{ url_for('commerce_orders') }}">Мои заказы и оплата →</a></p>
   </section>
   {% if report and portrait %}
   <section class="np-methods" aria-labelledby="np-method-title">

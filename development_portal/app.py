@@ -149,6 +149,8 @@ def create_app(settings=None):
     def authenticate():
         if request.endpoint in {"reflection_point", "change_route", "self_discovery"}:
             request.max_content_length = 24_000
+        if request.endpoint == "commerce_webhook":
+            request.max_content_length = 32768
         if request.endpoint == "admin_knowledge":
             request.max_content_length = 128_000
         elif request.endpoint == "numerology_admin_articles":
@@ -176,6 +178,7 @@ def create_app(settings=None):
             "telegram_claim",
             "telegram_issue",
             "numerology_admin_api_features",
+            "commerce_api_update", "commerce_webhook", "commerce_return",
         }:
             expected = session.get("csrf", "")
             supplied = request.form.get("csrf", "")
@@ -200,6 +203,8 @@ def create_app(settings=None):
             "default-src 'none'; style-src 'self'; form-action 'self'; "
             "img-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'"
         )
+        if request.endpoint == "commerce_order":
+            response.headers["Content-Security-Policy"] = response.headers["Content-Security-Policy"].replace("form-action 'self';", "form-action 'self' https://secure.wayforpay.com;")
         return response
 
     @app.context_processor
@@ -338,7 +343,7 @@ def create_app(settings=None):
                     ):
                         abort(404)
                 return redirect(url_for("cabinet"), code=303)
-            if action not in {"preview", "save", "pdf", "pdf_v2_day", "email"}:
+            if action not in {"preview", "save", "pdf", "pdf_v2_day", "email", "buy"}:
                 abort(400)
             birth = request.form.get("birth", "")
             try:
@@ -346,7 +351,19 @@ def create_app(settings=None):
                 report = ReportFacts.day(value)
             except ValueError:
                 error = "Введите корректную дату."
+            if report and action == "buy":
+                from commerce import order_for
+                revision = request.form.get("revision", type=int)
+                if request.form.get("purchase_consent") != "1" or revision is None:
+                    abort(400)
+                reference = order_for(db, uid, value.isoformat(), revision)
+                if reference:
+                    return redirect(url_for("commerce_order", reference=reference), 303)
+                return redirect(url_for("commerce_orders"), 303)
             if report and action in {"pdf", "pdf_v2_day", "email"}:
+                from commerce import access as commerce_access
+                if not commerce_access(db, uid, value.isoformat())["allowed"]:
+                    return render_template("numerology_commerce_locked.html"), 402
                 if action == "email":
                     from email_delivery import readiness
                     ready, address = readiness(db, uid)
@@ -420,8 +437,10 @@ def create_app(settings=None):
             visual_portrait = portrait(parse_birth(birth))
             if editorial is None:
                 editorial, source, rows, knowledge_source = asyncio.run(load_editorial(report.number))
+        from commerce import access as commerce_access
         return render_template(
             "numerology_reading.html",
+            payment=commerce_access(db, uid, parse_birth(birth).isoformat()) if report else None,
             report=report,
             portrait=visual_portrait,
             birth=birth,
@@ -726,6 +745,7 @@ def create_app(settings=None):
 
     if app.config["SUITE_ENABLED"]:
         from change_route import register as register_change_route
+        from commerce import register as register_commerce
         from daily_focus import register as register_focus
         from development_book import register as register_book
         from email_delivery import register as register_email
@@ -765,6 +785,7 @@ def create_app(settings=None):
         register_encyclopedia(app, db)
         register_library(app, db)
         register_discovery(app, db)
+        register_commerce(app, db)
         public_endpoints.add("library_search")
         feature_routes["library_search"] = "public_library"
         public_endpoints.update(ARTICLE_ENDPOINTS)

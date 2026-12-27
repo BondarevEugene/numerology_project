@@ -23,6 +23,12 @@ def main():
             "SESSION_COOKIE_SECURE": False, "NUMEROLOGY_ADMIN_OWNER_ID": "1",
             "EMAIL_DELIVERY_ENABLED": True, "EMAIL_FROM": "numerology@example.test",
             "EMAIL_TRANSPORT": fake_mail,
+            "NUMEROLOGY_WFP_ACCOUNT": "fixture_merchant",
+            "NUMEROLOGY_WFP_SECRET": "fixture-no-network-secret",
+            "NUMEROLOGY_WFP_DOMAIN": "example.test",
+            "NUMEROLOGY_WFP_MODE": "sandbox",
+            "NUMEROLOGY_WFP_TERMS": "https://example.test/terms",
+            "NUMEROLOGY_WFP_SUPPORT": "https://example.test/support",
         })
         server = make_server("127.0.0.1", 0, app, threaded=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -147,6 +153,31 @@ def main():
                     page.get_by_role("button", name="Вернуть к списку").click()
                     page.wait_for_url(origin + "/cabinet/library")
                     assert page.get_by_role("button",name="Я попробовал").is_visible()
+                    if width == 390:
+                        page.goto(origin + "/admin/commerce", wait_until="networkidle")
+                        assert page.get_by_role("heading", name="Продажи цифровых изданий").is_visible()
+                        page.locator('input[name="price"]').fill("199.00")
+                        page.locator('select[name="mode"]').select_option("sandbox")
+                        page.locator('form[action=""] input[name="confirm"], form:not([action]) input[name="confirm"]').first.check()
+                        page.get_by_role("button", name="Сохранить настройки").click()
+                        page.wait_for_url(origin + "/admin/commerce")
+                        page.screenshot(path=str(artifacts/"commerce-admin-390.png"))
+                        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2")
+                        page.goto(origin + "/cabinet/reading", wait_until="networkidle")
+                        page.locator('input[type="date"][name="birth"]').fill("2000-02-17")
+                        page.get_by_role("button", name="Рассчитать →").click()
+                        page.locator('input[name="purchase_consent"]').check()
+                        page.get_by_role("button", name="Оформить заказ →").click()
+                        page.wait_for_url("**/cabinet/orders/num_pdf_*")
+                        assert page.locator('form[action="https://secure.wayforpay.com/pay"]').count() == 1
+                        assert page.locator('input[name="amount"]').input_value() == "199.00"
+                        page.screenshot(path=str(artifacts/"commerce-checkout-390.png"))
+                        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2")
+                        page.goto(origin + "/admin/commerce", wait_until="networkidle")
+                        page.locator('select[name="mode"]').select_option("pilot")
+                        page.locator('form:not([action]) input[name="confirm"]').first.check()
+                        page.get_by_role("button", name="Сохранить настройки").click()
+                        page.wait_for_url(origin + "/admin/commerce")
                     page.close()
                 browser.close()
             print("Verified public and private views at 390px and 1440px, Modern background, title font consistency, library, mocked email verification, and reduced motion.")
