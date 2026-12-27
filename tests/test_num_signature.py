@@ -35,10 +35,14 @@ def test_brand_across_public_and_private_pages(tmp_path):
     signup(client, "brand_reader")
     for route in ["/cabinet", "/cabinet/reading", "/cabinet/focus", "/cabinet/personality-lab",
                   "/cabinet/reflection", "/cabinet/situations", "/cabinet/profile", "/cabinet/cycles",
-                  "/cabinet/development-book", "/cabinet/change-route", "/lila", "/pair", "/admin", "/admin/knowledge"]:
+                  "/cabinet/development-book", "/cabinet/change-route", "/lila", "/pair", "/cabinet/security", "/admin/knowledge"]:
         response = client.get(route)
         assert response.status_code == 200, route
         assert response.text.count(SIGNATURE) == 1, route
+    admin = client.get("/admin")
+    assert admin.status_code == 200 and "nc-sidebar" in admin.text and "ADMIN CENTER" in admin.text
+    assert "Yevhenii Bondariev" in admin.text and "Olga Voloshka" in admin.text
+    assert SIGNATURE not in admin.text  # operational console has compact credits, not public marketing footer
     root = Path(__file__).resolve().parents[1]
     assert (root/"development_portal/templates/numerology_signature.html").read_bytes() == (
         root/"numerology_project/templates/numerology_signature.html").read_bytes()

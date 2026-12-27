@@ -44,7 +44,7 @@ CREATE INDEX IF NOT EXISTS num_email_event_user_time ON num_email_event(user_id,
 CREATE INDEX IF NOT EXISTS num_email_event_target_time ON num_email_event(target, created);
 CREATE INDEX IF NOT EXISTS num_email_event_time ON num_email_event(created);
 """
-KINDS = {"verification": "Подтверждение адреса", "portrait": "Личный портрет", "book": "Книга развития"}
+KINDS = {"verification": "Подтверждение адреса", "portrait": "Личный портрет", "book": "Книга развития", "recovery": "Восстановление доступа"}
 STATES = {"pending": "Запрос обрабатывается", "accepted": "Принято почтовым сервисом",
           "rejected": "Не принято почтовым сервисом", "unknown": "Результат неизвестен"}
 RESULTS = {
@@ -232,6 +232,7 @@ def register(app, db):
             if action == "remove":
                 with conn:
                     conn.execute("DELETE FROM num_email_address WHERE user_id=?", (uid,))
+                    conn.execute("DELETE FROM num_password_reset WHERE user_id=?", (uid,))
                     conn.execute("DELETE FROM num_email_challenge WHERE user_id=?", (uid,))
                 result = "removed"
             elif not enabled(db):
@@ -277,6 +278,7 @@ def register(app, db):
                         from numerology_admin import claim_admin_email
 
                         claim_admin_email(conn, uid, row["address"])
+                        conn.execute("DELETE FROM num_password_reset WHERE user_id=?", (uid,))
                         conn.execute("DELETE FROM num_email_challenge WHERE user_id=?", (uid,))
                         result = "verified"
                     else:

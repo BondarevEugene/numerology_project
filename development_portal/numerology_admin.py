@@ -300,6 +300,8 @@ def register(app, db):
         audit = connection.execute(
             "SELECT actor,action,target,at FROM num_admin_audit ORDER BY id DESC LIMIT 100"
         ).fetchall() if role == "owner" else []
+        from account_security import data_requests, security_metrics
+        from commerce import policy
         from email_delivery import configured, paused
 
         return render_template("numerology_admin.html", role=role, counts=_counts(db),
@@ -308,7 +310,10 @@ def register(app, db):
                                feature_states={key: feature_enabled(db,key) for key in FEATURES},
                                owner_uid=_owner_uid(db),
                                grants=email_grants(db) if role == "owner" else [],
-                               access_result=request.args.get("access_result"))
+                               access_result=request.args.get("access_result"),
+                               security_metrics=security_metrics(db) if role == "owner" else None,
+                               data_requests=data_requests(db) if role == "owner" else [],
+                               payment_policy=policy(db) if role == "owner" else None)
 
     @app.post("/admin/bootstrap")
     def numerology_admin_bootstrap():

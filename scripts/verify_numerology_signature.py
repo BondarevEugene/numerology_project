@@ -195,7 +195,14 @@ def main():
                         buyer.screenshot(path=str(artifacts/"commerce-checkout-390.png"))
                         assert buyer.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2")
                         # Owner grants this email; before verification buyer is still a client.
-                        page.goto(origin + "/admin#roles", wait_until="networkidle")
+                        page.goto(origin + "/admin", wait_until="networkidle")
+                        assert page.locator("#overview").is_visible()
+                        assert not page.locator("#accounts").is_visible()
+                        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2")
+                        page.screenshot(path=str(artifacts/"admin-center-390.png"))
+                        page.get_by_role("link",name="Роли и доступ").click()
+                        page.wait_for_url("**/admin#roles")
+                        assert not page.locator("#overview").is_visible()
                         roles = page.locator("#roles")
                         assert roles.get_by_role("heading",name="Роли и бесплатный доступ").is_visible()
                         form = roles.locator('form').first
