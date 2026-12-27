@@ -1,5 +1,6 @@
 """Original educational reflections; no diagnostic algorithms, no external transmission."""
 from flask import abort, g, redirect, render_template, request, url_for
+from decision_lenses import decision_lenses
 from reflection_point import SOURCES
 from situation_cases import BY_CASE, CASES
 
@@ -70,5 +71,6 @@ def register(app):
             abort(404)
         return render_template("situation_library.html", topics=TOPICS, selected=BY_TOPIC.get(topic),
                                sources=SOURCES, cases=matches[(page-1)*12:page*12], chosen=chosen,
+                               lenses=decision_lenses(chosen) if chosen else None,
                                total=len(CASES), count=len(matches), page=page, pages=pages, query=query,
                                topic_counts={t[0]:sum(c.topic==t[0] for c in CASES) for t in TOPICS})

@@ -1,7 +1,7 @@
 <section class="pm" aria-labelledby="pm-title" id="personality-map">
   <header class="pm-intro">
     <div><p class="pm-kicker">ATLAS PERSONAE / ЛИЧНАЯ КАРТА</p><h2 id="pm-title">Карта личности</h2><p>Мои черты, ценности и опыт. Не итоговый рейтинг, а разные способы посмотреть на себя.</p></div>
-    <div class="pm-map-actions"><a class="pm-action" href="{{ url_for('change_route') }}">Мой маршрут изменений <span aria-hidden="true">↗</span></a>{% if personality.active_goals %}<small>{{ personality.active_goals }} активных целей · {{ personality.planned_actions }} действий в планах{% if personality.next_action_day %}<br>Первая запланированная дата: {{ personality.next_action_day }}{% endif %}</small>{% endif %}<a class="pm-link" href="{{ url_for('development_book') }}">Собрать мою книгу →</a></div>
+    <div class="pm-map-actions"><a class="pm-action" href="{{ url_for('change_route') }}">Мой маршрут изменений <span aria-hidden="true">↗</span></a>{% if personality.active_goals %}<small>{{ personality.active_goals }} активных целей · {{ personality.planned_actions }} действий в планах{% if personality.next_action_day %}<br>Первая запланированная дата: {{ personality.next_action_day }}{% endif %}</small>{% endif %}{% if feature_flags.get("change_route",true) and feature_flags.get("personality",true) %}<a class="pm-link" href="{{ url_for('development_vector') }}">Персональный вектор · 30 дней →</a>{% endif %}<a class="pm-link" href="{{ url_for('development_book') }}">Собрать мою книгу →</a></div>
   </header>
   <div class="pm-overview" aria-label="Мои наблюдения за последние 30 дней">
     <div><span>Дни наблюдений · 30 дней</span><b>{{ personality.observation_days }}<small> / 30</small></b></div>
@@ -33,7 +33,7 @@
         {% if item.delta is not none %}<span class="pm-delta" aria-label="Изменение к предыдущей дате">{{ '%+d'|format(item.delta) }}</span>{% else %}<span class="pm-delta">—</span>{% endif %}</li>
       {% endfor %}
       </ul>
-      <a class="pm-link" href="{{ url_for('personality_lab') }}">Записать наблюдение / сравнить даты →</a>
+      <a class="pm-link" href="{{ url_for('personality_lab') }}">Записать наблюдение / сравнить даты →</a>{% if feature_flags.get("personality",true) %}<a class="pm-link" href="{{ url_for('personality_verify') }}">Проверить трактовку на опыте →</a>{% endif %}
     </article>
     <article class="pm-panel pm-psych">
       <p class="pm-kicker">02 / САМООПИСАНИЕ</p>
