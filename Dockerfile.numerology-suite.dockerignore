@@ -90,3 +90,7 @@
 
 !development_portal/backup_guard.py
 !development_portal/knowledge_health.py
+
+!development_portal/advice_preview.py
+!telegram_bot/numerology_bot/daily_advice.py
+!telegram_bot/numerology_bot/daily_advice_v1_ru.json

@@ -769,6 +769,7 @@ def create_app(settings=None):
 
     if app.config["SUITE_ENABLED"]:
         from account_security import register as register_account_security
+        from advice_preview import register as register_advice_preview
         from change_route import register as register_change_route
         from commerce import register as register_commerce
         from daily_focus import register as register_focus
@@ -808,6 +809,7 @@ def create_app(settings=None):
         register_map(app, db)
         register_change_route(app, db)
         register_admin(app, db)
+        register_advice_preview(app, db)
         register_knowledge_admin(app, db)
         register_knowledge_health(app, db)
         register_focus(app, db)
