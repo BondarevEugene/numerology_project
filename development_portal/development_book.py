@@ -43,6 +43,7 @@ SECTIONS = {
     "experiments": "Мои эксперименты и наблюдения",
     "decisions": "Мои собственные выводы (текст)",
     "change_route": "Мои цели и месячные обзоры (текст)",
+    "journal": "Дневник: частота чувств и тем (без текста)",
 }
 PAPER = HexColor("#f5eedf")
 INK = HexColor("#312a24")
@@ -137,6 +138,9 @@ def selected_data(conn, uid, sections, start, end):
             )
         ]
         result["change_route"] = (goals, reviews)
+    if "journal" in sections:
+        from self_discovery import journal_summary
+        result["journal"] = journal_summary(conn, uid, start, end)
     return result
 
 
@@ -1403,6 +1407,8 @@ def render_book(data, start, end, theme="modern", *, sample=False):
         elif key == "change_route":
             goals, reviews = data[key]
             count = f"Целей: {len(goals)} · обзоров: {len(reviews)}"
+        elif key == "journal":
+            count = f"Дней с записью: {data[key]['total']}"
         else:
             count = f"Выводов: {len(data[key])}"
         summaries.append([f"{i:02d}", label_text, count])
@@ -1617,6 +1623,24 @@ def render_book(data, start, end, theme="modern", *, sample=False):
                     add(row[field], record)
         if not reviews:
             add("В выбранный период месячные обзоры не обновлялись.")
+    if "journal" in data:
+        chapter("Мой дневник наблюдений", "06")
+        journal = data["journal"]
+        add(f"Дней с записью: {journal['total']}. Только выбранные самим человеком темы и чувства — не диагноз. Тексты записей не включены.")
+        for title, key in (("Отмеченные чувства", "moods"), ("Темы записей", "topics")):
+            add(title, h2)
+            if not journal["total"]:
+                add("Нет записей в выбранном периоде.")
+                continue
+            rows = [(name, count) for name, count in journal[key] if count]
+            table([["Категория", "Число записей"]] + [[name, str(count)] for name, count in rows], [330, 156])
+            graph = Drawing(WIDTH, 22 * len(rows) + 8)
+            for index, (name, count) in enumerate(rows):
+                y = 22 * (len(rows) - index - 1) + 8
+                graph.add(String(0, y+3, name, fontName="NumBody", fontSize=9, fillColor=pal.INK))
+                graph.add(Rect(170, y, 260 * count / journal["total"], 11, fillColor=pal.ACCENT, strokeColor=None))
+                graph.add(String(440, y+3, str(count), fontName="NumBody", fontSize=9, fillColor=pal.INK))
+            story.append(graph)
     doc.build(story, onFirstPage=page, onLaterPages=page)
     return out.getvalue()
 
@@ -1636,15 +1660,27 @@ def register(app, db):
                 or not set(sections) <= set(SECTIONS)
             ):
                 abort(400)
+            if "journal" in sections:
+                from numerology_admin import feature_enabled
+                if not feature_enabled(db, "personality"):
+                    abort(404)
             days = request.form.get("days", type=int)
-            if days not in {30, 90, 365}:
+            month = request.form.get("month", "")
+            if not month and days not in {30, 90, 365}:
                 abort(400)
             themes = request.form.getlist("theme")
             theme = request.form.get("theme", "modern")
             if len(themes) > 1 or theme not in THEMES:
                 abort(400)
             end = today()
-            start = end - timedelta(days=days - 1)
+            if month:
+                from change_route import month_bounds
+                try:
+                    start, end = month_bounds(month, end)
+                except ValueError:
+                    abort(400)
+            else:
+                start = end - timedelta(days=days - 1)
             action = request.form.get("action", "pdf")
             if action not in {"pdf", "email"}:
                 abort(400)
@@ -1667,4 +1703,14 @@ def register(app, db):
                     "Cache-Control": "no-store",
                 },
             )
-        return render_template("development_book.html", sections=SECTIONS)
+        month = request.args.get("month", "")
+        if month:
+            from change_route import month_bounds
+            try:
+                month_bounds(month, today())
+            except ValueError:
+                abort(400)
+        from numerology_admin import feature_enabled
+        sections = {key: label for key, label in SECTIONS.items()
+                    if key != "journal" or feature_enabled(db, "personality")}
+        return render_template("development_book.html", sections=sections, month=month)

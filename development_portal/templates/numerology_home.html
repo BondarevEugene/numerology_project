@@ -53,7 +53,7 @@
 </section>{% endif %}
 {% else %}
 <section class="nm-cab"><p class="nm-eyebrow">◇ &nbsp; ЛИЧНОЕ ПРОСТРАНСТВО</p><h1>Мой кабинет</h1><p>Привет, {{ g.user.login }}. Здесь твои наблюдения складываются в целостную картину. Ты сам решаешь, что она для тебя значит.</p></section>
-{% if feature_flags.get("daily_focus",true) %}<a class="nw-card nw-cycles" href="{{ url_for('daily_focus') }}"><div class="nw-card-copy"><span>СЕГОДНЯ · МОИ НАБЛЮДЕНИЯ</span><h3>Фокус дня</h3><p>Один вопрос, один небольшой шаг, вечерняя отметка. Не предсказание, а пространство личного выбора.</p><b>Выбрать фокус →</b></div></a>{% endif %}
+{% if feature_flags.get("personality",true) %}<section class="nl-bridge"><div><p class="nm-eyebrow">МОЯ ИСТОРИЯ · ИЗО ДНЯ В ДЕНЬ</p><h2>Мой путь самопознания</h2><p>От портрета к реальному опыту. Дневник, практики недели и личный месячный обзор в одном пространстве.</p></div><a class="nm-primary" href="{{ url_for('self_discovery') }}">Продолжить мой путь →</a></section>{% elif feature_flags.get("daily_focus",true) %}<a class="nw-card nw-cycles" href="{{ url_for('daily_focus') }}"><div class="nw-card-copy"><span>СЕГОДНЯ · МОИ НАБЛЮДЕНИЯ</span><h3>Фокус дня</h3><p>Один вопрос, один небольшой шаг, вечерняя отметка. Не предсказание, а пространство личного выбора.</p><b>Выбрать фокус →</b></div></a>{% endif %}
 {% include "personality_map.html" %}
 <h2 class="pm-directory-title">Все личные пространства</h2>
 <p><a href="{{ url_for('cabinet_email') }}">✉ Почта и история отправок →</a></p>

@@ -76,3 +76,5 @@
 !numerology_project/templates/numerology_signature.html
 
 !development_portal/email_delivery.py
+
+!development_portal/self_discovery.py
