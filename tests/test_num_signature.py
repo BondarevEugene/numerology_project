@@ -24,6 +24,9 @@ def test_brand_across_public_and_private_pages(tmp_path):
         assert "Yevhenii Bondariev" in response.text and "Olga Voloshka" in response.text, route
         assert "https://omnifactory.up.railway.app/" in response.text, route
         assert "numerology-signature.css" in response.text, route
+        assert response.text.count('class="ns-number-link"') == 9, route
+        assert "Число открывает вопрос." in response.text, route
+        assert 'class="ns-backtop"' in response.text, route
     for route in ["/static/brand-fonts/editorial-regular.woff", "/static/brand-fonts/interface-regular.woff"]:
         assert client.get(route).data[:4] == b"wOFF"
     assert "font-src 'self'" in client.get("/").headers["Content-Security-Policy"]

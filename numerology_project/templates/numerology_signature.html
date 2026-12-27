@@ -1,4 +1,33 @@
 <footer class="ns-footer" aria-label="О платформе Numerology" data-numerology-signature>
+  {% set flags=feature_flags|default({}) %}
+  <div class="ns-colophon">
+    <div class="ns-coda">
+      <p class="ns-index"><span>09 / CODA</span><span>·</span> О СМЫСЛЕ</p>
+      <p class="ns-maxim">Число открывает вопрос.<br><em>Ответ рождается в опыте.</em></p>
+      <svg class="ns-helix" viewBox="0 0 270 42" fill="none" aria-hidden="true">
+        <path d="M2 21H268" stroke="currentColor" opacity=".18" stroke-dasharray="2 4"/>
+        <path d="M2 21C25 -4 51 -4 72 21S118 46 140 21 185 -4 208 21 248 46 268 21" stroke="#a3d0c3" stroke-width="1.15"/>
+        <path d="M2 21C25 46 51 46 72 21S118 -4 140 21 185 46 208 21 248 -4 268 21" stroke="#e2bd83" stroke-width="1.15"/>
+        <g stroke="#a6b2bc" opacity=".40"><path d="M25 7V35M47 7V35M95 7V35M117 7V35M163 7V35M185 7V35M229 7V35M250 9V33"/></g>
+        <circle class="ns-helix-dot" cx="2" cy="21" r="2.7" fill="#e2bd83"/>
+      </svg>
+    </div>
+    {% if flags.get('public_library',true) %}
+    <div class="ns-number-index">
+      <p class="ns-index">01–09 / АРХЕТИПЫ</p>
+      <div class="ns-number-grid" aria-label="Девять числовых архетипов">
+        {% for n in (1,4,7,2,5,8,3,6,9) %}
+          <a class="ns-number-link" href="/learn/numbers/{{ n }}" aria-label="Архетип числа {{ n }}">{{ n }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="ns-number-index ns-number-index-static" aria-hidden="true">
+      <p class="ns-index">01–09 / N U M E R I</p>
+      <div class="ns-number-grid">{% for n in (1,4,7,2,5,8,3,6,9) %}<span>{{ n }}</span>{% endfor %}</div>
+    </div>
+    {% endif %}
+  </div>
   <div class="ns-footer-inner">
     <div class="ns-intro">
       <div class="ns-brandline">
@@ -13,23 +42,26 @@
         <div><p class="ns-kicker">Пространство самопознания</p><a class="ns-wordmark" href="/">NUMEROLOGY</a></div>
       </div>
       <p>Числа, символы, личные наблюдения и искусство осмысления. Не готовые ответы, а новые ракурсы.</p>
-      <a class="ns-platform" href="https://omnifactory.up.railway.app/">OmniFactory ↗</a>
+      <a class="ns-platform" href="https://omnifactory.up.railway.app/"><span class="ns-factory-mark" aria-hidden="true">◇</span><span><small>PART OF THE ECOSYSTEM</small>OmniFactory</span><span aria-hidden="true">↗</span></a>
     </div>
     <nav aria-label="Разделы платформы">
-      <h2>Исследуй</h2>
-      {% set flags=feature_flags|default({}) %}
+      <h2><span class="ns-section-number" aria-hidden="true">I.</span> Исследуй</h2>
       {% if flags.get('public_library',true) %}<a href="/learn">Энциклопедия</a><a href="/articles">Журнал</a><a href="/learn/evidence">Методы и источники</a>{% endif %}
       {% if flags.get('atlas',true) and (atlas_enabled|default(true)) %}<a href="/atlas">Музей чисел</a>{% endif %}
       <a href="/numerology/">Расчёт по дате</a><a href="/cabinet">Личный кабинет</a>
     </nav>
     <div>
-      <h2>Люди и идея</h2>
+      <h2><span class="ns-section-number" aria-hidden="true">II.</span> Люди и идея</h2>
       <div class="ns-credits">
-        <div class="ns-credit"><small>Founder &amp; Creator</small><strong>Yevhenii Bondariev</strong></div>
-        <div class="ns-credit"><small>Inspired by</small><strong>Olga Voloshka</strong></div>
+        <div class="ns-credit"><span class="ns-monogram" aria-hidden="true">YB</span><div><small>Founder &amp; Creator</small><strong>Yevhenii Bondariev</strong></div></div>
+        <div class="ns-credit"><span class="ns-monogram ns-monogram-inspiration" aria-hidden="true">OV</span><div><small>Inspired by</small><strong>Olga Voloshka</strong></div></div>
       </div>
       <p>Самостоятельный проект экосистемы OmniFactory.</p>
     </div>
   </div>
-  <div class="ns-bottom"><span>© 2026 Numerology · OmniFactory</span><span>Авторские символические трактовки не являются научной диагностикой или предсказанием.</span></div>
+  <div class="ns-bottom">
+    <span>© 2026 Numerology · OmniFactory</span>
+    <span class="ns-disclaimer">Авторские символические трактовки не являются научной диагностикой или предсказанием.</span>
+    <a class="ns-backtop" href="#" aria-label="Вернуться к началу страницы">Наверх <span aria-hidden="true">↑</span></a>
+  </div>
 </footer>
