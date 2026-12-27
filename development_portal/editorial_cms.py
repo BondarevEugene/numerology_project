@@ -322,10 +322,19 @@ def register(app, db):
             key = slug or slug_field()
             with _write(db, ROLES) as connection:
                 old = snapshot(connection,key)
-                if (slug and not old) or (not slug and old):
-                    abort(404 if slug else 409)
-                if slug and request.form.get("revision")!=revision(connection,key):
-                    abort(409,"Черновик уже изменился. Откройте актуальную версию.")
+                if slug and not old:
+                    abort(404)
+                if (not slug and old) or (slug and request.form.get("revision") != revision(connection,key)):
+                    # Do not silently replace a colleague's newer draft. Preserve submitted
+                    # text for manual recovery, but never issue a fresh revision for it.
+                    recovered = {}
+                    if action == "save":
+                        recovered = {name: request.form.get(name,"")[:limit] for name,limit in (
+                            ("title",160),("summary",500),("body",40_000),("category",80),
+                            ("cover",10),("seo_title",100),("seo_description",200)
+                        )}
+                    return render_template("editorial_conflict.html", slug=key,
+                                           recovered=recovered, is_new=not bool(slug)), 409
                 if old:
                     ensure_baseline(connection,key,g.user["id"])
                 if action=="save":

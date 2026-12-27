@@ -119,3 +119,32 @@ def test_category_and_media_are_separate_from_publication(tmp_path):
     assert guest.get("/articles/category-check").status_code==404
     assert guest.get(f"/articles/media/{mid}").status_code==404
     assert owner.get("/admin/editorial/preview/category-check").status_code==200
+
+
+def test_editorial_conflict_preserves_input_without_overwriting(tmp_path):
+    app, path = setup(tmp_path, NUMEROLOGY_ADMIN_OWNER_ID="1")
+    first = login(app, "owner-test")
+    second = login(app, "owner-test")
+    token = csrf(first, "/admin/editorial")
+    fields = {"csrf":token,"action":"save","slug":"conflict-check",
+              "title":"Первый текст","summary":"Анонс","body":"Первый вариант"}
+    assert first.post("/admin/editorial/new", data=fields).status_code == 303
+    edit = "/admin/editorial/edit/conflict-check"
+    rev = state(first, edit)
+    other_token = csrf(second, edit)
+    assert second.post(edit,data={**fields,"csrf":other_token,"revision":rev,"body":"Актуальный вариант"}).status_code == 303
+    payload = "Не сохранено </textarea><script>bad()</script>"
+    page = first.post(edit, data={**fields,"body":payload,"revision":rev})
+    assert page.status_code == 409
+    assert "Черновик не перезаписан" in page.text
+    assert "&lt;/textarea&gt;&lt;script&gt;bad()" in page.text and "<script>bad()" not in page.text
+    assert 'target="_blank"' in page.text
+    assert 'name="revision"' not in page.text
+    assert "Актуальный вариант" in first.get(edit).text
+    page = first.post("/admin/editorial/new",data={**fields,"body":"Несохранённая копия"})
+    assert page.status_code == 409 and "Несохранённая копия" in page.text
+    live = first.get(edit).text
+    assert "Несохранённая копия" not in live
+    assert "editorial-workbench.js" in live and "data-image-insert" in live
+    static = first.get("/static/editorial-workbench.js")
+    assert static.status_code == 200
