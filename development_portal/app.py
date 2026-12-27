@@ -134,7 +134,7 @@ def create_app(settings=None):
     public_endpoints = {"home", "public_articles", "public_article", "robots", "sitemap",
                         "numerology_atlas", "numerology_atlas_number", "numerology_lo_shu", "numerology_arcana"}
     feature_routes = {
-        "daily_focus": "daily_focus", "personality_lab": "personality",
+        "daily_focus": "daily_focus", "personality_lab": "personality", "self_discovery": "personality",
         "scientific_profile": "scientific_profile", "reflection_point": "reflection",
         "change_route": "change_route", "cabinet_cycles": "cycles", "numerology_pair": "pair",
         "cabinet_reading": "portrait", "personality_map_portrait": "portrait",
@@ -147,7 +147,7 @@ def create_app(settings=None):
 
     @app.before_request
     def authenticate():
-        if request.endpoint in {"reflection_point", "change_route"}:
+        if request.endpoint in {"reflection_point", "change_route", "self_discovery"}:
             request.max_content_length = 24_000
         if request.endpoint == "admin_knowledge":
             request.max_content_length = 128_000
@@ -744,6 +744,7 @@ def create_app(settings=None):
         from public_encyclopedia import register as register_encyclopedia
         from reflection_point import register as register_reflection
         from scientific_profile import register as register_profile
+        from self_discovery import register as register_discovery
         from situation_library import register as register_situations
 
         register_lila(app, db)
@@ -763,6 +764,7 @@ def create_app(settings=None):
         register_articles(app, db)
         register_encyclopedia(app, db)
         register_library(app, db)
+        register_discovery(app, db)
         public_endpoints.add("library_search")
         feature_routes["library_search"] = "public_library"
         public_endpoints.update(ARTICLE_ENDPOINTS)
