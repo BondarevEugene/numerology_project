@@ -140,9 +140,9 @@ def create_app(settings=None):
     public_endpoints = {"home", "public_articles", "public_article", "robots", "sitemap",
                         "numerology_atlas", "numerology_atlas_number", "numerology_lo_shu", "numerology_arcana"}
     feature_routes = {
-        "daily_focus": "daily_focus", "personality_lab": "personality", "self_discovery": "personality",
+        "daily_focus": "daily_focus", "personality_lab": "personality", "personality_verify": "personality", "self_discovery": "personality",
         "scientific_profile": "scientific_profile", "reflection_point": "reflection",
-        "change_route": "change_route", "cabinet_cycles": "cycles", "numerology_pair": "pair",
+        "change_route": "change_route", "development_vector": "change_route", "cabinet_cycles": "cycles", "numerology_pair": "pair",
         "cabinet_reading": "portrait", "personality_map_portrait": "portrait",
         "lila_home": "lila", "lila_game": "lila", "lila_start": "lila", "lila_action": "lila",
         "development_book": "development_book", "situation_library": "situation_library",
@@ -153,7 +153,7 @@ def create_app(settings=None):
 
     @app.before_request
     def authenticate():
-        if request.endpoint in {"reflection_point", "change_route", "self_discovery"}:
+        if request.endpoint in {"reflection_point", "change_route", "self_discovery", "development_vector", "personality_verify"}:
             request.max_content_length = 24_000
         if request.endpoint == "commerce_webhook":
             request.max_content_length = 32768
@@ -781,6 +781,7 @@ def create_app(settings=None):
         from commerce import register as register_commerce
         from daily_focus import register as register_focus
         from development_book import register as register_book
+        from development_vector import register as register_vector
         from email_delivery import register as register_email
         from editorial_cms import register as register_editorial
         from footer_cms import register as register_footer
@@ -794,6 +795,7 @@ def create_app(settings=None):
         from numerology_pair import register as register_pair
         from personality_lab import register as register_lab
         from personality_map import register as register_map
+        from personality_verify import register as register_verify
         from public_articles import PUBLIC_ENDPOINTS as ARTICLE_ENDPOINTS
         from public_articles import register as register_articles
         from public_encyclopedia import PUBLIC_ENDPOINTS as ENCYCLOPEDIA_ENDPOINTS
@@ -815,6 +817,8 @@ def create_app(settings=None):
         register_email(app, db)
         register_map(app, db)
         register_change_route(app, db)
+        register_vector(app, db)
+        register_verify(app, db)
         register_admin(app, db)
         register_advice_preview(app, db)
         register_advice_delivery(app, db, bridge_enabled=enabled, pepper=pepper)
