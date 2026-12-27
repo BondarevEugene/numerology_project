@@ -415,7 +415,7 @@ def register(app,db):
         conn=db()
         row=owned_order(conn,g.user["id"],reference)
         cfg=config()
-        p=policy(db)
+        p=access(db,g.user["id"],row["birth"])
         if request.method=="POST":
             if request.form.get("action")!="check" or not matching_config(row,cfg):
                 abort(400)
@@ -432,11 +432,12 @@ def register(app,db):
                 return redirect(url_for("commerce_order",reference=reference,result="unavailable"),303)
             apply_verified(conn,reference,payload,cfg)
             return redirect(url_for("commerce_order",reference=reference),303)
-        fields=checkout_fields(row,cfg) if row["state"]=="pending" and matching_config(row,cfg) and p["ready"] and feature_enabled(db,"portrait") else None
+        fields=checkout_fields(row,cfg) if row["state"]=="pending" and matching_config(row,cfg) and p["ready"] and not p["allowed"] and feature_enabled(db,"portrait") else None
         return render_template("numerology_commerce_order.html",order=row,states=STATES,money=money,fields=fields,
                                terms=row["terms"] if https_link(row["terms"]) else None,
                                support=cfg["support"] if https_link(cfg["support"]) else None,
-                               can_check=matching_config(row,cfg),result=request.args.get("result"))
+                               can_check=matching_config(row,cfg),result=request.args.get("result"),
+                               already_free=p["allowed"] and row["state"]!="approved")
 
     @app.post("/payments/wayforpay/webhook")
     def commerce_webhook():
