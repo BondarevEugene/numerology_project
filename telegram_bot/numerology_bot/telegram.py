@@ -26,8 +26,9 @@ from aiogram.types import (
     ReplyKeyboardMarkup,
 )
 
-from numerology_bot import cta, cycle
+from numerology_bot import advice_client, cta, cycle
 from numerology_bot.cycle_image import preview as cycle_preview
+from numerology_bot.daily_advice import DOMAINS as ADVICE_DOMAINS
 from numerology_bot.editorial import Editorial, EditorialCatalog
 from numerology_bot.engine import Profile, calculate, parse_birth_date
 from numerology_bot.explorer import (
@@ -187,10 +188,11 @@ def languages():
     return _bottom([[KeyboardButton(text=label) for label in LANGUAGES.values()]])
 
 
-def menu_keys(lang):
+def menu_keys(lang, *, advice=False):
     primary_style = {"style": "success"} if "style" in KeyboardButton.model_fields else {}
     return _bottom([[KeyboardButton(text=label, **(primary_style if i == j == 0 else {}))
-                     for j, label in enumerate(row)] for i, row in enumerate(MAIN_CHOICES[lang])])
+                     for j, label in enumerate(row)] for i, row in enumerate(MAIN_CHOICES[lang])]
+                    + ([[KeyboardButton(text=advice_client.LABELS[lang])]] if advice else []))
 
 
 def bottom_keys(lang: str) -> ReplyKeyboardMarkup:
@@ -369,7 +371,8 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                  editorial_catalog: EditorialCatalog | None = None,
                  guide_catalog: GuideCatalog | None = None,
                  portal_bridge: PortalBridge | None = None,
-                 personality_catalog: PersonalityCatalog | None = None) -> Router:
+                 personality_catalog: PersonalityCatalog | None = None,
+                 daily: advice_client.AdviceClient | None = None) -> Router:
     url = portal_link(portal_url)
     router = Router(name="numerology")
     payments = stars or StarsPDF(metrics=metrics)
@@ -516,7 +519,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
     async def show_home(message: Message, lang: str, visit: Visit | None):
         if visit is not None:
             visit.flow_keyboard = False
-        await message.answer(menu_text(lang), reply_markup=menu_keys(lang))
+        await message.answer(menu_text(lang), reply_markup=menu_keys(lang, advice=daily is not None))
 
     async def enter_flow(message: Message, visit: Visit):
         if not visit.flow_keyboard:
@@ -687,11 +690,67 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             return
         await run_menu(query.message, query.from_user.id, lang, "home" if name == "back" else name)
 
+    @router.message(Command("daily"), F.chat.type == "private")
+    @router.message(F.chat.type == "private", F.text.in_(advice_client.LABELS.values()))
+    async def daily_intro(message: Message):
+        if await access(message):
+            if daily:
+                await message.answer(advice_client.INTRO, reply_markup=advice_client.numbers())
+            else:
+                await message.answer("Совет дня пока недоступен / Daily practice is not available.")
+
+    @router.message(Command("daily_on"), F.chat.type == "private")
+    async def daily_on(message: Message):
+        if not await access(message):
+            return
+        args=(message.text or "").split()
+        if not daily or len(args) not in (4,5) or args[1] not in "123456789" or len(args[1])!=1:
+            await message.answer("Подписка RU: /daily_on 8 08:00 Europe/Kyiv work,hobby — или /daily.")
+            return
+        topics=args[4].split(",") if len(args)==5 else list(ADVICE_DOMAINS)
+        result=await daily.subscribe(message.from_user.id,int(args[1]),args[2],args[3],topics)
+        await message.answer(advice_client.response_text(result))
+
+    @router.message(Command("daily_off"), F.chat.type == "private")
+    async def daily_off(message: Message):
+        # An off request is accepted even if the closed pilot no longer allows this user.
+        if message.from_user and message.chat.id==message.from_user.id:
+            ok=await daily.unsubscribe(message.from_user.id) if daily else False
+            await message.answer("Подписка удалена." if ok else "Не удалось подтвердить отписку. Повтори /daily_off или отвяжи Telegram в кабинете.")
+
+    @router.callback_query(F.data.startswith("advice:"))
+    async def daily_callback(query: CallbackQuery):
+        if not await accessible_query(query):
+            return
+        await query.answer()
+        if not daily:
+            await query.message.answer("Совет дня пока недоступен.")
+            return
+        parts=query.data.split(":")
+        action=parts[1]
+        if action=="off" and len(parts)==2:
+            ok=await daily.unsubscribe(query.from_user.id)
+            await query.message.answer("Подписка удалена." if ok else "Не удалось подтвердить отписку. Повтори /daily_off.")
+        elif action=="back" and len(parts)==2:
+            await query.message.edit_text(advice_client.INTRO,reply_markup=advice_client.numbers())
+        elif len(parts)>=3 and parts[2] in tuple(str(n) for n in range(1,10)):
+            number=int(parts[2])
+            if action=="number" and len(parts)==3:
+                await query.message.edit_text("Выбери удобное время (Europe/Kyiv).",reply_markup=advice_client.hours(number))
+            elif action=="confirm" and len(parts)==4 and parts[3] in ("08","12","18"):
+                await query.message.edit_text(f"Число {number} · {parts[3]}:00 Киев · русский · все 7 тем. Один совет в день, без прогнозов.",
+                                              reply_markup=advice_client.confirm(number,parts[3]))
+            elif action=="on" and len(parts)==4 and parts[3] in ("08","12","18"):
+                result=await daily.subscribe(query.from_user.id,number,parts[3]+":00","Europe/Kyiv",list(ADVICE_DOMAINS))
+                await query.message.edit_text(advice_client.response_text(result))
+
     @router.message(Command("forget"), F.chat.type == "private")
     async def forget(message: Message):
         if await access(message):
             visit = visits.get(message.from_user.id)
             visits.forget(message.from_user.id)
+            if daily and not await daily.unsubscribe(message.from_user.id):
+                await message.answer("Подписку на советы не удалось удалить. Повтори /daily_off или отвяжи Telegram в кабинете.")
             await message.answer(ui(visit.lang, "forgot") if visit else WELCOME, reply_markup=languages())
 
     @router.callback_query(F.data.startswith("pair:"))

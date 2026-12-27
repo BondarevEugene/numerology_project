@@ -46,6 +46,10 @@
       {% if linked %}
         <p class="progress">✓ Telegram подключён</p>
         <p>В личном чате с ботом команда /portal откроет одноразовый вход в этот кабинет.</p>
+        {% if suite_enabled %}<h2>Совет дня</h2>{% if advice_subscription %}
+        <p>Подписка: число {{advice_subscription.number}}, {{'%02d:%02d'|format(advice_subscription.minute//60,advice_subscription.minute%60)}} · {{advice_subscription.timezone}} · русский.</p>
+        <form method="post" class="fields"><input type="hidden" name="csrf" value="{{csrf}}"><button class="quiet" name="action" value="advice_off">Удалить подписку на советы</button></form>
+        {% else %}<p>Подписки нет. Выбрать число и время можно в личном чате с ботом: /daily.</p>{% endif %}{% endif %}
         <form class="fields" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="revoke"><label><input type="checkbox" name="confirm" value="1" required> Отключить Telegram, не удаляя маршрут</label><button class="quiet">Отключить</button></form>
       {% else %}
         <form class="fields" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary" name="action" value="begin">Получить ссылку на бота ↗</button></form>
