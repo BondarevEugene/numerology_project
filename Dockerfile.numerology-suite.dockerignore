@@ -96,3 +96,9 @@
 !telegram_bot/numerology_bot/daily_advice_v1_ru.json
 
 !development_portal/advice_open_sources.py
+
+!development_portal/development_vector.py
+
+!development_portal/decision_lenses.py
+
+!development_portal/personality_verify.py
