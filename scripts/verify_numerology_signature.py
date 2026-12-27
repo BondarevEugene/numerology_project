@@ -1,5 +1,6 @@
 """Isolated browser acceptance, not a production account or a network dependency."""
 import os
+import re
 import tempfile
 import threading
 from pathlib import Path
@@ -12,10 +13,16 @@ from numerology_suite import create_app
 
 def main():
     with tempfile.TemporaryDirectory() as folder:
+        captured = []
+        def fake_mail(address, subject, body, filename, pdf):
+            captured.append((address, body))
+            return "accepted"
         app = create_app({
             "TESTING": True, "DATABASE": str(Path(folder) / "style.sqlite"),
             "SECRET_KEY": "test-only-signature-" + "x"*35, "PILOT_CODE": "test-only-invite-long",
             "SESSION_COOKIE_SECURE": False, "NUMEROLOGY_ADMIN_OWNER_ID": "1",
+            "EMAIL_DELIVERY_ENABLED": True, "EMAIL_FROM": "numerology@example.test",
+            "EMAIL_TRANSPORT": fake_mail,
         })
         server = make_server("127.0.0.1", 0, app, threaded=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -71,6 +78,7 @@ def main():
                         ("/cabinet/reflection","reflection"),("/cabinet/change-route","change-route"),
                         ("/cabinet/focus","focus"),("/cabinet/development-book","development-book"),
                         ("/cabinet/cycles","cycles"),("/cabinet/library","library"),
+                        ("/cabinet/email","email"),
                     ):
                         response = page.goto(origin+route, wait_until="networkidle")
                         assert response.status == 200, (width,route,response.status)
@@ -80,6 +88,23 @@ def main():
                         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2"), (width,route)
                         if width==390 and slug in {"cabinet","reading","lab","reflection","development-book"}:
                             page.screenshot(path=str(artifacts/f"{slug}-{width}.png"))
+                    page.goto(origin + "/cabinet/email", wait_until="networkidle")
+                    address = f"browser-{width}@example.test"
+                    page.locator('input[name="address"]').fill(address)
+                    page.locator('input[name="consent"]').check()
+                    page.get_by_role("button", name="Получить код ↗").click()
+                    page.wait_for_url(origin + "/cabinet/email?result=code")
+                    assert captured[-1][0] == address
+                    code = re.search(r"\b[0-9]{6}\b", captured[-1][1]).group()
+                    page.locator('input[name="code"]').fill(code)
+                    page.get_by_role("button", name="Подтвердить адрес").click()
+                    page.wait_for_url(origin + "/cabinet/email?result=verified")
+                    assert page.get_by_text("Почта подтверждена.", exact=False).is_visible()
+                    page.screenshot(path=str(artifacts/f"email-{width}.png"))
+                    page.goto(origin + "/cabinet/reading", wait_until="networkidle")
+                    page.locator('input[name="birth"]').fill("2000-02-17")
+                    page.get_by_role("button", name="Рассчитать →").click()
+                    assert page.get_by_role("button", name="Отправить на e-mail ↗").is_visible()
                     page.goto(origin + "/learn/practice?number=8", wait_until="networkidle")
                     card = page.locator("#practice-2")
                     card.get_by_role("button", name="＋ Сохранить").click()
@@ -97,7 +122,7 @@ def main():
                     assert page.get_by_role("button",name="Я попробовал").is_visible()
                     page.close()
                 browser.close()
-            print("Verified public and private views at 390px and 1440px, Modern background, title font consistency, library workflow and reduced motion.")
+            print("Verified public and private views at 390px and 1440px, Modern background, title font consistency, library, mocked email verification, and reduced motion.")
         finally:
             server.shutdown()
 

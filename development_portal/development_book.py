@@ -1645,8 +1645,20 @@ def register(app, db):
                 abort(400)
             end = today()
             start = end - timedelta(days=days - 1)
+            action = request.form.get("action", "pdf")
+            if action not in {"pdf", "email"}:
+                abort(400)
+            if action == "email":
+                from email_delivery import readiness
+                ready, address = readiness(db, g.user["id"])
+                if not ready or not address or request.form.get("email_consent") != "1":
+                    return redirect(url_for("cabinet_email", result="required" if ready else "disabled"), code=303)
             data = selected_data(db(), g.user["id"], sections, start, end)
             pdf = render_book(data, start, end, theme=theme)
+            if action == "email":
+                from email_delivery import send_report
+                result = send_report(db, g.user["id"], "book", pdf)
+                return redirect(url_for("cabinet_email", result=result), code=303)
             return Response(
                 pdf,
                 mimetype="application/pdf",

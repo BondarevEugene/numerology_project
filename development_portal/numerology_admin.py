@@ -263,7 +263,10 @@ def register(app, db):
         audit = connection.execute(
             "SELECT actor,action,target,at FROM num_admin_audit ORDER BY id DESC LIMIT 100"
         ).fetchall() if role == "owner" else []
+        from email_delivery import configured, paused
+
         return render_template("numerology_admin.html", role=role, counts=_counts(db),
+                               mail_configured=configured(), mail_paused=paused(db),
                                members=members, articles=articles, audit=audit, features=FEATURES,
                                feature_states={key: feature_enabled(db,key) for key in FEATURES},
                                owner_uid=_owner_uid(db))
