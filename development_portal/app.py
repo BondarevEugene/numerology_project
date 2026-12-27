@@ -155,6 +155,10 @@ def create_app(settings=None):
             request.max_content_length = 128_000
         elif request.endpoint == "numerology_admin_articles":
             request.max_content_length = 24_000
+        elif request.endpoint == "editorial_edit":
+            request.max_content_length = 512_000
+        elif request.endpoint == "editorial_upload":
+            request.max_content_length = 2_100_000
         g.user = None
         user_id = session.get("uid")
         if user_id is not None:
@@ -764,6 +768,7 @@ def create_app(settings=None):
         from daily_focus import register as register_focus
         from development_book import register as register_book
         from email_delivery import register as register_email
+        from editorial_cms import register as register_editorial
         from footer_cms import register as register_footer
         from knowledge_admin import register as register_knowledge_admin
         from library_workspace import register as register_library
@@ -799,6 +804,7 @@ def create_app(settings=None):
         register_knowledge_admin(app, db)
         register_focus(app, db)
         register_articles(app, db)
+        register_editorial(app, db)
         register_encyclopedia(app, db)
         register_library(app, db)
         register_discovery(app, db)

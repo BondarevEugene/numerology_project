@@ -85,3 +85,5 @@
 !development_portal/technical_api.py
 
 !development_portal/footer_cms.py
+
+!development_portal/editorial_cms.py
