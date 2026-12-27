@@ -56,6 +56,7 @@
 {% if feature_flags.get("daily_focus",true) %}<a class="nw-card nw-cycles" href="{{ url_for('daily_focus') }}"><div class="nw-card-copy"><span>СЕГОДНЯ · МОИ НАБЛЮДЕНИЯ</span><h3>Фокус дня</h3><p>Один вопрос, один небольшой шаг, вечерняя отметка. Не предсказание, а пространство личного выбора.</p><b>Выбрать фокус →</b></div></a>{% endif %}
 {% include "personality_map.html" %}
 <h2 class="pm-directory-title">Все личные пространства</h2>
+<p><a href="{{ url_for('cabinet_email') }}">✉ Почта и история отправок →</a></p>
 <section class="nw-grid nw-cab-grid" aria-label="Личные пространства">
   <a class="nw-card nw-library" href="{{ url_for('my_library') }}"><div class="nw-card-copy"><span>▤ / МОЯ КОЛЛЕКЦИЯ</span><h3>Моя библиотека</h3><p>Сохранённые материалы и отметки о чтении, вопросы и практики, к которым хочется вернуться.</p><b>Открыть библиотеку →</b></div></a>
 {% if feature_flags.get("change_route",true) %}  <a class="nw-card nw-portrait" href="{{ url_for('change_route') }}"><div class="nw-card-copy"><span>↗ / ПРАКТИКА</span><h3>Маршрут изменений</h3><p>Мои цели, действия, месячные обзоры и собственные выводы.</p><b>Открыть маршрут →</b></div></a>{% endif %}

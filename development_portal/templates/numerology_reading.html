@@ -27,6 +27,14 @@
         <button class="nm-primary" name="action" value="preview">Рассчитать →</button>
         {% if report %}<button class="np-outline" name="action" value="pdf">Скачать портрет · 12 страниц PDF</button>{% endif %}
       </div>
+      {% if report and email_available and email_verified %}
+      <div class="np-chapter">
+        <p>Отправить PDF на мой подтверждённый адрес: <strong>{{ email_verified }}</strong></p>
+        <label class="nm-consent"><input type="checkbox" name="email_consent" value="1"> Согласен передать этот PDF с датой рождения через почтовый сервис Brevo на мой адрес.</label>
+        <button class="np-outline" name="action" value="email">Отправить на e-mail ↗</button>
+      </div>
+      {% endif %}
+      <p><a href="{{ url_for('cabinet_email') }}">Почта и история отправок →</a></p>
       {% if report %}
       <label class="nm-consent"><input type="checkbox" name="confirm" value="1"> Сохранить эту дату и расчёт в личном кабинете. Дата не передаётся в Telegram.</label>
       <button class="np-outline" name="action" value="save">Сохранить в историю</button>

@@ -70,6 +70,10 @@ def create_app(settings=None):
         PERSONALITY_V2_CATALOG=None,
         KNOWLEDGE_CATALOG=None,
         NUMEROLOGY_ATLAS_ENABLED=False,
+        EMAIL_DELIVERY_ENABLED=os.getenv("NUMEROLOGY_EMAIL_ENABLED") == "1",
+        EMAIL_API_KEY=os.getenv("NUMEROLOGY_BREVO_API_KEY", ""),
+        EMAIL_FROM=os.getenv("NUMEROLOGY_EMAIL_FROM", ""),
+        EMAIL_TRANSPORT=None,
         OWNER_RECOVERY_DIGEST=os.getenv("NUMEROLOGY_OWNER_RECOVERY_DIGEST", ""),
         OWNER_RECOVERY_DEADLINE=os.getenv("NUMEROLOGY_OWNER_RECOVERY_DEADLINE", ""),
         TELEGRAM_BRIDGE_TOKEN=os.getenv("DEVELOPMENT_PORTAL_TELEGRAM_TOKEN", ""),
@@ -334,7 +338,7 @@ def create_app(settings=None):
                     ):
                         abort(404)
                 return redirect(url_for("cabinet"), code=303)
-            if action not in {"preview", "save", "pdf", "pdf_v2_day"}:
+            if action not in {"preview", "save", "pdf", "pdf_v2_day", "email"}:
                 abort(400)
             birth = request.form.get("birth", "")
             try:
@@ -342,7 +346,12 @@ def create_app(settings=None):
                 report = ReportFacts.day(value)
             except ValueError:
                 error = "Введите корректную дату."
-            if report and action in {"pdf", "pdf_v2_day"}:
+            if report and action in {"pdf", "pdf_v2_day", "email"}:
+                if action == "email":
+                    from email_delivery import readiness
+                    ready, address = readiness(db, uid)
+                    if not ready or not address or request.form.get("email_consent") != "1":
+                        return redirect(url_for("cabinet_email", result="required" if ready else "disabled"), code=303)
                 from io import BytesIO
 
                 editorial, source, rows, knowledge_source = asyncio.run(load_editorial(report.number))
@@ -352,6 +361,10 @@ def create_app(settings=None):
                 except ValueError:
                     error = "Не удалось сформировать PDF. Полный текст доступен ниже."
                 else:
+                    if action == "email":
+                        from email_delivery import send_report
+                        result = send_report(db, uid, "portrait", pdf)
+                        return redirect(url_for("cabinet_email", result=result), code=303)
                     return send_file(
                         BytesIO(pdf),
                         mimetype="application/pdf",
@@ -715,6 +728,7 @@ def create_app(settings=None):
         from change_route import register as register_change_route
         from daily_focus import register as register_focus
         from development_book import register as register_book
+        from email_delivery import register as register_email
         from knowledge_admin import register as register_knowledge_admin
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
@@ -740,6 +754,7 @@ def create_app(settings=None):
         register_profile(app, db)
         register_situations(app)
         register_book(app, db)
+        register_email(app, db)
         register_map(app, db)
         register_change_route(app, db)
         register_admin(app, db)
