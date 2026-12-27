@@ -52,6 +52,9 @@ def main():
                         assert footer.count() == 1, (width,url)
                         assert footer.get_by_text("Olga Voloshka").is_visible()
                         assert footer.locator(".ns-number-link").count() == 9
+                        assert footer.get_by_role("link",name="Telegram · NumerologicsBot").count()==1
+                        assert footer.get_by_role("link",name="Безопасность и данные").count()==1
+                        assert footer.get_by_text("Политика конфиденциальности",exact=True).count()==0
                         assert footer.locator(".ns-number-link").evaluate_all(
                             "(links) => links.every(link => link.getBoundingClientRect().width >= 43.9 && link.getBoundingClientRect().height >= 43.9)"
                         ), (width, url, "number grid touch targets")
