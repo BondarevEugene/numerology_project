@@ -465,6 +465,11 @@ def create_app(settings=None):
             login = request.form.get("login", "").strip().lower()
             password = request.form.get("password", "")
             invite = request.form.get("invite", "")
+            if app.config["SUITE_ENABLED"]:
+                from account_security import reserve
+
+                if not reserve(db, "register", login[:24], limit=6, overall=60):
+                    return render_template("portal.html", view="register", error="Слишком много попыток. Попробуй позже."), 429
             if not secrets.compare_digest(pilot.encode(), invite.encode()):
                 error = "Проверь код закрытого пилота."
             elif not USERNAME.fullmatch(login) or not 12 <= len(password) <= 128:
@@ -493,6 +498,11 @@ def create_app(settings=None):
         if request.method == "POST":
             name = request.form.get("login", "").strip().lower()
             password = request.form.get("password", "")
+            if app.config["SUITE_ENABLED"]:
+                from account_security import reserve
+
+                if not reserve(db, "login", name[:24], limit=8):
+                    return render_template("portal.html", view="login", error="Слишком много попыток. Попробуй через 10 минут."), 429
             row = (
                 db()
                 .execute("SELECT * FROM account WHERE login = ?", (name,))
@@ -504,6 +514,10 @@ def create_app(settings=None):
                 and check_password_hash(digest, password)
                 and row
             ):
+                if app.config["SUITE_ENABLED"]:
+                    from account_security import clear_attempts
+
+                    clear_attempts(db, "login", name[:24])
                 return sign_in(row["id"])
             error = "Не удалось войти. Проверь логин и пароль."
         return render_template(
@@ -744,6 +758,7 @@ def create_app(settings=None):
         return redirect(url_for("graph", _anchor=slug), code=303)
 
     if app.config["SUITE_ENABLED"]:
+        from account_security import register as register_account_security
         from change_route import register as register_change_route
         from commerce import register as register_commerce
         from daily_focus import register as register_focus
@@ -766,6 +781,7 @@ def create_app(settings=None):
         from scientific_profile import register as register_profile
         from self_discovery import register as register_discovery
         from situation_library import register as register_situations
+        from technical_api import register as register_technical_api
 
         register_lila(app, db)
         register_cycles(app, db)
@@ -786,6 +802,8 @@ def create_app(settings=None):
         register_library(app, db)
         register_discovery(app, db)
         register_commerce(app, db)
+        register_account_security(app, db, sign_in)
+        register_technical_api(app, db)
         public_endpoints.add("library_search")
         feature_routes["library_search"] = "public_library"
         public_endpoints.update(ARTICLE_ENDPOINTS)

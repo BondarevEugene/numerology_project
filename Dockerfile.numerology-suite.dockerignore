@@ -80,3 +80,6 @@
 !development_portal/self_discovery.py
 
 !development_portal/commerce.py
+
+!development_portal/account_security.py
+!development_portal/technical_api.py

@@ -98,6 +98,7 @@
         <label>Пароль<input type="password" name="password" autocomplete="{{ 'new-password' if view == 'register' else 'current-password' }}" minlength="12" maxlength="128" required></label>
         {% if view == "register" %}<label>Код пилота<input type="password" name="invite" autocomplete="off" minlength="16" maxlength="128" required></label>{% endif %}
         <button class="primary">{{ ('Создать аккаунт' if suite_enabled else 'Создать мой маршрут') if view == 'register' else 'Войти' }} <span aria-hidden="true">↗</span></button>
+        {% if suite_enabled and view == "login" %}<a class="quiet" href="{{ url_for('password_recovery') }}">Забыл пароль →</a>{% endif %}
       </form>
     </section>
   {% else %}
