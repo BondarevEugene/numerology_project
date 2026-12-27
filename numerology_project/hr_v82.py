@@ -11,6 +11,7 @@ from data import ARCHETYPE_EXTRAS as SYMBOLS
 from flask import Flask, render_template, request, send_file
 from mind_logic import calculate_full_matrix_logic, sum_digits
 from pythagoras.analyser import PersonalityAdvancedAnalyser
+from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -67,13 +68,36 @@ def make_pdf(report, *, public=False):
     canvas.setAuthor("Yevhenii Bondariev" if public else "Genesis HR")
     _width, height = A4
     y = height - 50
+    page_number = 0
+
+    def page_frame():
+        nonlocal page_number
+        if not public:
+            return
+        page_number += 1
+        canvas.setFillColor(HexColor("#182128"))
+        canvas.rect(0, 0, _width, height, fill=1, stroke=0)
+        canvas.setStrokeColor(HexColor("#4e626b"))
+        canvas.line(44, 38, _width - 44, 38)
+        canvas.line(44, height - 30, _width - 44, height - 30)
+        canvas.setStrokeColor(HexColor("#c7a477"))
+        canvas.line(27, 49, 27, height - 42)
+        canvas.setFillColor(HexColor("#e3bf85"))
+        canvas.setFont("GenesisText", 9)
+        canvas.drawRightString(_width - 44, 23, f"{page_number:02d}")
+
+    page_frame()
 
     def line(text, size=11):
         nonlocal y
         if y < 54:
             canvas.showPage()
+            page_frame()
             y = height - 50
-        canvas.setFillColorRGB(0.16, 0.13, 0.09)
+        if public:
+            canvas.setFillColor(HexColor("#e3bf85" if size >= 13 else "#f3eee6"))
+        else:
+            canvas.setFillColorRGB(0.16, 0.13, 0.09)
         canvas.setFont("GenesisText", size)
         canvas.drawString(44, y, text)
         y -= 18

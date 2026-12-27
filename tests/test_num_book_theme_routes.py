@@ -29,6 +29,11 @@ def test_three_book_themes_and_validation(tmp_path):
         assert label in pdf.pages[0].extract_text()
         documents[key]=response.data
     assert len(set(documents.values()))==3
+    assert b'value="modern" selected' in html
+    default=c.post(url,data={"csrf":token(url),"consent":"1","days":"30","section":"checkins"})
+    assert default.status_code==200
+    assert "PERSONAL EDITION" in PdfReader(BytesIO(default.data)).pages[0].extract_text()
+
     assert c.post(url,data={"csrf":token(url),"consent":"1","days":"30","section":"checkins","theme":"other"}).status_code==400
     assert c.post(url,data=MultiDict([("csrf",token(url)),("consent","1"),("days","30"),("section","checkins"),
                                    ("theme","folio"),("theme","atlas")])).status_code==400
