@@ -97,6 +97,9 @@ def create_app(settings=None):
         and len({secret, pepper, key, pilot}) == 4
         and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,31}", username)
     )
+    if app.config["SUITE_ENABLED"] and not app.config.get("TESTING"):
+        from backup_guard import startup
+        startup(app.config["DATABASE"])
     Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
 
     def db():
@@ -115,6 +118,9 @@ def create_app(settings=None):
         knowledge_path = Path(app.config["DATABASE"]).with_name("numerology-knowledge-v1.sqlite3")
         open_knowledge(knowledge_path)
         app.config["KNOWLEDGE_CATALOG"] = KnowledgeCatalog.from_env(knowledge_path)
+        if not app.config.get("TESTING") and os.getenv("NUMEROLOGY_EDITORIAL_DATABASE_URL") and knowledge_path.is_absolute() and knowledge_path.resolve().is_relative_to(Path("/data")):
+            from knowledge_health import startup as check_catalog
+            check_catalog(app.config["KNOWLEDGE_CATALOG"])
     dummy_hash = generate_password_hash(secrets.token_urlsafe(32))
 
     @app.teardown_appcontext
@@ -134,9 +140,9 @@ def create_app(settings=None):
     public_endpoints = {"home", "public_articles", "public_article", "robots", "sitemap",
                         "numerology_atlas", "numerology_atlas_number", "numerology_lo_shu", "numerology_arcana"}
     feature_routes = {
-        "daily_focus": "daily_focus", "personality_lab": "personality", "self_discovery": "personality",
+        "daily_focus": "daily_focus", "personality_lab": "personality", "personality_verify": "personality", "self_discovery": "personality",
         "scientific_profile": "scientific_profile", "reflection_point": "reflection",
-        "change_route": "change_route", "cabinet_cycles": "cycles", "numerology_pair": "pair",
+        "change_route": "change_route", "development_vector": "change_route", "cabinet_cycles": "cycles", "numerology_pair": "pair",
         "cabinet_reading": "portrait", "personality_map_portrait": "portrait",
         "lila_home": "lila", "lila_game": "lila", "lila_start": "lila", "lila_action": "lila",
         "development_book": "development_book", "situation_library": "situation_library",
@@ -147,7 +153,7 @@ def create_app(settings=None):
 
     @app.before_request
     def authenticate():
-        if request.endpoint in {"reflection_point", "change_route", "self_discovery"}:
+        if request.endpoint in {"reflection_point", "change_route", "self_discovery", "development_vector", "personality_verify"}:
             request.max_content_length = 24_000
         if request.endpoint == "commerce_webhook":
             request.max_content_length = 32768
@@ -763,14 +769,17 @@ def create_app(settings=None):
 
     if app.config["SUITE_ENABLED"]:
         from account_security import register as register_account_security
+        from advice_preview import register as register_advice_preview
         from change_route import register as register_change_route
         from commerce import register as register_commerce
         from daily_focus import register as register_focus
         from development_book import register as register_book
+        from development_vector import register as register_vector
         from email_delivery import register as register_email
         from editorial_cms import register as register_editorial
         from footer_cms import register as register_footer
         from knowledge_admin import register as register_knowledge_admin
+        from knowledge_health import register as register_knowledge_health
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
         from numerology_admin import register as register_admin
@@ -779,6 +788,7 @@ def create_app(settings=None):
         from numerology_pair import register as register_pair
         from personality_lab import register as register_lab
         from personality_map import register as register_map
+        from personality_verify import register as register_verify
         from public_articles import PUBLIC_ENDPOINTS as ARTICLE_ENDPOINTS
         from public_articles import register as register_articles
         from public_encyclopedia import PUBLIC_ENDPOINTS as ENCYCLOPEDIA_ENDPOINTS
@@ -800,8 +810,12 @@ def create_app(settings=None):
         register_email(app, db)
         register_map(app, db)
         register_change_route(app, db)
+        register_vector(app, db)
+        register_verify(app, db)
         register_admin(app, db)
+        register_advice_preview(app, db)
         register_knowledge_admin(app, db)
+        register_knowledge_health(app, db)
         register_focus(app, db)
         register_articles(app, db)
         register_editorial(app, db)

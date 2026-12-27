@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='numerology.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='public-encyclopedia.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='numerology-signature.css') }}">
-</head>
+<link rel="stylesheet" href="{{ url_for('static',filename='decision-lenses.css') }}"></head>
 <body class="pe-body num-brand">
 <a class="pe-skip" href="#learn-content">Перейти к содержанию</a>
 <header class="nm-shell nm-header">
@@ -229,6 +229,7 @@
     <article class="pe-reading"><span class="pe-label">02 / ОБРАТИМЫЙ ШАГ</span><h2>Что можно попробовать?</h2><p>{{ chosen.step }}</p></article>
     <article class="pe-reading"><span class="pe-label">03 / НАБЛЮДЕНИЕ</span><h2>Что получилось?</h2><p>Если шаг безопасен и подходит тебе, после него отметь для себя, что действительно произошло, чего ты ещё не знаешь и какие варианты остались. Не считай результат заранее известным.</p></article>
   </section>
+  {% include "decision_lenses.html" %}
   <section class="pe-section"><header class="pe-section-title"><p class="pe-label">ДЛЯ САМОСТОЯТЕЛЬНОГО ЧТЕНИЯ</p><h2>Связанный ракурс</h2><p>Источник помогает увидеть другой подход, но не является происхождением этой вымышленной истории или доказательством исхода.</p></header>{{ source_card(source) }}</section>
   <aside class="pe-notice"><span aria-hidden="true">ⓘ</span><div><strong>Выбор остаётся за тобой</strong><p>История не заменяет профессиональную помощь, особенно при угрозах безопасности, здоровье, юридических и финансовых вопросах. При непосредственной угрозе жизни или здоровью обращайся за срочной помощью, а не жди комментария.</p></div></aside>
   {% if feature_flags.get('reflection',true) %}<section class="nl-bridge"><div><h2>Есть похожая ситуация в твоей жизни?</h2><p>В «Точке осмысления» можно описать её своими словами. Вымышленная история не переносится автоматически и ничего за тебя не решает.</p></div><a class="nm-primary" href="/cabinet/reflection">Перейти к своей ситуации ↗</a></section>{% endif %}
