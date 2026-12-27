@@ -97,6 +97,9 @@ def create_app(settings=None):
         and len({secret, pepper, key, pilot}) == 4
         and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,31}", username)
     )
+    if app.config["SUITE_ENABLED"] and not app.config.get("TESTING"):
+        from backup_guard import startup
+        startup(app.config["DATABASE"])
     Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
 
     def db():
@@ -115,6 +118,9 @@ def create_app(settings=None):
         knowledge_path = Path(app.config["DATABASE"]).with_name("numerology-knowledge-v1.sqlite3")
         open_knowledge(knowledge_path)
         app.config["KNOWLEDGE_CATALOG"] = KnowledgeCatalog.from_env(knowledge_path)
+        if not app.config.get("TESTING") and os.getenv("NUMEROLOGY_EDITORIAL_DATABASE_URL") and knowledge_path.is_absolute() and knowledge_path.resolve().is_relative_to(Path("/data")):
+            from knowledge_health import startup as check_catalog
+            check_catalog(app.config["KNOWLEDGE_CATALOG"])
     dummy_hash = generate_password_hash(secrets.token_urlsafe(32))
 
     @app.teardown_appcontext
@@ -771,6 +777,7 @@ def create_app(settings=None):
         from editorial_cms import register as register_editorial
         from footer_cms import register as register_footer
         from knowledge_admin import register as register_knowledge_admin
+        from knowledge_health import register as register_knowledge_health
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
         from numerology_admin import register as register_admin
@@ -802,6 +809,7 @@ def create_app(settings=None):
         register_change_route(app, db)
         register_admin(app, db)
         register_knowledge_admin(app, db)
+        register_knowledge_health(app, db)
         register_focus(app, db)
         register_articles(app, db)
         register_editorial(app, db)
