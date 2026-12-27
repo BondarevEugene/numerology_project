@@ -74,3 +74,5 @@
 !development_portal/public_articles.py
 !development_portal/library_workspace.py
 !numerology_project/templates/numerology_signature.html
+
+!development_portal/email_delivery.py
