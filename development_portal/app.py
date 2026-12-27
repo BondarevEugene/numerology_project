@@ -764,6 +764,7 @@ def create_app(settings=None):
         from daily_focus import register as register_focus
         from development_book import register as register_book
         from email_delivery import register as register_email
+        from footer_cms import register as register_footer
         from knowledge_admin import register as register_knowledge_admin
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
@@ -804,6 +805,7 @@ def create_app(settings=None):
         register_commerce(app, db)
         register_account_security(app, db, sign_in)
         register_technical_api(app, db)
+        register_footer(app, db)
         public_endpoints.add("library_search")
         feature_routes["library_search"] = "public_library"
         public_endpoints.update(ARTICLE_ENDPOINTS)

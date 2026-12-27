@@ -74,3 +74,6 @@ GEN-OS этим выпуском не затронуты.
 - /password-recovery — код только на ранее подтверждённый e-mail; почтовый транспорт должен быть настроен (NUMEROLOGY_EMAIL_ENABLED, NUMEROLOGY_EMAIL_FROM, NUMEROLOGY_BREVO_API_KEY). Общий код пилота и существующие аккаунты не меняются, публичная регистрация не включается.
 - /admin/technical-api — отдельные технические аккаунты, срок до 90 дней, право на чтение статуса, опубликованных статей или сводных продаж. Ключ показывается один раз, хранится хэш, отзыв и ротация журналируются. Лимит 120 запросов в минуту на ключ.
 - /api/tech/v1/openapi.json — отдельный OpenAPI 3.0 контракт (Swagger), без паролей и клиентских данных. Старые /api/ops и Telegram-интеграция остаются неизменными. Для реальных продаж/публичного запуска отдельно нужны операторские условия, проверка платёжного провайдера и процедуры хранения/удаления.
+
+### Footer CMS
+/admin/footer manages the existing navigation and supplemental groups: feedback, social links, information, cabinet, support and legal. The existing Modern design, author and inspiration credits and nine-number colophon are fixed. Owner can add, edit, hide, reorder and remove links. Unconfigured contacts and legal documents are hidden. The mounted calculation page uses the same read-only published directory. No URLs based on a third party's contact details.

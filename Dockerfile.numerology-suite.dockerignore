@@ -83,3 +83,5 @@
 
 !development_portal/account_security.py
 !development_portal/technical_api.py
+
+!development_portal/footer_cms.py

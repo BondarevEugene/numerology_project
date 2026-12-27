@@ -19,4 +19,11 @@ from hr_v82 import app as calculator
 
 def create_app(settings=None):
     portal=create_portal({"NUMEROLOGY_ATLAS_ENABLED": True, **(settings or {}),"SUITE_ENABLED":True})
-    return DispatcherMiddleware(portal,{"/numerology":calculator})
+    from footer_cms import menu_for_path
+
+    def calculator_with_footer(environ, start_response):
+        if environ.get("PATH_INFO","") in {"","/"}:
+            environ["numerology.footer_menu"]=menu_for_path(portal.config["DATABASE"])
+        return calculator(environ,start_response)
+
+    return DispatcherMiddleware(portal,{"/numerology":calculator_with_footer})
