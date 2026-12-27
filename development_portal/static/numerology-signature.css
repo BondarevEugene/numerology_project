@@ -96,3 +96,48 @@
   .ns-bottom{margin:0 1.05rem;font-size:.72rem;padding-top:.8rem}
 }
 @media(max-width:340px){.ns-credits{grid-template-columns:1fr}}
+
+/* The title face and weight are now the same as the NUMEROLOGY wordmark;
+   use moderated spacing for long Cyrillic titles, not logo-sized tracking. */
+.num-brand :is(h1,h2,h3,h4,h5,h6),
+.num-brand :is(h1,h2,h3,h4,h5,h6) :is(em,strong,a),
+.num-brand .pe-main :is(h1,h2,h3,h4,h5,h6),
+.num-brand .ns-footer h2 {
+  font-family:var(--num-display);
+  font-weight:700;
+  letter-spacing:.025em;
+  overflow-wrap:anywhere;
+}
+.num-brand .ns-footer h2{font-size:.9rem;letter-spacing:.085em}
+.num-brand :is(h1,h2){line-height:1.12}
+.num-brand h1{letter-spacing:.01em}
+.num-brand .nm-hero h1{font-size:clamp(2.75rem,7.5vw,5.8rem)}
+@media(max-width:460px){.num-brand .nm-hero h1{font-size:clamp(2.6rem,10vw,3.7rem)}}
+.nl-main{padding-block:2rem 0}
+.nl-main>h1{font-size:clamp(2.6rem,6vw,4.8rem);margin:.65rem 0}
+.nl-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.66fr) auto;align-items:end;gap:.8rem;padding:1.2rem;border:1px solid var(--num-rule);background:#1d201b;border-radius:9px;margin:1.5rem 0}
+.nl-filter label{display:grid;gap:.4rem;color:var(--num-muted);font-size:.85rem;min-width:0}
+.nl-filter input,.nl-filter select{font:inherit;width:100%;border:1px solid var(--num-rule);background:#151713;border-radius:5px;padding:.7rem;color:var(--num-ink);min-height:44px}
+.nl-toolbar,.nl-actions,.nl-actions form{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+.nl-toolbar{margin:1rem 0}
+.nl-toolbar a,.nl-actions a,.nl-actions button{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.nl-actions{margin:.8rem 0 0;font-size:.86rem}
+.nl-actions button{border:1px solid #9d84586b;border-radius:5px;padding:.4rem .7rem}
+.nl-actions .nl-save{background:#c9ab7220;color:#e5c991}
+.nl-actions .nl-remove{color:#bfb19a}
+.nl-status{color:#a7c8bd;font-weight:600}
+.nl-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.nl-card{min-width:0;overflow-wrap:anywhere}
+.nl-card h2 a{text-decoration:none}
+.nl-card small{display:block;margin-top:.7rem}
+.nl-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--num-rule);border-radius:9px;background:#191e19;gap:1rem;padding:1.2rem;margin:1rem 0}
+.nl-stats>div{display:grid;gap:.3rem;min-width:0}
+.nl-stats b{font:700 2.6rem/1 var(--num-display);color:var(--num-brass)}
+.nl-stats span,.nl-stats label{color:var(--num-muted);font-size:.84rem}
+.nl-stats .nl-progress{grid-column:1/-1}
+.nl-progress progress{width:100%;height:12px;accent-color:var(--num-teal)}
+.nl-bridge{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;padding:1rem 1.2rem;border:1px solid var(--num-rule);background:linear-gradient(110deg,#25271d,#1b2622);border-radius:9px;margin:1.2rem 0}
+.nl-bridge p{margin:.2rem 0;color:var(--num-muted)}
+.nl-bridge h2{margin:0}
+@media(max-width:720px){.nl-filter,.nl-results,.nl-bridge{grid-template-columns:1fr}.nl-bridge{gap:.5rem}}
+@media(max-width:390px){.nl-stats{padding:.75rem;gap:.5rem}.nl-stats b{font-size:2rem}.nl-stats span{font-size:.72rem}}

@@ -1,4 +1,5 @@
 """Isolated browser acceptance, not a production account or a network dependency."""
+import os
 import tempfile
 import threading
 from pathlib import Path
@@ -23,11 +24,12 @@ def main():
         artifacts.mkdir(exist_ok=True)
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch(headless=True)
+                browser = p.chromium.launch(headless=True, executable_path=os.getenv("NUM_CHROMIUM") or None)
                 for width, height in [(390,844),(1440,900)]:
                     page = browser.new_page(viewport={"width":width, "height":height}, reduced_motion="reduce")
                     for url, slug in [("/", "home"), ("/learn", "learn"), ("/learn/numbers/8", "archetype"),
-                                      ("/learn/situations", "situations"), ("/articles", "articles"),
+                                      ("/learn/situations", "situations"), ("/learn/practice", "practice"),
+                                      ("/learn/search", "search"), ("/articles", "articles"),
                                       ("/numerology/", "calculation"), ("/login", "login")]:
                         response = page.goto(origin + url, wait_until="networkidle")
                         assert response.status == 200, (width,url,response.status)
@@ -40,19 +42,44 @@ def main():
                           viewport:document.documentElement.clientWidth,
                           font:getComputedStyle(document.body).fontFamily,
                           fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),
-                          orbit:getComputedStyle(document.querySelector('.ns-orbit')).animationName})""")
+                          orbit:getComputedStyle(document.querySelector('.ns-orbit')).animationName,
+                          logo:getComputedStyle(document.querySelector('.ns-wordmark')).fontFamily,
+                          headlines:[...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(h=>[h.textContent.trim().slice(0,75),getComputedStyle(h).fontFamily,getComputedStyle(h).fontWeight])})""")
                         assert layout["page"] <= layout["viewport"] + 2, (width,url,layout)
                         assert "Num Interface" in layout["font"], (width,url,layout)
                         assert any("Num Interface" in f for f in layout["fonts"]), (width,url,layout)
                         assert any("Num Editorial" in f for f in layout["fonts"]), (width,url,layout)
                         assert layout["orbit"] == "none", (width,url,layout)
-                        if slug in {"home","learn","archetype"}:
+                        assert all(font == layout["logo"] and weight == "700"
+                                   for _,font,weight in layout["headlines"]), (width,url,layout)
+                        if slug in {"home","learn","archetype","search"}:
                             page.screenshot(path=str(artifacts/f"{slug}-{width}.png"), full_page=False)
                         if slug == "home":
                             footer.screenshot(path=str(artifacts/f"footer-{width}.png"))
+                    page.goto(origin + "/register", wait_until="networkidle")
+                    page.locator('input[name="login"]').fill(f"test_browser_{width}")
+                    page.locator('input[name="password"]').fill("browser-test-only-password")
+                    page.locator('input[name="invite"]').fill("test-only-invite-long")
+                    page.locator('form[method="post"] button[type="submit"], form[method="post"] button:not([type])').first.click()
+                    page.wait_for_url(origin + "/cabinet")
+                    page.goto(origin + "/learn/practice?number=8", wait_until="networkidle")
+                    card = page.locator("#practice-2")
+                    card.get_by_role("button", name="＋ Сохранить").click()
+                    page.wait_for_url(origin + "/learn/practice?number=8#practice-2")
+                    assert card.get_by_text("В библиотеке", exact=False).is_visible()
+                    page.goto(origin + "/cabinet/library", wait_until="networkidle")
+                    assert page.get_by_role("heading", name="Моя библиотека.").is_visible()
+                    page.get_by_role("button", name="Я попробовал").click()
+                    page.wait_for_url(origin + "/cabinet/library")
+                    assert page.get_by_text("Попробовано", exact=False).is_visible()
+                    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2")
+                    page.screenshot(path=str(artifacts/f"shelf-{width}.png"), full_page=False)
+                    page.get_by_role("button", name="Вернуть к списку").click()
+                    page.wait_for_url(origin + "/cabinet/library")
+                    assert page.get_by_role("button",name="Я попробовал").is_visible()
                     page.close()
                 browser.close()
-            print("Verified seven public views at 390px and 1440px, local fonts and reduced motion.")
+            print("Verified nine public views and private library workflow at 390px and 1440px, title font consistency and reduced motion.")
         finally:
             server.shutdown()
 

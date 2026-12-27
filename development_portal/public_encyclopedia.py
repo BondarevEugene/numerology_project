@@ -273,7 +273,7 @@ def register(app, db):
         card = _article(rows, number)
         return display(
             "practice", title="Практикум самонаблюдения",
-            description="72 редакционных упражнения и самостоятельные вопросы. Выбирайте темы без привязки к дате рождения. Записи не сохраняются на сайте.",
+            description="72 редакционных упражнения и самостоятельные вопросы. Выбирайте темы без привязки к дате рождения. Сохранение материала в коллекцию — только по явному выбору пользователя.",
             cards=_cards(rows), card=card, origin=origin,
             total_practices=sum(len(rows[n]["practice"]) for n in DIGITS),
         )
