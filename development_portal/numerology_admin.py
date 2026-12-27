@@ -34,12 +34,17 @@ FEATURES = {
     "development_book": "Книга развития",
     "situation_library": "Библиотека ситуаций",
 }
-SCOPE_ROLES = {"owner", "editor", "support"}
+SCOPE_ROLES = {"owner", "admin", "editor", "support"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS num_admin_access (
     user_id INTEGER PRIMARY KEY REFERENCES account(id) ON DELETE CASCADE,
     role TEXT CHECK(role IN ('editor','support') OR role IS NULL),
     suspended INTEGER NOT NULL DEFAULT 0 CHECK(suspended IN (0,1))
+);
+CREATE TABLE IF NOT EXISTS num_admin_email (
+    address TEXT PRIMARY KEY,
+    user_id INTEGER REFERENCES account(id) ON DELETE SET NULL,
+    granted_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS num_admin_owner (
     user_id INTEGER PRIMARY KEY REFERENCES account(id) ON DELETE CASCADE,
@@ -115,20 +120,51 @@ def is_suspended(db, uid):
     return bool(row and row[0])
 
 
-def admin_role(db):
-    user = getattr(g, "user", None)
+def role_for(db, uid):
+    """An email grant is bound to one verified account, never to typed text."""
     owner = _owner_uid(db)
-    if not user or owner is None:
+    if owner is None or uid is None:
         return None
-    uid = user["id"]
     if uid == owner:
         return "owner"
-    row = db().execute("SELECT role,suspended FROM num_admin_access WHERE user_id=?", (uid,)).fetchone()
-    return row[0] if row and not row[1] else None
+    conn = db()
+    row = conn.execute("SELECT role,suspended FROM num_admin_access WHERE user_id=?", (uid,)).fetchone()
+    if row and row["suspended"]:
+        return None
+    if conn.execute(
+        "SELECT 1 FROM num_admin_email r JOIN num_email_address e ON e.user_id=r.user_id AND e.address=r.address "
+        "WHERE r.user_id=?", (uid,)
+    ).fetchone():
+        return "admin"
+    return row["role"] if row else None
+
+
+def admin_role(db):
+    user = getattr(g, "user", None)
+    return role_for(db, user["id"]) if user else None
 
 
 def can_edit_knowledge(db):
-    return admin_role(db) in {"owner", "editor"}
+    return admin_role(db) in {"owner", "admin", "editor"}
+
+
+def claim_admin_email(conn, uid, address):
+    """Only from successful OTP verification within its transaction; no role through form fields."""
+    conn.execute(
+        "UPDATE num_admin_email SET user_id=? WHERE address=? AND user_id IS NULL "
+        "AND NOT EXISTS (SELECT 1 FROM num_email_address WHERE address=? AND user_id<>?)",
+        (uid, address, address, uid)
+    )
+
+
+def email_grants(db):
+    return db().execute(
+        "SELECT r.address,r.user_id,a.login,CASE WHEN e.user_id IS NOT NULL AND COALESCE(na.suspended,0)=0 "
+        "THEN 'active' WHEN r.user_id IS NULL THEN 'pending' ELSE 'inactive' END AS state "
+        "FROM num_admin_email r LEFT JOIN account a ON a.id=r.user_id "
+        "LEFT JOIN num_email_address e ON e.user_id=r.user_id AND e.address=r.address "
+        "LEFT JOIN num_admin_access na ON na.user_id=r.user_id ORDER BY r.address LIMIT 200"
+    ).fetchall()
 
 
 def feature_enabled(db, key):
@@ -257,8 +293,9 @@ def register(app, db):
                 "SELECT a.id,a.login,na.role,COALESCE(na.suspended,0) AS suspended "
                 "FROM account a LEFT JOIN num_admin_access na ON a.id=na.user_id ORDER BY a.id LIMIT 200"
             ).fetchall()
+            members = [{**dict(member), "effective_role": role_for(db, member["id"])} for member in members]
         articles = []
-        if role in {"owner", "editor"}:
+        if role in {"owner", "admin", "editor"}:
             articles = connection.execute("SELECT * FROM num_admin_article ORDER BY id DESC LIMIT 100").fetchall()
         audit = connection.execute(
             "SELECT actor,action,target,at FROM num_admin_audit ORDER BY id DESC LIMIT 100"
@@ -269,7 +306,9 @@ def register(app, db):
                                mail_configured=configured(), mail_paused=paused(db),
                                members=members, articles=articles, audit=audit, features=FEATURES,
                                feature_states={key: feature_enabled(db,key) for key in FEATURES},
-                               owner_uid=_owner_uid(db))
+                               owner_uid=_owner_uid(db),
+                               grants=email_grants(db) if role == "owner" else [],
+                               access_result=request.args.get("access_result"))
 
     @app.post("/admin/bootstrap")
     def numerology_admin_bootstrap():
@@ -290,6 +329,40 @@ def register(app, db):
             connection.rollback()
             raise
         return redirect(url_for("numerology_admin"),303)
+
+    @app.post("/admin/access/email")
+    def numerology_admin_email_access():
+        _csrf()
+        if admin_role(db) != "owner":
+            abort(404)
+        from email_delivery import normalize_address
+
+        address = normalize_address(request.form.get("address", ""))
+        action = request.form.get("action")
+        result = "saved"
+        if not address or action not in {"grant", "revoke"} or request.form.get("confirm") != "1":
+            result = "invalid"
+        else:
+            with _write(db, {"owner"}) as conn:
+                if action == "revoke":
+                    conn.execute("DELETE FROM num_admin_email WHERE address=?", (address,))
+                    _audit(conn, g.user["id"], "role.email.revoke", "email grant")
+                    result = "revoked"
+                else:
+                    current = conn.execute("SELECT user_id FROM num_admin_email WHERE address=?", (address,)).fetchone()
+                    matches = conn.execute("SELECT user_id FROM num_email_address WHERE address=? LIMIT 2", (address,)).fetchall()
+                    if current:
+                        result = "exists"
+                    elif len(matches) > 1:
+                        result = "ambiguous"
+                    elif conn.execute("SELECT COUNT(*) FROM num_admin_email").fetchone()[0] >= 200:
+                        result = "limit"
+                    else:
+                        uid = matches[0]["user_id"] if matches else None
+                        conn.execute("INSERT INTO num_admin_email VALUES(?,?,?)", (address, uid, _now()))
+                        _audit(conn, g.user["id"], "role.email.grant", uid or "pending email grant")
+                        result = "saved" if uid else "pending"
+        return redirect(url_for("numerology_admin", access_result=result, _anchor="roles"), 303)
 
     @app.post("/admin/access")
     def numerology_admin_access():
@@ -328,7 +401,7 @@ def register(app, db):
     @app.post("/admin/articles")
     def numerology_admin_articles():
         _csrf()
-        with _write(db, {"owner","editor"}) as connection:
+        with _write(db, {"owner","admin","editor"}) as connection:
             action = request.form.get("action","")
             slug = _text("slug",80)
             if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",slug):

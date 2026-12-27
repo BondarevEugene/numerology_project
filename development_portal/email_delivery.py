@@ -274,6 +274,9 @@ def register(app, db):
                         conn.execute("INSERT INTO num_email_address VALUES (?,?,?) "
                                      "ON CONFLICT(user_id) DO UPDATE SET address=excluded.address,verified_at=excluded.verified_at",
                                      (uid, row["address"], now))
+                        from numerology_admin import claim_admin_email
+
+                        claim_admin_email(conn, uid, row["address"])
                         conn.execute("DELETE FROM num_email_challenge WHERE user_id=?", (uid,))
                         result = "verified"
                     else:

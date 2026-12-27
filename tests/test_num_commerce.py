@@ -166,3 +166,72 @@ def test_verified_status_poll_and_live_gate(tmp_path):
     assert client.post(path,data={"csrf":csrf(client,path),"action":"check"}).status_code==429
     app.config["NUMEROLOGY_WFP_SECRET"]=""
     assert download(client).status_code==200
+
+
+def test_email_admin_roles_and_free_pdf(tmp_path):
+    app = suite(tmp_path)
+    owner, staff, client = (app.test_client() for _ in range(3))
+    register(owner, "new-owner")
+    register(staff, "new-staff")
+    register(client, "new-client")
+    assert update(owner, 0, "paid").status_code == 303
+    assert download(owner).mimetype == "application/pdf"
+    assert download(staff).status_code == 402
+    assert download(client).status_code == 402
+    grants = "/admin/access/email"
+    address = "staff@example.test"
+    data = {"address": address, "action": "grant", "confirm": "1"}
+    assert client.post(grants, data={**data, "csrf": csrf(client, READ)}).status_code == 404
+    response = owner.post(grants, data={**data, "csrf": csrf(owner, "/admin")})
+    assert response.status_code == 303 and "pending" in response.location
+    assert staff.get("/admin").status_code == 404
+    assert download(staff).status_code == 402
+    sent = []
+    app.config.update(EMAIL_DELIVERY_ENABLED=True, EMAIL_FROM="noreply@example.test",
+                      EMAIL_TRANSPORT=lambda *args: sent.append(args) or "accepted")
+    route = "/cabinet/email"
+    assert staff.post(route, data={"csrf": csrf(staff, route), "action": "request", "address": address, "consent": "1"}).status_code == 303
+    code = re.search(r"\b[0-9]{6}\b", sent[-1][2]).group()
+    # Merely knowing the address or another account's code cannot grant access.
+    assert client.post(route, data={"csrf": csrf(client, route), "action": "verify", "code": code}).status_code == 303
+    assert client.get("/admin").status_code == 404
+    assert staff.post(route, data={"csrf": csrf(staff, route), "action": "verify", "code": code}).status_code == 303
+    staff_admin = staff.get("/admin")
+    assert staff_admin.status_code == 200 and "Администратор" in staff_admin.text
+    assert address not in staff_admin.text and "Назначить администратора" not in staff_admin.text
+    assert staff.get(ADMIN).status_code == 404
+    assert staff.post(grants, data={**data, "csrf": csrf(staff, READ)}).status_code == 404
+    assert staff.post("/admin/features", data={"csrf": csrf(staff, READ), "key": "atlas", "enabled": "0"}).status_code == 403
+    assert staff.post("/admin/access", data={"csrf": csrf(staff, READ), "user_id": 3, "action": "suspend"}).status_code == 403
+    assert staff.get("/admin/knowledge").status_code == 200
+    assert download(staff).mimetype == "application/pdf"
+    assert download(client).status_code == 402
+    assert update(owner, 1, "paused").status_code == 303
+    assert download(staff).mimetype == "application/pdf"
+    assert download(owner).mimetype == "application/pdf"
+    # Removing a verified email immediately removes the role and free access.
+    assert staff.post(route, data={"csrf": csrf(staff, route), "action": "remove"}).status_code == 303
+    assert staff.get("/admin").status_code == 404
+    assert download(staff).status_code == 402
+    assert owner.post(grants, data={**data, "action": "revoke", "csrf": csrf(owner, "/admin")}).status_code == 303
+    with sqlite3.connect(tmp_path/"commerce.sqlite") as conn:
+        assert conn.execute("SELECT count(*) FROM num_admin_email").fetchone()[0] == 0
+        assert conn.execute("SELECT count(*) FROM num_commerce_order").fetchone()[0] == 0
+
+
+def test_conflicts_are_readable_and_do_not_change_policy(tmp_path):
+    app = suite(tmp_path)
+    owner = app.test_client()
+    register(owner, "conflict-owner")
+    app.config["NUMEROLOGY_WFP_LIVE_ENABLED"] = False
+    invalid = update(owner, 0, "paid")
+    assert invalid.status_code == 409 and "Настройки не изменены" in invalid.text
+    assert "WayForPay" in invalid.text and "Продажи пока недоступны" in invalid.text
+    assert 'value="paid" disabled' in invalid.text
+    assert update(owner, 0, "pilot", "199").status_code == 303
+    stale = update(owner, 0, "pilot", "299")
+    assert stale.status_code == 409 and "Настройки уже изменились" in stale.text
+    assert 'value="199.00"' in stale.text
+    assert update(owner, 1, "sandbox").status_code == 409
+    assert update(owner, 1, "pilot", "abc").status_code == 400
+    assert download(owner).mimetype == "application/pdf"
