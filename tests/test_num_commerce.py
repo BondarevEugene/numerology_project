@@ -178,6 +178,8 @@ def test_email_admin_roles_and_free_pdf(tmp_path):
     assert download(owner).mimetype == "application/pdf"
     assert download(staff).status_code == 402
     assert download(client).status_code == 402
+    open_order = purchase(staff, 1).location
+    assert 'action="https://secure.wayforpay.com/pay"' in staff.get(open_order).text
     grants = "/admin/access/email"
     address = "staff@example.test"
     data = {"address": address, "action": "grant", "confirm": "1"}
@@ -205,6 +207,8 @@ def test_email_admin_roles_and_free_pdf(tmp_path):
     assert staff.post("/admin/access", data={"csrf": csrf(staff, READ), "user_id": 3, "action": "suspend"}).status_code == 403
     assert staff.get("/admin/knowledge").status_code == 200
     assert download(staff).mimetype == "application/pdf"
+    assert 'action="https://secure.wayforpay.com/pay"' not in staff.get(open_order).text
+    assert "Этот PDF доступен бесплатно" in staff.get(open_order).text
     assert download(client).status_code == 402
     assert update(owner, 1, "paused").status_code == 303
     assert download(staff).mimetype == "application/pdf"
@@ -216,7 +220,7 @@ def test_email_admin_roles_and_free_pdf(tmp_path):
     assert owner.post(grants, data={**data, "action": "revoke", "csrf": csrf(owner, "/admin")}).status_code == 303
     with sqlite3.connect(tmp_path/"commerce.sqlite") as conn:
         assert conn.execute("SELECT count(*) FROM num_admin_email").fetchone()[0] == 0
-        assert conn.execute("SELECT count(*) FROM num_commerce_order").fetchone()[0] == 0
+        assert conn.execute("SELECT count(*) FROM num_commerce_order WHERE state='pending'").fetchone()[0] == 1
 
 
 def test_conflicts_are_readable_and_do_not_change_policy(tmp_path):
