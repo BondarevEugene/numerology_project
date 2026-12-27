@@ -1,7 +1,7 @@
 """Public CMS reads only explicitly published snapshots."""
 from datetime import UTC, datetime
 
-from flask import abort, render_template
+from flask import abort, render_template, request
 
 PUBLIC_ENDPOINTS = ("public_articles", "public_article")
 
@@ -33,6 +33,7 @@ STARTER_ARTICLES = (
 
 def register(app, db):
     from numerology_admin import published_article, published_articles
+    from editorial_cms import article_blocks, decorated
 
     # Initial editorial issues ship with the release; never overwrite an owner's draft or publication.
     with app.app_context(), db() as connection:
@@ -47,7 +48,15 @@ def register(app, db):
 
     @app.get("/articles")
     def public_articles():
-        return render_template("public_articles.html", articles=published_articles(db), article=None)
+        rows = [decorated(db(),row) for row in published_articles(db)]
+        categories = {row["metadata"]["category"]:row["metadata"]["category_title"] for row in rows
+                      if row["metadata"].get("category") and row["metadata"].get("category_title")}
+        chosen = request.args.get("category","")
+        if chosen and chosen not in categories:
+            abort(404)
+        if chosen:
+            rows = [row for row in rows if row["metadata"].get("category")==chosen]
+        return render_template("public_articles.html", articles=rows, article=None, categories=categories, chosen=chosen)
 
     @app.get("/articles/<slug>")
     def public_article(slug):
@@ -56,4 +65,4 @@ def register(app, db):
         article = published_article(db, slug)
         if article is None:
             abort(404)
-        return render_template("public_articles.html", articles=(), article=article)
+        return render_template("public_articles.html", articles=(), article=decorated(db(),article), blocks=article_blocks(db(),article["body"]))

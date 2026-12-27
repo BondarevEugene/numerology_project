@@ -405,25 +405,28 @@ def register(app, db):
 
     @app.post("/admin/articles")
     def numerology_admin_articles():
+        from editorial_cms import archive_state, ensure_baseline, meta, publish, save_version, unpublish, validate_media
+
         _csrf()
         with _write(db, {"owner","admin","editor"}) as connection:
             action = request.form.get("action","")
             slug = _text("slug",80)
             if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",slug):
                 abort(400)
+            ensure_baseline(connection,slug,g.user["id"])
             if action == "save":
                 title, summary, body = _text("title",160), _text("summary",500), _text("body",2000)
+                if archive_state(connection,slug):
+                    abort(409)
+                validate_media(connection,body,meta(connection,slug))
                 connection.execute("INSERT INTO num_admin_article(slug,title,summary,body,updated_at) VALUES(?,?,?,?,?) "
                                    "ON CONFLICT(slug) DO UPDATE SET title=excluded.title,summary=excluded.summary,body=excluded.body,updated_at=excluded.updated_at",
                                    (slug,title,summary,body,_now()))
+                save_version(connection,slug,g.user["id"],"legacy-save")
             elif action == "publish":
-                result = connection.execute("UPDATE num_admin_article SET live_title=title,live_summary=summary,live_body=body,published_at=? WHERE slug=?", (_now(),slug))
-                if not result.rowcount:
-                    abort(404)
+                publish(connection,slug,g.user["id"])
             elif action == "unpublish":
-                result = connection.execute("UPDATE num_admin_article SET live_title=NULL,live_summary=NULL,live_body=NULL,published_at=NULL WHERE slug=?", (slug,))
-                if not result.rowcount:
-                    abort(404)
+                unpublish(connection,slug,g.user["id"])
             else:
                 abort(400)
             _audit(connection,g.user["id"],"article."+action,slug)
