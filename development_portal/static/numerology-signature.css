@@ -141,3 +141,113 @@
 .nl-bridge h2{margin:0}
 @media(max-width:720px){.nl-filter,.nl-results,.nl-bridge{grid-template-columns:1fr}.nl-bridge{gap:.5rem}}
 @media(max-width:390px){.nl-stats{padding:.75rem;gap:.5rem}.nl-stats b{font-size:2rem}.nl-stats span{font-size:.72rem}}
+
+/* MODERN / Personal Edition
+   Shared with the approved Modern book (#182128, #101a21, #e3bf85,
+   #9eddd0). Solid blue graphite, disciplined technical lines, ivory
+   typography, mint data and restrained brass. No new external assets.
+   Scope: Numerology only; standalone Genesis remains unchanged. */
+body.num-brand {
+  --num-graphite:#182128;--num-panel:#202d36;--num-well:#101a21;
+  --num-ink:#f3eee6;--num-muted:#b5c4c9;--num-brass:#e3bf85;
+  --num-teal:#9eddd0;--num-rule:#4e626b;--num-ring:#4b6870;
+  --bg:var(--num-graphite);--canvas:var(--num-graphite);
+  --surface:var(--num-panel);--panel:var(--num-panel);--panel2:#25323b;
+  --well:var(--num-well);--line:var(--num-rule);
+  --paper:var(--num-ink);--ink:var(--num-ink);--text:var(--num-ink);
+  --sub:var(--num-muted);--muted:var(--num-muted);
+  --gold:var(--num-brass);--brass:var(--num-brass);
+  --accent:var(--num-brass);--mint:var(--num-teal);--green:var(--num-teal);
+  --pe-panel:var(--num-panel);--pe-deep:var(--num-well);--pe-line:var(--num-rule);
+  --pe-ink:var(--num-ink);--pe-soft:var(--num-muted);
+  --pe-gold:var(--num-brass);--pe-teal:var(--num-teal);
+  --na-bg:var(--num-graphite);--na-card:var(--num-panel);
+  --na-ink:var(--num-ink);--na-muted:var(--num-muted);--na-line:var(--num-rule);
+  --na-accent:var(--num-teal);--na-amber:var(--num-brass);
+  --nc-edge:var(--num-rule);--nc-surface:var(--num-panel);--nc-jade:var(--num-teal);
+  --np-border:var(--num-rule);--np-panel:var(--num-panel);--np-text:var(--num-ink);
+  --np-a:var(--num-teal);--np-b:#dea5c0;--np-joint:var(--num-brass);
+  background:var(--num-graphite);
+  color:var(--num-ink);color-scheme:dark;accent-color:var(--num-teal);
+}
+html:has(body.num-brand){background:#182128}
+.num-brand :is(.pm,.rp,.df,.lab){
+  --pm-ink:var(--num-ink);--pm-muted:var(--num-muted);
+  --pm-line:var(--num-rule);--pm-panel:var(--num-panel);
+  --pm-accent:var(--num-teal);--pm-brass:var(--num-brass);
+  --rp-ink:var(--num-ink);--rp-muted:var(--num-muted);
+  --rp-border:var(--num-rule);--rp-gold:var(--num-brass);--rp-mint:var(--num-teal);
+  --df-panel:var(--num-panel);--df-deep:var(--num-well);
+  --df-ink:var(--num-ink);--df-muted:var(--num-muted);--df-border:var(--num-rule);
+  --df-gold:var(--num-brass);--df-mint:var(--num-teal);--df-blue:#99c5e3;
+  --surface:var(--num-panel);--well:var(--num-well);--line:var(--num-rule);
+  --muted:var(--num-muted);--gold:var(--num-brass);--mint:var(--num-teal);
+}
+.num-brand :is(.nm-header,.na-header,.na-header-inner,.bar){
+  border-color:var(--num-rule);
+}
+.num-brand .nm-header:after{background:linear-gradient(90deg,var(--num-brass) 0 12%,var(--num-rule) 12% 100%)}
+.num-brand .nm-hero{border-bottom-color:var(--num-rule)}
+.num-brand .nw-section-title{border-left-color:var(--num-brass)}
+.num-brand :is(.nm-hero p,.nm-cab p,.nw-section-title p,.nw-card-copy p){color:var(--num-muted)}
+.num-brand :is(.nm-primary,.na-primary,.primary,.rp-primary,.df-primary,.np-primary,.ll-primary,.nc-cta){
+  background:var(--num-brass);color:var(--num-well);border:1px solid var(--num-brass);
+  border-radius:8px;box-shadow:none;font-weight:700;
+}
+.num-brand :is(.nm-primary,.na-primary,.primary,.rp-primary,.df-primary,.np-primary,.ll-primary,.nc-cta):hover{
+  background:#efc68a;color:var(--num-well);
+}
+.num-brand :is(.nw-card,.pe-number-card,.pe-feature,.pe-topic,.pe-case-card,.pe-metrics,
+.pe-motto,.pe-visual,.pe-insight,.pe-matrix-panel,.pe-notice,.pe-tension,.pe-practice-numbers,
+.np-method,.np-method-2,.np-chapter,.np-digit-card,.np-square,.np-matrix-side,
+.np-portrait,.np-input-panel,.np-pair-method,.np-matrix-pane,.np-overlap,
+.pm-panel,.pm-overview,.pm-life,.pm-symbol,.pm-micro,.pm-empty,.pm-intro,
+.lab-section,.lab-domain,.lab-next,.lab-experiment,.lab-symbol,.lab-methods,.lab-compare,
+.rp-card,.rp-hero,.rp-lenses,.rp-reference,.rp-notice,.df-card,.df-hero,.df-prompt,.df-symbol,
+.nc-wheel-card,.nc-year-card,.nc-month,.nc-day-card,.nc-note,.nc-method,
+.na-panel,.na-number-card,.na-exhibit,.na-history-panel,.na-museum-card,.na-ls-workshop,
+.ll-board-card,.ll-intention,.ll-insight,.ll-journal,.ll-hero,.ll-stats,.ll-last-move,
+.na-stat,.na-table-wrap,.na-form,.na-hero,.ka-state,.ka details,.ka-publish,.ka-history,
+.pa-grid article,.cr-hero,.nl-filter,.nl-stats,.nl-bridge,.hub,.branch,.num-calculator section){
+  background:var(--num-panel);border-color:var(--num-rule);border-radius:10px;box-shadow:none;
+}
+.num-brand :is(.pe-hero,.np-figure,.np-frequency,.lab-hero,.nm-matrix,.np-matrix-cell,
+.pe-matrix-grid,.np-formula,.np-equation,.na-ls-square,.na-detail-emblem,.na-ls-emblem,
+.na-museum-emblem,.nl-card,.nc-calendar,.nc-three-phases){
+  background-color:var(--num-well);border-color:var(--num-rule);
+}
+.num-brand :is(.pe-hero,.np-figure,.lab-hero){
+  background-image:radial-gradient(ellipse at 88% 8%,#28494c,transparent 62%);
+}
+.num-brand .nw-card{--panel:var(--num-panel);background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 8%,var(--num-panel)),var(--num-well));border-color:color-mix(in srgb,var(--accent) 28%,var(--num-rule))}
+.num-brand .nw-card:before{opacity:.7}
+.num-brand :is(.nw-card,.pe-number-card,.pe-feature,.pe-topic,.pa-grid article):hover{
+  border-color:var(--num-teal);box-shadow:0 8px 20px #101a2150;
+}
+.num-brand :is(.nm-history li,.nm-reading-grid span,.nm-matrix span,.np-frequency-row,.np-matrix-cell,.na-ls-cell,.nl-actions button,.action,.np-outline){
+  border-color:var(--num-rule);background-color:var(--num-well);
+}
+.num-brand .nm-matrix span:nth-child(5){background:var(--num-brass);color:var(--num-well)}
+.num-brand .action,.num-brand .np-outline{color:var(--num-teal)}
+.num-brand :is(input:not([type=checkbox]):not([type=radio]),select,textarea){
+  background-color:var(--num-well);border-color:var(--num-rule);color:var(--num-ink);
+}
+.num-brand :is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus{
+  outline:2px solid var(--num-teal);outline-offset:2px;
+}
+.num-brand :is(progress,meter,input[type=range]){accent-color:var(--num-teal)}
+.num-brand :is(.nl-status,.ns-platform){color:var(--num-teal)}
+.num-brand .nl-actions .nl-save{background:#28494c;color:var(--num-teal)}
+.num-brand .ns-footer{
+  background:var(--num-well);border-color:var(--num-rule);border-radius:10px;
+  box-shadow:none;
+}
+.num-brand .ns-footer:before{background:linear-gradient(90deg,var(--num-brass) 0 15%,var(--num-rule) 15% 85%,var(--num-teal) 85% 100%);height:1px}
+.num-brand .ns-seal{background:#202d36;color:var(--num-brass);border-color:var(--num-rule)}
+.num-brand .ns-wordmark{color:var(--num-brass)}
+.num-brand :is(.ns-footer p,.ns-bottom,.ns-kicker,.ns-credit small){color:var(--num-muted)}
+.num-brand :is(.ns-footer nav a,.ns-credit strong){color:var(--num-ink)}
+.num-brand .ns-footer h2{color:var(--num-brass)}
+.num-brand :is(.ns-bottom,.ns-credit){border-color:var(--num-rule)}
+.num-brand.num-calculator :is(.rail,.hero){background:var(--num-well);border-color:var(--num-rule)}
+.num-brand.num-calculator .hero img{filter:none}

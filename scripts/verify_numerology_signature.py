@@ -30,7 +30,8 @@ def main():
                     for url, slug in [("/", "home"), ("/learn", "learn"), ("/learn/numbers/8", "archetype"),
                                       ("/learn/situations", "situations"), ("/learn/practice", "practice"),
                                       ("/learn/search", "search"), ("/articles", "articles"),
-                                      ("/numerology/", "calculation"), ("/login", "login")]:
+                                      ("/numerology/", "calculation"), ("/login", "login"),
+                                      ("/pair","pair"), ("/atlas","atlas"), ("/lila","lila")]:
                         response = page.goto(origin + url, wait_until="networkidle")
                         assert response.status == 200, (width,url,response.status)
                         page.evaluate("document.fonts.ready")
@@ -42,6 +43,7 @@ def main():
                           viewport:document.documentElement.clientWidth,
                           font:getComputedStyle(document.body).fontFamily,
                           fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),
+                          bg:getComputedStyle(document.body).backgroundColor,
                           orbit:getComputedStyle(document.querySelector('.ns-orbit')).animationName,
                           logo:getComputedStyle(document.querySelector('.ns-wordmark')).fontFamily,
                           headlines:[...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(h=>[h.textContent.trim().slice(0,75),getComputedStyle(h).fontFamily,getComputedStyle(h).fontWeight])})""")
@@ -49,10 +51,11 @@ def main():
                         assert "Num Interface" in layout["font"], (width,url,layout)
                         assert any("Num Interface" in f for f in layout["fonts"]), (width,url,layout)
                         assert any("Num Editorial" in f for f in layout["fonts"]), (width,url,layout)
+                        assert layout["bg"] == "rgb(24, 33, 40)", (width,url,layout)
                         assert layout["orbit"] == "none", (width,url,layout)
                         assert all(font == layout["logo"] and weight == "700"
                                    for _,font,weight in layout["headlines"]), (width,url,layout)
-                        if slug in {"home","learn","archetype","search"}:
+                        if slug in {"home","learn","archetype","search","pair","atlas","lila"}:
                             page.screenshot(path=str(artifacts/f"{slug}-{width}.png"), full_page=False)
                         if slug == "home":
                             footer.screenshot(path=str(artifacts/f"footer-{width}.png"))
@@ -62,6 +65,21 @@ def main():
                     page.locator('input[name="invite"]').fill("test-only-invite-long")
                     page.locator('form[method="post"] button[type="submit"], form[method="post"] button:not([type])').first.click()
                     page.wait_for_url(origin + "/cabinet")
+                    for route, slug in (
+                        ("/cabinet","cabinet"),("/cabinet/reading","reading"),
+                        ("/cabinet/personality-lab","lab"),("/cabinet/profile","profile"),
+                        ("/cabinet/reflection","reflection"),("/cabinet/change-route","change-route"),
+                        ("/cabinet/focus","focus"),("/cabinet/development-book","development-book"),
+                        ("/cabinet/cycles","cycles"),("/cabinet/library","library"),
+                    ):
+                        response = page.goto(origin+route, wait_until="networkidle")
+                        assert response.status == 200, (width,route,response.status)
+                        assert page.url == origin+route, (width,route,page.url)
+                        assert page.locator("[data-numerology-signature]").count() == 1
+                        assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(24, 33, 40)"
+                        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2"), (width,route)
+                        if width==390 and slug in {"cabinet","reading","lab","reflection","development-book"}:
+                            page.screenshot(path=str(artifacts/f"{slug}-{width}.png"))
                     page.goto(origin + "/learn/practice?number=8", wait_until="networkidle")
                     card = page.locator("#practice-2")
                     card.get_by_role("button", name="＋ Сохранить").click()
@@ -79,7 +97,7 @@ def main():
                     assert page.get_by_role("button",name="Я попробовал").is_visible()
                     page.close()
                 browser.close()
-            print("Verified nine public views and private library workflow at 390px and 1440px, title font consistency and reduced motion.")
+            print("Verified public and private views at 390px and 1440px, Modern background, title font consistency, library workflow and reduced motion.")
         finally:
             server.shutdown()
 

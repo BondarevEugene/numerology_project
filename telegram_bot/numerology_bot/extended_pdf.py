@@ -1,4 +1,4 @@
-"""Shared 10-page Russian personality publication; only approved editorial JSON."""
+"""Shared Russian Modern personality publication; only approved editorial JSON."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -23,13 +23,13 @@ from numerology_bot.personality_v2 import Personality
 W, H = A4
 X = 44
 CW = W - 2 * X
-INK = "#312a24"
-SOFT = "#5d5248"
-PAPER = "#efe1bf"
-DARK = "#26383a"
-LINE = "#d2c0a3"
-COLORS = ("#835b32", "#375f5d", "#685579", "#335f75", "#90472f",
-          "#86476a", "#3c5488", "#786337", "#525f74")
+INK = "#f3eee6"
+SOFT = "#b5c4c9"
+PAPER = "#182128"
+DARK = "#101a21"
+LINE = "#4e626b"
+COLORS = ("#e3bf85", "#9eddd0", "#c4b5e3", "#99c5e3", "#e5a28e",
+          "#dea5c0", "#9fb5e9", "#efc68a", "#b5c4df")
 NOTICE = "Символическая интерпретация. Не психологическая диагностика, прогноз или оценка здоровья."
 
 
@@ -98,22 +98,12 @@ def _line(c, x1, y1, x2, y2, color=LINE, width=0.8):
 def _header(c, page, number, accent, chapter, total=10):
     c.setFillColor(HexColor(PAPER))
     c.rect(0, 0, W, H, fill=1, stroke=0)
-    # A restrained, warmer parchment sheet with a slightly darker outer edge.
-    c.setFillColor(HexColor("#e5d4aa"))
-    c.rect(0, 0, W, 16, fill=1, stroke=0)
-    c.rect(0, H-16, W, 16, fill=1, stroke=0)
-    c.rect(0, 16, 16, H-32, fill=1, stroke=0)
-    c.rect(W-16, 16, 16, H-32, fill=1, stroke=0)
-    # Engraved double-folio rule and geometric corner marks.
-    for inset in (19, 24):
-        c.setStrokeColor(HexColor("#ad966b" if inset == 19 else "#d8c7a5"))
-        c.setLineWidth(.45)
-        c.rect(inset, inset, W-2*inset, H-2*inset, fill=0, stroke=1)
-    for xx, yy, dx, dy in ((24,24,1,1),(W-24,24,-1,1),(24,H-24,1,-1),(W-24,H-24,-1,-1)):
-        _line(c, xx, yy+dy*17, xx+dx*17, yy, accent, .7)
-        c.setStrokeColor(HexColor(accent))
-        c.circle(xx+dx*6, yy+dy*6, 2, stroke=1, fill=0)
-    _p(c, "NUMEROLOGY  /  CODEX PERSONAE", X, H - 27, font="NumBold", color=accent, size=9, leading=13)
+    # Modern personal edition: a cool technical margin and paired hairlines.
+    _line(c, 23, 61, 23, H-66, "#c7a477", 1.1)
+    _line(c, 29, 61, 29, H-66, LINE, .55)
+    _line(c, W-29, H-21, W-15, H-21, "#c7a477", .7)
+    _line(c, W-15, H-21, W-15, H-35, "#c7a477", .7)
+    _p(c, "NUMEROLOGY  /  PERSONAL EDITION", X, H - 27, font="NumBold", color=accent, size=9, leading=13)
     _p(c, f"ЧИСЛО {number:02d}  ·  {chapter.upper()}", X, H - 46, size=9, leading=12, color=SOFT)
     _line(c, X, H - 65, W - X, H - 65)
     _line(c, X, 52, W - X, 52)
@@ -133,7 +123,7 @@ def _section(c, editorial, index, y, accent):
 
 
 def _card(c, heading, body, y, accent, h=105):
-    _box(c, X, y - h, CW, h, "#eee5d2", LINE)
+    _box(c, X, y - h, CW, h, "#202d36", LINE)
     y1 = _p(c, heading, X + 17, y - 14, CW - 34, size=11, leading=15, font="NumBold", color=accent)
     _p(c, body, X + 17, y1 - 7, CW - 34, size=12, leading=18, bottom=y - h + 12)
     return y - h - 17
@@ -197,7 +187,7 @@ def _avatar(c, cx, cy, r, n, accent):
             pts=[(cx+r*scale*cos(pi/2+2*pi*i/5),cy+r*scale*sin(pi/2+2*pi*i/5)) for i in range(5)]
             for i,pt in enumerate(pts):
                 c.line(*pt,*pts[(i+1)%5])
-    c.setFillColor(HexColor("#dbebe6"))
+    c.setFillColor(HexColor("#9eddd0"))
     c.circle(cx, cy+r*.18, r*.27, stroke=1, fill=1)
     path = c.beginPath()
     path.moveTo(cx-r*.45, cy-r*.47)
@@ -213,7 +203,7 @@ def _triad(c, values, y, accent):
     w = (CW - 18) / 3
     for i, (label, value) in enumerate(zip(("СИЛА", "ТЕНЬ", "РОСТ"), values, strict=True)):
         x = X + i*(w+9)
-        _box(c, x, y-94, w, 94, ("#e4e9dd", "#f0ddd5", "#e2e9d8")[i], LINE, 8)
+        _box(c, x, y-94, w, 94, ("#25323b", "#382e39", "#28494c")[i], LINE, 8)
         yy = _p(c, label, x+10, y-11, w-20, font="NumBold", color=accent, size=9, leading=13) - 7
         _p(c, value, x+10, yy, w-20, font="NumBold", size=11.5, leading=16, bottom=y-87)
     return y-111
@@ -230,7 +220,7 @@ def _cycle(c, editorial, y, accent):
         _line(c, *end, end[0]-9*cos(a-.5), end[1]-9*sin(a-.5), accent, 2)
         _line(c, *end, end[0]-9*cos(a+.5), end[1]-9*sin(a+.5), accent, 2)
     for ((n, _), (x, yy)) in zip(editorial.cycle, centers, strict=True):
-        c.setFillColor(HexColor("#e4edea"))
+        c.setFillColor(HexColor("#25323b"))
         c.setStrokeColor(HexColor(accent))
         c.circle(x, yy, 24, fill=1, stroke=1)
         c.setFillColor(HexColor(accent))
@@ -261,14 +251,14 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
 
     _header(c, 1, editorial.number, accent, "Обзор")
     _box(c, X, 454, CW, 300, DARK, radius=18)
-    _avatar(c, W-X-112, 604, 89, editorial.number, "#dbc9a3")
-    _p(c, "ПОДРОБНЫЙ ОТЧЁТ  /  02", X+21, 729, CW-225, size=10, leading=14, font="NumBold", color="#e0c597")
+    _avatar(c, W-X-112, 604, 89, editorial.number, "#9eddd0")
+    _p(c, "ПОДРОБНЫЙ ОТЧЁТ  /  02", X+21, 729, CW-225, size=10, leading=14, font="NumBold", color="#e3bf85")
     _p(c, "Число сознания" if facts.method == "day" else "Число полной даты", X+21, 693, CW-224,
-       size=25, leading=32, font="NumDisplay", color="#f6f5ed")
-    _p(c, str(editorial.number), X+21, 614, 130, size=48, leading=53, font="NumDisplay", color="#e0c597")
-    _p(c, editorial.title, X+21, 549, CW-52, size=20, leading=25, font="NumBold", color="#f6f5ed")
+       size=25, leading=32, font="NumDisplay", color="#f3eee6")
+    _p(c, str(editorial.number), X+21, 614, 130, size=48, leading=53, font="NumDisplay", color="#e3bf85")
+    _p(c, editorial.title, X+21, 549, CW-52, size=20, leading=25, font="NumBold", color="#f3eee6")
     _p(c, f"{facts.birth:%d.%m.%Y} · {method}" + (" · ПРИМЕР" if sample else ""),
-       X+21, 483, CW-42, size=10, leading=14, color="#d4e1df")
+       X+21, 483, CW-42, size=10, leading=14, color="#b5c4c9")
     y = _p(c, editorial.motto, X, 424, size=19, leading=28, font="NumDisplay", color=accent)-15
     y = _p(c, editorial.theme, X, y, size=13, leading=18, font="NumBold")-19
     y = _triad(c, editorial.visual[:3], y, accent)
@@ -282,7 +272,7 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
     max_count = max(1, *facts.counts)
     for i, count in enumerate(facts.counts, 1):
         _p(c, str(i), X, y, 28, size=11, font="NumBold", leading=15)
-        _box(c, X+32, y-12, CW-74, 11, "#e7ddc8", radius=4)
+        _box(c, X+32, y-12, CW-74, 11, "#202d36", radius=4)
         if count:
             _box(c, X+32, y-12, (CW-74)*count/max_count, 11, accent, radius=4)
         _p(c, str(count), W-X-29, y, 28, size=10, leading=14, font="NumBold", color=accent)
@@ -415,15 +405,15 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
 
     _header(c, 1, editorial.number, accent, "Обзор", total)
     _box(c, X, 528, CW, 218, DARK, radius=16)
-    _avatar(c, W-X-88, 637, 66, editorial.number, "#dbc9a3")
+    _avatar(c, W-X-88, 637, 66, editorial.number, "#9eddd0")
     _p(c, "CODEX PERSONAE / ПОРТРЕТ", X+20, 729, CW-190, size=10, leading=14,
-       font="NumBold", color="#e0c597")
+       font="NumBold", color="#e3bf85")
     _p(c, f"Число сознания {editorial.number}", X+20, 692, CW-192,
-       size=24, leading=29, font="NumDisplay", color="#f6f5ed")
+       size=24, leading=29, font="NumDisplay", color="#f3eee6")
     _p(c, editorial.title, X+20, 622, CW-190, size=17, leading=22,
-       font="NumBold", color="#f6f5ed")
+       font="NumBold", color="#f3eee6")
     _p(c, f"{facts.birth:%d.%m.%Y} · День рождения" + (" · ПРИМЕР" if sample else ""),
-       X+20, 555, CW-42, size=10, leading=13, color="#d4e1df")
+       X+20, 555, CW-42, size=10, leading=13, color="#b5c4c9")
     y = _p(c, editorial.motto, X, 510, size=17, leading=24, font="NumDisplay", color=accent)-12
     y = _p(c, editorial.theme, X, y, font="NumBold", size=12, leading=17)-10
     y = _p(c, "Расчёт: " + facts.formula(), X, y, font="NumBold", size=12, leading=17,
@@ -433,10 +423,10 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
     w = (CW-8*6)/9
     for i, count in enumerate(facts.counts):
         x = X+i*(w+6)
-        _box(c,x,y-45,w,45,"#e7ddc8",LINE,5)
+        _box(c,x,y-45,w,45,"#202d36",LINE,5)
         _p(c,str(i+1),x+7,y-5,w-12,font="NumBold",color=accent,size=11,leading=14,bottom=y-45)
         _p(c,f"×{count}",x+7,y-20,w-12,size=10,leading=13,bottom=y-45)
-        _box(c,x+7,y-40,w-14,4,"#d8cbb2",radius=2)
+        _box(c,x+7,y-40,w-14,4,"#4b6870",radius=2)
         if count:
             _box(c,x+7,y-40,(w-14)*count/max(1,*facts.counts),4,accent,radius=2)
     y -= 59
@@ -469,7 +459,7 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
             cell = (CW-26)/3
             for j,(n,label) in enumerate(editorial.cycle):
                 xx = X+j*(cell+13)
-                _box(c,xx,y-74,cell,74,"#e4e9dd",LINE,8)
+                _box(c,xx,y-74,cell,74,"#25323b",LINE,8)
                 _p(c,str(n),xx+9,y-7,cell-18,size=15,leading=19,font="NumBold",color=accent,bottom=y-73)
                 _p(c,label,xx+9,y-29,cell-18,size=9.8,leading=13,bottom=y-73)
                 if j < 2:
@@ -512,7 +502,7 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
                 count = facts.counts[n-1]
                 active = any(v["number"] == n for v in items)
                 _box(c, xx, yy-side+2, side-2, side-2,
-                     "#dfcf9f" if active else "#eae0c9", accent if active else LINE, 4)
+                     "#28494c" if active else "#202d36", accent if active else LINE, 4)
                 _p(c, str(n), xx+4, yy-3, side-8, font="NumBold", size=10,
                    leading=12, color=accent, bottom=yy-side+2)
                 _p(c, f"×{count}", xx+4, yy-17, side-8, size=9, leading=11,

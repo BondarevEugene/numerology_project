@@ -1171,7 +1171,7 @@ def _decision_summary(rows, pal):
     return d
 
 
-def render_book(data, start, end, theme="folio", *, sample=False):
+def render_book(data, start, end, theme="modern", *, sample=False):
     if theme not in THEMES:
         raise ValueError("unknown book theme")
     pal = THEMES[theme]
@@ -1640,7 +1640,7 @@ def register(app, db):
             if days not in {30, 90, 365}:
                 abort(400)
             themes = request.form.getlist("theme")
-            theme = request.form.get("theme", "folio")
+            theme = request.form.get("theme", "modern")
             if len(themes) > 1 or theme not in THEMES:
                 abort(400)
             end = today()
