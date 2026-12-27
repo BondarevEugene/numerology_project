@@ -29,7 +29,8 @@ def local_rows(path):
 
 def compare_rows(local,remote):
     blocks=("base","depth","practice","cases","matrix")
-    canonical=lambda value: json.dumps(value,sort_keys=True,ensure_ascii=False,separators=(",",":"))
+    def canonical(value):
+        return json.dumps(value,sort_keys=True,ensure_ascii=False,separators=(",",":"))
     result=[]
     for number in range(1,10):
         left,right=local.get(number),remote.get(number)
@@ -39,7 +40,8 @@ def compare_rows(local,remote):
         changes=[key for key in blocks if canonical(left.get(key))!=canonical(right.get(key))]
         other_left={k:v for k,v in left.items() if k not in blocks}
         other_right={k:v for k,v in right.items() if k not in blocks}
-        if canonical(other_left)!=canonical(other_right): changes.append("other")
+        if canonical(other_left)!=canonical(other_right):
+            changes.append("other")
         result.append({"number":number,"state":"different" if changes else "same","differences":changes})
     return result
 
