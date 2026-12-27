@@ -30,14 +30,16 @@ from numerology_admin import (
     _write,
     admin_role,
     feature_enabled,
+    role_for,
 )
+from werkzeug.exceptions import BadRequest, Conflict
 
 PRODUCT = "portrait_pdf"
 TITLE = "Numerology — полный портрет PDF"
 ORIGIN = "https://numerologyportal-production.up.railway.app"
 CHECKOUT = "https://secure.wayforpay.com/pay"
 STATUS_API = "https://api.wayforpay.com/api"
-MODES = {"pilot": "Бесплатный пилот", "sandbox": "Тестовый контур", "paid": "Платная выдача", "paused": "Новые продажи приостановлены"}
+MODES = {"pilot": "Бесплатно для всех", "sandbox": "Проверка оплаты (без списаний)", "paid": "Оплата за полный PDF", "paused": "Приостановить продажи"}
 STATES = {"pending":"Ожидает оплаты","approved":"Оплачен","sandbox_approved":"Тестовая оплата","declined":"Не оплачен","refunded":"Возвращён","duplicate":"Повторная оплата · проверить возврат"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS num_commerce_policy (
@@ -79,7 +81,7 @@ def price_minor(raw):
     if not isinstance(raw, str) or not re.fullmatch(r"[0-9]{1,6}(?:[.,][0-9]{1,2})?", raw):
         raise ValueError
     value = int(Decimal(raw.replace(",", ".")) * 100)
-    if not 100 <= value <= 10000000:
+    if value != 0 and not 100 <= value <= 10000000:
         raise ValueError
     return value
 
@@ -123,6 +125,7 @@ def policy(db):
     row["ready"] = bool(row["price_minor"] and ((row["mode"]=="sandbox" and cfg["configured"] and cfg["sandbox"]) or
                                                    (row["mode"]=="paid" and cfg["live"])))
     row["configured"] = cfg["configured"]
+    row["sandbox_ready"] = cfg["configured"] and cfg["sandbox"]
     row["live_ready"] = cfg["live"]
     row["price"] = money(row["price_minor"])
     row["terms"] = cfg["terms"] if https_link(cfg["terms"]) else None
@@ -137,7 +140,8 @@ def access(db, uid, birth):
         "WHERE e.user_id=? AND e.birth=? AND o.user_id=? AND o.state='approved' AND o.sandbox=0",
         (uid,birth,uid)).fetchone()) if birth else False
     vip=bool(db().execute("SELECT 1 FROM num_commerce_vip WHERE user_id=?",(uid,)).fetchone())
-    return {**current,"allowed":current["mode"]=="pilot" or acquired or vip,"acquired":acquired,"vip":vip}
+    staff = role_for(db,uid) in {"owner", "admin", "editor", "support"}
+    return {**current,"allowed":current["mode"]=="pilot" or acquired or vip or staff,"acquired":acquired,"vip":vip,"staff":staff}
 
 
 def aggregate(db):
@@ -165,18 +169,18 @@ def public_summary(db):
 
 def set_policy(db, mode, amount, revision, actor):
     if mode not in MODES or type(amount) is not int or not 0 <= amount <= 10000000 or (amount and amount<100):
-        abort(400)
+        abort(400, description="Проверьте цену: от 1 до 100 000 грн либо 0 для бесплатного режима.")
     if mode in {"sandbox","paid"} and amount<100:
-        abort(400)
+        abort(400, description="Для тестовой или платной выдачи укажите цену не менее 1 грн.")
     cfg=config()
     if mode=="sandbox" and not (cfg["configured"] and cfg["sandbox"]):
-        abort(409)
+        abort(409, description="Тестовый режим недоступен: сначала подключите тестовый аккаунт WayForPay.")
     if mode=="paid" and not cfg["live"]:
-        abort(409)
+        abort(409, description="Продажи пока недоступны: необходимо настроить рабочий WayForPay, условия продажи и контакты поддержки. Настройки не изменены.")
     conn=db()
     if not conn.execute("UPDATE num_commerce_policy SET mode=?,price_minor=?,revision=revision+1,updated=? WHERE id=1 AND revision=?",
                         (mode,amount,int(time.time()),revision)).rowcount:
-        abort(409)
+        abort(409, description="Настройки уже изменились в другой вкладке. Проверьте актуальные значения и сохраните ещё раз.")
     _audit(conn,actor,"commerce.policy",f"{mode}:{amount}:UAH")
 
 
@@ -195,7 +199,7 @@ def order_for(db, uid, birth, quoted_revision):
         if p["allowed"]:
             return None
         if p["revision"]!=quoted_revision or not p["ready"]:
-            abort(409)
+            abort(409, description="Цена или доступность оплаты изменились. Вернитесь к расчёту и проверьте актуальные условия.")
         cfg=config()
         existing=conn.execute(
             "SELECT o.reference FROM num_commerce_order o JOIN num_commerce_subject s ON s.reference=o.reference "
@@ -208,7 +212,7 @@ def order_for(db, uid, birth, quoted_revision):
             "SELECT 1 FROM num_commerce_order o JOIN num_commerce_subject s ON s.reference=o.reference "
             "WHERE o.user_id=? AND s.user_id=? AND s.birth=? AND o.state='pending' AND o.sandbox=0",
             (uid,uid,birth)).fetchone():
-            abort(409)
+            abort(409, description="Есть незавершённый счёт. Проверьте его состояние в разделе «Мои заказы».")
         if conn.execute("SELECT COUNT(*) FROM num_commerce_order WHERE user_id=? AND created>=?",(uid,int(time.time())-86400)).fetchone()[0]>=20:
             abort(429)
         ref="num_pdf_"+secrets.token_hex(16)
@@ -334,19 +338,33 @@ def register(app,db):
     def admin_commerce():
         if admin_role(db)!="owner":
             abort(404)
+        error = None
+        status = 200
         if request.method=="POST":
-            if request.form.get("confirm")!="1":
-                abort(400)
-            mode=request.form.get("mode")
             try:
-                amount=price_minor(request.form.get("price","")) if request.form.get("price") else 0
-                revision=int(request.form.get("revision",""))
-            except ValueError:
-                abort(400)
-            with _write(db,{"owner"}):
-                set_policy(db,mode,amount,revision,g.user["id"])
-            return redirect(url_for("admin_commerce"),303)
-        return render_template("numerology_commerce_admin.html",data=admin_summary(db),modes=MODES,states=STATES,money=money)
+                if request.form.get("confirm")!="1":
+                    abort(400, description="Подтвердите изменение настроек.")
+                mode=request.form.get("mode")
+                try:
+                    amount=price_minor(request.form.get("price","")) if request.form.get("price") else 0
+                    revision=int(request.form.get("revision",""))
+                except ValueError:
+                    abort(400, description="Введите корректную цену, например 199 или 199,50. Для бесплатного режима укажите 0 или оставьте поле пустым.")
+                with _write(db,{"owner"}):
+                    set_policy(db,mode,amount,revision,g.user["id"])
+                return redirect(url_for("admin_commerce", saved="1"),303)
+            except (BadRequest, Conflict) as exc:
+                error, status = exc.description, exc.code
+        return render_template("numerology_commerce_admin.html",data=admin_summary(db),modes=MODES,states=STATES,money=money,
+                               error=error,saved=request.args.get("saved")=="1"), status
+
+    @app.errorhandler(409)
+    def commerce_conflict(exc):
+        if request.endpoint == "cabinet_reading":
+            return render_template("numerology_commerce_conflict.html",message=exc.description),409
+        if request.endpoint == "commerce_api_update":
+            return jsonify({"status":"conflict","message":exc.description}),409
+        return exc
 
     @app.post("/admin/commerce/vip")
     def commerce_vip():

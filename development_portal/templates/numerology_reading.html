@@ -25,7 +25,7 @@
       <label>Дата рождения<input type="date" name="birth" value="{{ birth }}" max="{{ today }}" min="1900-01-01" required></label>
       <div class="nm-actions">
         <button class="nm-primary" name="action" value="preview">Рассчитать →</button>
-        {% if report and payment.allowed %}<button class="np-outline" name="action" value="pdf">Скачать портрет · 12 страниц PDF</button>{% endif %}
+        {% if report and payment.allowed %}{% if payment.staff %}<p>Бесплатный доступ команды</p>{% elif payment.vip %}<p>VIP · полный PDF бесплатно</p>{% endif %}<button class="np-outline" name="action" value="pdf">Скачать портрет · 12 страниц PDF</button>{% endif %}
       </div>
       {% if report and payment.allowed and email_available and email_verified %}
       <div class="np-chapter">
