@@ -15,6 +15,7 @@ from numerology_bot.knowledge_store import (
 from numerology_bot.personality_v2 import validate
 from reflection_point import SOURCES
 from scientific_profile import RUSSIAN, SCORING, SOURCE
+from decision_lenses import decision_lenses
 from situation_cases import BY_CASE, CASES
 from situation_library import BY_TOPIC, TOPICS, search_cases
 
@@ -260,7 +261,7 @@ def register(app, db):
         return display(
             "case", title=chosen.title,
             description=f"Вымышленная жизненная ситуация: {chosen.title}. Две ценности, вопрос для размышления и обратимый шаг.",
-            chosen=chosen, selected=BY_TOPIC[chosen.topic], source=SOURCES[chosen.source],
+            chosen=chosen, selected=BY_TOPIC[chosen.topic], source=SOURCES[chosen.source], lenses=decision_lenses(chosen),
             previous_case=siblings[pos-1] if pos else None,
             next_case=siblings[pos+1] if pos+1 < len(siblings) else None,
             position=pos+1,

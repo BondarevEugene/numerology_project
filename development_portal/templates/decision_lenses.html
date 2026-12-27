@@ -1,0 +1,7 @@
+<section class="dl-section"><p class="dl-kicker">АТЛАС РЕШЕНИЙ / РАКУРСЫ</p><h2>Посмотри шире</h2><p>Ни одна из этих моделей не устанавливает, как именно ты думаешь. Это возможные вопросы для проверки ситуации.</p>
+<div class="dl-grid">{% for lens in lenses.biases %}<article><span class="dl-kicker">ВОЗМОЖНАЯ ЛОВУШКА {{ loop.index }}</span><h3>{{ lens.title }}</h3><p>{{ lens.explanation }}</p><blockquote>{{ lens.question }}</blockquote><a href="{{ lens.url }}" rel="noopener noreferrer" target="_blank">{{ lens.source }} ↗</a></article>{% endfor %}</div>
+<article class="dl-philosophy"><span class="dl-kicker">ФИЛОСОФСКИЙ РАКУРС</span><h3>{{ lenses.philosophy[0] }}</h3><p>{{ lenses.philosophy[1] }}</p><a href="{{ lenses.philosophy[2] }}" rel="noopener noreferrer" target="_blank">Читать первоисточник или учебное изложение ↗</a></article>
+<h3>Три возможных направления</h3><p>Не рейтинг и не готовое решение. Сопоставь с обстоятельствами.</p>
+<div class="dl-options">{% for title,action,limit in lenses.options %}<article><span class="dl-kicker">0{{ loop.index }}</span><h4>{{ title }}</h4><p>{{ action }}</p><small>{{ limit }}</small></article>{% endfor %}</div>
+{% if feature_flags.get('reflection',true) %}<p><a class="nm-primary" href="{{ url_for('reflection_point',case=chosen.id) }}#new">Осмыслить мою ситуацию →</a></p>{% endif %}
+</section>

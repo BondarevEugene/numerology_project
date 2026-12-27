@@ -176,6 +176,14 @@ def register(app, db):
                             status = request.form.get("status")
                             if status not in GOAL_STATES:
                                 raise ValueError
+                            if status in {"active", "paused"} and conn.execute(
+                                "SELECT 1 FROM development_vector v JOIN change_goal other_goal ON other_goal.id=v.goal_id "
+                                "WHERE v.user_id=? AND other_goal.user_id=? AND v.goal_id<>? "
+                                "AND other_goal.status IN ('active','paused') "
+                                "AND EXISTS (SELECT 1 FROM development_vector WHERE user_id=? AND goal_id=?)",
+                                (uid, uid, gid, uid, gid),
+                            ).fetchone():
+                                raise ValueError
                             conn.execute(
                                 "UPDATE change_goal SET status=?,updated=? WHERE id=? AND user_id=?",
                                 (status, stamp, gid, uid),
