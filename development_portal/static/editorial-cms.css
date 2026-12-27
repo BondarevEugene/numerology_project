@@ -28,3 +28,17 @@ body.na-body{background:var(--ec-bg);color:var(--ec-text);font:15px/1.55 system-
 @media(max-width:440px){.ec-shell{width:calc(100% - 20px)}.ec-metrics{gap:.4rem}.ec-metrics article{padding:.55rem}.ec-metrics small{font-size:.59rem}.ec-metrics strong{font-size:1.5rem}.ec-table td,.ec-table th{padding:.5rem .3rem;font-size:.82rem}}
 .ec-form label.ec-check{display:flex;align-items:center;gap:.4rem;font-size:.77rem;margin-top:.4rem}.ec-check input[type=checkbox]{width:1rem;min-height:1rem;height:1rem;flex:none}
 .ec-filters{grid-template-columns:minmax(0,1fr) minmax(120px,200px) auto;align-items:end;margin-bottom:1rem}@media(max-width:600px){.ec-filters{grid-template-columns:1fr}}
+/* Human-oriented editor controls. The text markup remains available without JS. */
+.ec-tools,.ec-assist,.ec-image-picker{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.ec-tools[hidden],.ec-assist[hidden],.ec-image-picker[hidden]{display:none}
+.ec-tools button{font-size:.85rem;flex:1 1 auto}
+.ec-assist{justify-content:space-between;font-size:.8rem;color:var(--ec-muted)}
+.ec-assist [data-editorial-dirty]{color:var(--ec-accent)}
+.ec-image-picker label{flex:1 1 200px}.ec-image-picker button{align-self:end}
+.ec-image-picker button:disabled{opacity:.45;cursor:not-allowed}
+.ec-editorial-recovery textarea{width:100%;min-height:8em;resize:vertical}
+.ec-editorial-recovery details{padding:.8rem;border:1px solid var(--ec-border);border-radius:7px}
+.ec-editorial-recovery h1{font-size:clamp(1.7rem,5vw,3rem)}
+@font-face{font-family:NumerologyEditorial;src:url("brand-fonts/editorial-regular.woff") format("woff");font-display:swap;font-weight:400 600}
+.ec-head h1{font-family:NumerologyEditorial,Georgia,serif;font-size:clamp(2.2rem,6vw,4rem);font-weight:500;line-height:1.1}
+.ec-card h2{font-family:NumerologyEditorial,Georgia,serif;font-weight:500}

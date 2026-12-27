@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {slugify,formatLines,imageLine}=require("../development_portal/static/editorial-workbench.js");
+assert.equal(slugify("  Число та особистість: Єдність!  "),"chislo-ta-osobistist-yednist");
+assert.equal(slugify("Ёж и їжак"),"yozh-i-yizhak");
+assert.equal(slugify("д".repeat(100)).length,80);
+assert.equal(formatLines("Один\nДва",0,8,"- ").value,"- Один\n- Два");
+assert.equal(formatLines("## Тема",2,4,"> ").value,"> Тема");
+assert.equal(formatLines("\nСлово",0,0,"## ").value,"## \nСлово");
+assert.equal(imageLine("Текст и ещё",5,5,3).value,"Текст\n[image:3]\n и ещё");
+assert.equal(imageLine("Текст",0,5,2).value,"Текст\n[image:2]\n");
+assert.equal(imageLine("",0,0,2).value,"[image:2]\n");
+assert.equal(imageLine("Текст",0,5,"bad"),null);
+console.log("Editorial workbench tests passed.");
