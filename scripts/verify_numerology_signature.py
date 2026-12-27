@@ -45,6 +45,12 @@ def main():
                         footer = page.locator("[data-numerology-signature]")
                         assert footer.count() == 1, (width,url)
                         assert footer.get_by_text("Olga Voloshka").is_visible()
+                        assert footer.locator(".ns-number-link").count() == 9
+                        assert footer.locator(".ns-number-link").evaluate_all(
+                            "(links) => links.every(link => link.getBoundingClientRect().width >= 43.9 && link.getBoundingClientRect().height >= 43.9)"
+                        ), (width, url, "number grid touch targets")
+                        assert footer.locator(".ns-helix-dot").evaluate("(el) => getComputedStyle(el).animationName") == "none"
+                        assert footer.get_by_role("link", name="Вернуться к началу страницы").count() == 1
                         # Check outer document layout rather than intentional local scroll boxes.
                         layout = page.evaluate("""() => ({page:document.documentElement.scrollWidth,
                           viewport:document.documentElement.clientWidth,

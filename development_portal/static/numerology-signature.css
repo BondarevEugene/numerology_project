@@ -251,3 +251,54 @@ html:has(body.num-brand){background:#182128}
 .num-brand :is(.ns-bottom,.ns-credit){border-color:var(--num-rule)}
 .num-brand.num-calculator :is(.rail,.hero){background:var(--num-well);border-color:var(--num-rule)}
 .num-brand.num-calculator .hero img{filter:none}
+
+/* MODERN COLOPHON · a small editorial ending, not a second landing page.
+   Number links reflect the existing atlas, never a personalized score. */
+.num-brand .ns-footer{background:linear-gradient(125deg,#15232a 0%,var(--num-well) 40%,#16262c 100%);border-radius:12px;padding-bottom:1rem}
+.num-brand .ns-footer:before{height:2px;background:linear-gradient(90deg,var(--num-brass),#c5a571 23%,var(--num-rule) 48%,#478681 78%,var(--num-teal))}
+.ns-colophon{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:1.4rem;padding:clamp(1rem,2.5vw,1.85rem) clamp(1.05rem,3vw,2.5rem);border-bottom:1px solid var(--num-rule);background:radial-gradient(ellipse at 9% 95%,#2d4c4d55,transparent 70%),linear-gradient(110deg,#24323b90,#111c2180);position:relative}
+.ns-coda{min-width:0;position:relative}
+.num-brand .ns-footer .ns-index{font:600 .66rem/1.45 var(--num-mono);letter-spacing:.10em;color:var(--num-teal);text-transform:uppercase;margin:0 0 .55rem;max-width:none}
+.ns-coda .ns-index span:first-child{color:var(--num-brass)}
+.ns-coda .ns-index span:nth-child(2){margin-inline:.28rem}
+.num-brand .ns-footer .ns-maxim{font:700 clamp(1.3rem,2.8vw,2.35rem)/1.15 var(--num-display);color:var(--num-ink);margin:0;max-width:34ch;letter-spacing:.01em}
+.ns-maxim em{font-style:normal;color:var(--num-brass)}
+.ns-helix{display:block;width:min(100%,250px);height:auto;color:var(--num-teal);margin-top:.5rem;opacity:.85}
+.ns-helix-dot{animation:ns-signal 4.8s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes ns-signal{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
+.ns-number-index{justify-self:end;text-align:left;min-width:0}
+.ns-number-grid{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:4px;width:140px;max-width:100%}
+.ns-number-grid :is(a,span){display:grid;place-items:center;min-height:44px;border:1px solid var(--num-rule);border-radius:5px;background:var(--num-well);font:700 1.2rem/1 var(--num-display);color:var(--num-ink);text-decoration:none;transition:border-color .2s,color .2s,background .2s,transform .2s}
+.ns-number-grid :is(a,span):nth-child(5){color:var(--num-brass);border-color:#b99b68;background:#343329}
+.ns-number-grid a:hover,.ns-number-grid a:focus-visible{border-color:var(--num-teal);color:var(--num-teal);background:#233e40}
+.ns-number-grid a:focus-visible{outline:2px solid var(--num-teal);outline-offset:2px}
+.ns-number-index-static{opacity:.75}
+.ns-section-number{color:var(--num-teal);font:400 .68rem/1 var(--num-mono);letter-spacing:0;margin-right:.35rem}
+.num-brand .ns-platform{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;border:1px solid var(--num-rule);border-radius:6px;padding:.45rem .68rem;margin-top:.75rem;font:.85rem/1.2 var(--num-body);letter-spacing:.035em;text-decoration:none;color:var(--num-teal);background:#203039}
+.ns-platform small{display:block;font:400 .53rem/1.25 var(--num-mono);letter-spacing:.06em;color:var(--num-muted);margin-bottom:2px}
+.ns-factory-mark{font:700 1.55rem/1 var(--num-display);color:var(--num-brass)}
+.num-brand .ns-platform:hover{border-color:var(--num-teal);color:var(--num-ink);text-decoration:none}
+.ns-credit{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.6rem;border:0;padding:0}
+.ns-monogram{width:42px;height:42px;display:grid;place-items:center;flex-shrink:0;border:1px solid #ac925f;border-radius:50%;font:700 .94rem/1 var(--num-display);letter-spacing:.05em;color:var(--num-brass);background:#2d2e29}
+.ns-monogram-inspiration{color:var(--num-teal);border-color:#557b77;background:#22383a}
+.ns-credit small{display:block;margin-bottom:.15rem}
+.ns-credit strong{display:block;font-size:1rem;line-height:1.35}
+.ns-bottom{display:grid;grid-template-columns:1fr minmax(0,1.35fr) auto;align-items:center;gap:.6rem 1rem}
+.ns-disclaimer{max-width:58ch;text-align:center}
+.ns-backtop{display:inline-flex;gap:.4rem;justify-content:center;align-items:center;min-height:44px;padding:.3rem .65rem;border:1px solid var(--num-rule);border-radius:5px;color:var(--num-teal);text-decoration:none;white-space:nowrap}
+.ns-backtop:hover{color:var(--num-ink);border-color:var(--num-teal)}
+@media(max-width:800px){.ns-bottom{grid-template-columns:1fr auto}.ns-disclaimer{grid-row:2;grid-column:1/-1;text-align:left}.ns-backtop{grid-column:2;grid-row:1}}
+@media(max-width:460px){
+  .ns-colophon{padding:1rem;gap:.6rem;align-items:center}
+  .num-brand .ns-footer .ns-index{font-size:.58rem;letter-spacing:.05em}
+  .num-brand .ns-footer .ns-maxim{font-size:1.35rem}
+  .ns-helix{width:100%;margin-top:.6rem}
+  .ns-number-grid{gap:3px;width:138px}
+  .ns-number-grid :is(a,span){font-size:1.05rem}
+  .ns-credits{grid-template-columns:1fr;gap:.6rem}
+  .ns-credit strong{font-size:.93rem}
+  .ns-footer nav a{min-height:44px}
+  .ns-footer .ns-kicker{font-size:.6rem}
+}
+@media(max-width:355px){.ns-colophon{grid-template-columns:1fr;gap:.75rem}.ns-number-index{justify-self:start}.ns-number-grid{grid-template-columns:repeat(3,minmax(44px,1fr));width:140px;gap:3px}.ns-footer-inner .ns-wordmark{font-size:1.25rem}}
+@media(prefers-reduced-motion:reduce){.ns-helix-dot{animation:none}.ns-number-grid :is(a,span){transition:none}}
