@@ -1,0 +1,15 @@
+{% macro actions(key, kind, destination='source', allow_guest=true) %}
+{% if g.user %}
+{% set state = library_states.get(key) %}
+<div class="nl-actions">
+  <form method="post" action="{{ url_for('library_item') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="item" value="{{ key }}"><input type="hidden" name="destination" value="{{ destination }}">
+    {% if state == 'done' %}<span class="nl-status">✓ {{ 'Попробовано' if kind == 'practice' else 'Прочитано' }}</span><button name="action" value="reopen">Вернуть к списку</button>
+    {% elif state == 'saved' %}<span class="nl-status">◇ В библиотеке</span><button name="action" value="done">{{ 'Я попробовал' if kind == 'practice' else 'Отметить прочитанным' }}</button>
+    {% else %}<button class="nl-save" name="action" value="save">＋ Сохранить</button>{% endif %}
+    {% if state %}<button name="action" value="remove" class="nl-remove">Убрать</button>{% endif %}
+  </form>
+  {% if destination == 'source' %}<a href="{{ url_for('my_library') }}">Моя библиотека →</a>{% endif %}
+</div>
+{% elif allow_guest %}<div class="nl-actions"><a href="{{ url_for('login') }}">Войти, чтобы сохранить в библиотеку →</a></div>{% endif %}
+{% endmacro %}

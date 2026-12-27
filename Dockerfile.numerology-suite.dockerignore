@@ -66,3 +66,11 @@
 !telegram_bot/numerology_bot/matrix_knowledge_ru.json
 
 !telegram_bot/numerology_bot/knowledge_store.py
+
+!development_portal/daily_focus.py
+!development_portal/numerology_admin.py
+!development_portal/knowledge_admin.py
+!development_portal/public_encyclopedia.py
+!development_portal/public_articles.py
+!development_portal/library_workspace.py
+!numerology_project/templates/numerology_signature.html

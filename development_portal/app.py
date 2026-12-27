@@ -186,7 +186,7 @@ def create_app(settings=None):
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Content-Type-Options"] = "nosniff"
         indexable = (app.config["SUITE_ENABLED"] and request.method in {"GET", "HEAD"}
-                     and request.endpoint in public_endpoints and not request.args
+                     and request.endpoint in public_endpoints and request.endpoint != "library_search" and not request.args
                      and response.status_code == 200 and not g.user)
         response.headers["X-Robots-Tag"] = "index, follow" if indexable else "noindex, nofollow"
         if indexable and request.endpoint not in {"sitemap", "robots"}:
@@ -716,6 +716,7 @@ def create_app(settings=None):
         from daily_focus import register as register_focus
         from development_book import register as register_book
         from knowledge_admin import register as register_knowledge_admin
+        from library_workspace import register as register_library
         from lila_portal import register as register_lila
         from numerology_admin import register as register_admin
         from numerology_atlas import register as register_atlas
@@ -746,6 +747,9 @@ def create_app(settings=None):
         register_focus(app, db)
         register_articles(app, db)
         register_encyclopedia(app, db)
+        register_library(app, db)
+        public_endpoints.add("library_search")
+        feature_routes["library_search"] = "public_library"
         public_endpoints.update(ARTICLE_ENDPOINTS)
         public_endpoints.update(ENCYCLOPEDIA_ENDPOINTS)
         feature_routes.update({endpoint: "public_library" for endpoint in ENCYCLOPEDIA_ENDPOINTS})

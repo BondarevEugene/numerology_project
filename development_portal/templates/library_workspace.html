@@ -1,0 +1,41 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ 'Моя библиотека' if view=='shelf' else 'Поиск по энциклопедии' }} · Numerology</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='public-encyclopedia.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='numerology-signature.css') }}">
+</head><body class="pe-body num-brand">
+{% from "library_actions.html" import actions with context %}
+<header class="nm-shell nm-header"><a class="nm-logo" href="/">◇ NUMEROLOGY</a><nav aria-label="Главное меню"><a href="/learn">Энциклопедия</a><a href="/articles">Журнал</a><a href="/cabinet">Кабинет</a></nav></header>
+<main class="nm-shell pe-main nl-main">
+{% if view=='search' %}
+<p class="pe-label">ОТКРЫТАЯ ЭНЦИКЛОПЕДИЯ / ЕДИНЫЙ ПОИСК</p>
+<h1>Найди то, что важно.</h1><p class="pe-lead">Четыре раздела в одном каталоге. Поиск по заголовкам, пояснениям и вопросам. Вводи только общие слова, не личные истории.</p>
+<form class="nl-filter" method="get" action="{{ url_for('library_search') }}">
+<label>Ключевые слова<input type="search" name="q" maxlength="120" placeholder="например: доверие, выбор, работа" value="{{ query }}"></label>
+<label>Раздел<select name="kind"><option value="">Вся библиотека</option>{% for k,label in kinds.items() %}<option value="{{k}}" {% if kind==k %}selected{% endif %}>{{label}} ({{counts[k]}})</option>{% endfor %}</select></label>
+<button class="nm-primary" type="submit">Найти ↗</button>
+</form>
+<div class="nl-toolbar"><strong>Найдено: {{ total }}</strong><a href="{{ url_for('my_library') }}">Моя библиотека →</a>{% if query or kind %}<a href="{{ url_for('library_search') }}">Сбросить</a>{% endif %}</div>
+<div class="nl-results">{% for item in entries %}<article class="pe-reading nl-card">
+<span class="pe-label">{{ kinds[item.kind] }}</span><h2><a href="{{ item.url }}">{{ item.title }}</a></h2><p>{{ item.summary }}</p>
+<a href="{{ item.url }}">Открыть материал →</a>{{ actions(item.key,item.kind,'shelf',false) }}
+</article>{% else %}<article class="pe-reading"><h2>Нет совпадений</h2><p>Попробуй одно более общее слово или выбери все разделы.</p><a href="/learn">Вернуться в энциклопедию →</a></article>{% endfor %}</div>
+{% if pages > 1 %}<nav class="pe-pagination" aria-label="Страницы результатов">{% if page>1 %}<a href="{{ url_for('library_search',q=query,kind=kind,page=page-1) }}">← Назад</a>{% endif %}<span>{{page}} / {{pages}}</span>{% if page<pages %}<a href="{{ url_for('library_search',q=query,kind=kind,page=page+1) }}">Далее →</a>{% endif %}</nav>{% endif %}
+{% else %}
+<a class="pe-back" href="/cabinet">← Мой кабинет</a><p class="pe-label">ЛИЧНОЕ ПРОСТРАНСТВО / КОЛЛЕКЦИЯ</p>
+<h1>Моя библиотека.</h1><p class="pe-lead">Сохраняй то, к чему хочется вернуться. Отметки о прочитанном и опробованном проставляешь только ты; они не оценивают личность.</p>
+<section class="nl-stats" aria-label="Количество твоих сохранённых материалов">
+<div><b>{{total}}</b><span>В коллекции</span></div><div><b>{{total-done}}</b><span>К чтению и практике</span></div><div><b>{{done}}</b><span>Отмечено завершённым</span></div>
+<div class="nl-progress"><label for="nl-progress">Завершено по твоим отметкам: {{done}} из {{total}}</label><progress id="nl-progress" value="{{done}}" max="{{total or 1}}">{{done}} из {{total}}</progress></div>
+</section>
+{% if not enabled %}<p>Публичная библиотека временно закрыта. Сохранённые отметки можно удалить, они не исчезнут автоматически.</p>{% endif %}
+{% if enabled %}<div class="nl-toolbar"><a class="nm-primary" href="{{ url_for('library_search') }}">Найти новый материал ↗</a><a href="/learn">Открыть энциклопедию</a></div>{% endif %}
+<form method="get" class="nl-filter" action="{{ url_for('my_library') }}"><label>Отметки<select name="state"><option value="">Все</option><option value="saved" {% if selected=='saved' %}selected{% endif %}>К чтению / практике</option><option value="done" {% if selected=='done' %}selected{% endif %}>Завершено</option></select></label><label>Раздел<select name="kind"><option value="">Все</option>{% for k,label in kinds.items() %}<option value="{{k}}" {% if k==kind %}selected{% endif %}>{{label}}</option>{% endfor %}</select></label><button class="nm-primary" type="submit">Показать</button></form>
+<div class="nl-results">{% for row,item in items %}<article class="pe-reading nl-card">
+{% if item %}<span class="pe-label">{{kinds[item.kind]}}</span><h2><a href="{{item.url}}">{{item.title}}</a></h2><p>{{item.summary}}</p><a href="{{item.url}}">Читать / вернуться →</a>{{actions(item.key,item.kind,'shelf')}}
+{% else %}<h2>Материал недоступен</h2><p>Он снят с публикации или раздел закрыт. Ты можешь убрать свою отметку.</p><form class="nl-actions" method="post" action="{{url_for('library_item')}}"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="item" value="{{row.item}}"><button name="action" value="remove">Убрать</button></form>{% endif %}
+<small>{{row.created_at[:10]}} · сохранено тобой</small>
+</article>{% else %}<article class="pe-reading"><h2>{{'Пока ничего не сохранено' if not total else 'Нет материалов в этом фильтре'}}</h2><p>Сохранённые статьи, истории и упражнения появятся здесь после твоего выбора.</p></article>{% endfor %}</div>
+<p class="pe-small">Лимит коллекции: {{limit}}. Вход в кабинет не означает согласия на автоматическую запись просмотров, и просмотры не отслеживаются.</p>
+{% endif %}
+</main>{% include "numerology_signature.html" %}</body></html>
