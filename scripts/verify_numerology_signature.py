@@ -162,6 +162,7 @@ def main():
                         page.get_by_role("button", name="Сохранить настройки").click()
                         page.wait_for_url(origin + "/admin/commerce?saved=1")
                         assert page.get_by_text("Настройки сохранены.", exact=True).is_visible()
+                        assert page.locator(".na-info-grid .na-stat").evaluate_all("(cards) => cards.every(card => card.scrollWidth <= card.clientWidth + 2)")
                         page.screenshot(path=str(artifacts/"commerce-admin-390.png"))
                         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2")
                         # A stale form gets a styled message rather than a blank browser error.
@@ -204,6 +205,7 @@ def main():
                         page.wait_for_url("**/admin?access_result=pending#roles")
                         assert roles.get_by_text("Ожидает подтверждения",exact=True).is_visible()
                         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2")
+                        assert roles.locator(".na-info-grid .na-stat").evaluate_all("(cards) => cards.every(card => card.scrollWidth <= card.clientWidth + 2)")
                         roles.screenshot(path=str(artifacts/"commerce-roles-390.png"))
                         assert buyer.goto(origin + "/admin").status == 404
                         buyer.goto(origin + "/cabinet/email", wait_until="networkidle")
