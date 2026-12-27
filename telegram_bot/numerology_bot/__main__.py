@@ -9,6 +9,7 @@ from contextlib import suppress
 from aiogram import Bot, Dispatcher
 from aiogram.exceptions import TelegramConflictError
 
+from numerology_bot.advice_client import AdviceClient, run_delivery
 from numerology_bot.editorial import EditorialCatalog
 from numerology_bot.guide_catalog import GuideCatalog
 from numerology_bot.monitoring import Metrics, MonitorSettings, run_monitor
@@ -69,10 +70,11 @@ async def run():
     monitor_settings = MonitorSettings.from_env()
     metrics = Metrics() if monitor_settings else None
     editorial_catalog = EditorialCatalog.from_env()
+    daily = AdviceClient.from_env()
     router.include_router(build_router(
         allowed, visits, portal_url=url, stars=StarsPDF(settings, orders, metrics=metrics), metrics=metrics,
         editorial_catalog=editorial_catalog, guide_catalog=GuideCatalog.from_env(), portal_bridge=PortalBridge.from_env(),
-        personality_catalog=PersonalityCatalog.from_env(),
+        personality_catalog=PersonalityCatalog.from_env(), daily=daily,
     ))
     async with Bot(token) as bot:
         # Never delete an existing webhook or its updates. A reused token must
@@ -82,6 +84,7 @@ async def run():
             raise SetupError("This token already uses a webhook. Use a new dedicated bot.")
         clean = asyncio.create_task(clean_expired(visits, orders))
         monitor = None
+        delivery = asyncio.create_task(run_delivery(bot, daily, allowed)) if daily else None
         if monitor_settings and metrics:
             bot.session.middleware.register(metrics.observe_polling)
             monitor = asyncio.create_task(run_monitor(bot, monitor_settings, metrics))
@@ -90,7 +93,7 @@ async def run():
                                        close_bot_session=False, handle_as_tasks=False)
         finally:
             await editorial_catalog.close()
-            tasks = (clean, monitor) if monitor else (clean,)
+            tasks = tuple(task for task in (clean, monitor, delivery) if task is not None)
             for task in tasks:
                 task.cancel()
             for task in tasks:

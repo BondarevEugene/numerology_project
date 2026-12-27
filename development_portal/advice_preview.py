@@ -4,7 +4,7 @@ import os
 import json
 
 from flask import abort, redirect, render_template, request, url_for
-from numerology_admin import can_edit_knowledge
+from numerology_admin import admin_role, can_edit_knowledge
 from advice_open_sources import SourcePreview, ONET_DOC, ONET_LICENSE, ESCO_DOC, WIKI_DOC, FDC_DOC
 from numerology_bot.daily_advice import (
     DOMAIN_LABELS, DOMAINS, PATH, load_draft, pool, preview_daily,
@@ -31,7 +31,8 @@ def register(app, db):
         groups=[(key,DOMAIN_LABELS[key],[card for card in cards if card.domain==key]) for key in DOMAINS]
         return render_template("advice_preview.html",number=number,day=day,profile=profile,
                                groups=groups,today_card=preview_daily(number,day),
-                               total=len(load_draft()),cycle=len(cards),labels=DOMAIN_LABELS)
+                               total=len(load_draft()),cycle=len(cards),labels=DOMAIN_LABELS,
+                               can_manage_delivery=admin_role(db)=="owner")
 
 
     @app.route("/admin/advice-sources",methods=["GET","POST"])

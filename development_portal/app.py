@@ -186,7 +186,7 @@ def create_app(settings=None):
                 abort(404)
         if request.method == "POST" and request.endpoint not in {
             "telegram_claim",
-            "telegram_issue",
+            "telegram_issue", "advice_service",
             "numerology_admin_api_features",
             "commerce_api_update", "commerce_webhook", "commerce_return",
         }:
@@ -676,6 +676,11 @@ def create_app(settings=None):
                 if bridge.confirm(db(), pepper, uid, request.form.get("code", "")):
                     return redirect(url_for("telegram_settings"), code=303)
                 error = "Код не подтверждён. Проверь код или начни заново."
+            elif action == "advice_off" and app.config["SUITE_ENABLED"]:
+                with db():
+                    db().execute("DELETE FROM daily_advice_subscription WHERE user_id=?", (uid,))
+                    db().execute("DELETE FROM daily_advice_attempt WHERE user_id=?", (uid,))
+                return redirect(url_for("telegram_settings"), code=303)
             elif action == "revoke" and request.form.get("confirm") == "1":
                 bridge.revoke(db(), uid)
                 return redirect(url_for("telegram_settings"), code=303)
@@ -692,6 +697,7 @@ def create_app(settings=None):
         return render_template(
             "portal.html",
             view="telegram",
+            advice_subscription=db().execute("SELECT number,timezone,minute FROM daily_advice_subscription WHERE user_id=?", (uid,)).fetchone() if app.config["SUITE_ENABLED"] else None,
             linked=linked,
             link=link,
             pending=pending,
@@ -770,6 +776,7 @@ def create_app(settings=None):
     if app.config["SUITE_ENABLED"]:
         from account_security import register as register_account_security
         from advice_preview import register as register_advice_preview
+        from advice_delivery import register as register_advice_delivery
         from change_route import register as register_change_route
         from commerce import register as register_commerce
         from daily_focus import register as register_focus
@@ -814,6 +821,7 @@ def create_app(settings=None):
         register_verify(app, db)
         register_admin(app, db)
         register_advice_preview(app, db)
+        register_advice_delivery(app, db, bridge_enabled=enabled, pepper=pepper)
         register_knowledge_admin(app, db)
         register_knowledge_health(app, db)
         register_focus(app, db)
