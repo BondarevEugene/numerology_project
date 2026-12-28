@@ -40,7 +40,7 @@ class SuiteTest(unittest.TestCase):
             css.close()
             r=client.post("/numerology/",data={"birth":"1992-09-14","action":"report"})
             assert r.status_code==200 and "Психоматрица" in r.text
-            assert "12-страничный PDF" in r.text
+            assert "22-страничный PDF" in r.text
             pdf=client.post("/numerology/",data={"birth":"1992-09-14","action":"pdf"})
             assert pdf.status_code==200 and pdf.data.startswith(b"%PDF")
             assert client.get("/graph").status_code==302
@@ -70,7 +70,7 @@ class SuiteTest(unittest.TestCase):
             preview=client.post("/cabinet/reading",data=reading)
             assert preview.status_code==200
             assert "Полная дата · архив портала" not in preview.text and "Число сознания · день рождения" in preview.text
-            assert preview.text.count('class="np-chapter"') == 9
+            assert preview.text.count('class="np-chapter"') == 19
             assert "локальная база знаний" in preview.text
             assert preview.text.count("data-digit-card=")==9
             assert preview.text.count("data-digit-target=")==27

@@ -1,0 +1,42 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Каталог трактовок · Numerology</title>
+<link rel="stylesheet" href="{{url_for('static', filename='numerology.css')}}">
+<link rel="stylesheet" href="{{url_for('static', filename='knowledge-admin.css')}}">
+<link rel="stylesheet" href="{{url_for('static', filename='portrait-catalog-admin.css')}}">
+<link rel="stylesheet" href="{{url_for('static', filename='numerology-signature.css')}}">
+</head><body class="num-brand"><header class="nm-shell nm-header"><a class="nm-logo" href="/">◇ NUMEROLOGY</a>
+<nav><a href="{{url_for('numerology_admin')}}">Управление</a><a href="{{url_for('admin_knowledge')}}">Локальный редактор</a></nav></header>
+<main class="nm-shell ka pca"><p class="nm-eyebrow">РЕДАКЦИЯ / ПОДГОТОВКА ПУБЛИКАЦИИ</p>
+<h1>Каталог трактовок</h1><p>Текущие материалы читаются из каталога портала. Редактирование создаёт отдельный черновик. Даже после проверки владельцем он не меняет Neon, резервную копию или клиентский PDF.</p>
+<div class="ka-state"><b>Источник текущего материала: {{ 'Neon' if source=='neon' else 'Локальный резерв' if source=='sqlite' else 'Встроенный справочник' if source=='bundled' else source }}.</b>
+<br>{% if stale %}Источник изменился. Сохранение и проверка заблокированы до сброса черновика.{% elif draft and draft.reviewed_revision==draft.revision %}Редакция {{draft.revision}} проверена владельцем.{% elif draft %}Черновик {{draft.revision}} ожидает проверки.{% else %}Пока нет черновика.{% endif %}</div>
+<nav class="pca-groups" aria-label="Разделы каталога">{% for slug,(label,ids) in groups.items() %}
+<a href="{{url_for('admin_portrait_catalog',group=slug,key=ids[0])}}" {% if slug==group %}aria-current="page"{% endif %}>{{ label }} <small>{{ids|length}}</small></a>{% endfor %}</nav>
+<h2>{{groups[group][0]}}</h2>
+<nav class="ka-numbers pca-items" aria-label="Записи">{% for item in groups[group][1] %}
+<a href="{{url_for('admin_portrait_catalog',group=group,key=item)}}" {% if item==key %}aria-current="page"{% endif %}>
+<span>{{item}}</span>{% if statuses.get((group,item))=='reviewed' %}<span class="pca-tag">✓</span>{% elif statuses.get((group,item))=='draft' %}<span class="pca-tag">●</span>{% endif %}
+</a>{% endfor %}</nav>
+<section class="ka-state"><h3>Запись {{key}}</h3><p>Даты, числовые ключи, геометрия матрицы, проверенные биографические факты и внешние источники защищены от изменений. Изменяемые тексты нужно перепроверять перед публикацией новой редакции.</p>
+{% if facts %}<details><summary>Проверенные факты и источники (только чтение)</summary>{% for name,birth,fact,label,url in facts %}<p><b>{{name}} {{birth}}</b> · {{fact}}<br>{{label}} · {{url}}</p>{% endfor %}</details>{% endif %}
+</section>
+<form method="post" action="{{url_for('admin_portrait_catalog',group=group,key=key)}}">
+<input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="revision" value="{{draft.revision if draft else 0}}">
+<input type="hidden" name="source_hash" value="{{source_hash}}"><input type="hidden" name="action" value="save">
+{% for field in fields %}<section class="pca-field"><label>{{field.label}}<textarea rows="4" name="{{field.name}}" maxlength="{{field.bound}}" required {% if stale %}disabled{% endif %}>{{field.value}}</textarea><small>До {{field.bound}} символов</small></label>
+{% if field.value!=field.current %}<details><summary>Текст текущей публикации</summary><p class="ka-original">{{field.current}}</p></details>{% endif %}</section>{% endfor %}
+<button class="nm-primary" {% if stale %}disabled{% endif %}>Сохранить черновик</button>
+</form>
+{% if draft %}
+<section class="ka-publish"><h2>Проверка</h2>
+{% if admin_role=='owner' and not stale and draft.reviewed_revision!=draft.revision %}
+<form method="post" action="{{url_for('admin_portrait_catalog',group=group,key=key)}}">
+<input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="revision" value="{{draft.revision}}"><input type="hidden" name="source_hash" value="{{source_hash}}">
+<input type="hidden" name="action" value="review"><label><input type="checkbox" name="confirm" value="1" required> Я проверил текст и источники; готов включить эту редакцию в пакет</label><button class="nm-primary">Подтвердить редакцию</button></form>{% endif %}
+<form method="post" action="{{url_for('admin_portrait_catalog',group=group,key=key)}}">
+<input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="revision" value="{{draft.revision}}"><input type="hidden" name="source_hash" value="{{source_hash}}"><input type="hidden" name="action" value="reset">
+<label><input type="checkbox" name="confirm" value="1" required> Вернуть черновик к текущей публикации</label><button>Сбросить изменения</button></form></section>{% endif %}
+{% if admin_role=='owner' %}<section class="ka-publish"><h2>Пакет проверенных изменений</h2><p>{{reviewed_count}} проверенных записей. Только владелец может скачать JSON: исходный SHA-256 и подготовленный текст каждой записи; непроверенные не попадут в пакет. Для применения требуется отдельная проверенная миграция и новая версия резервной базы.</p><form method="post" action="{{url_for('admin_portrait_catalog_export')}}">
+<input type="hidden" name="csrf" value="{{csrf}}"><label><input name="confirm" type="checkbox" value="1" required> Скачать пакет для подготовки версии, не публиковать</label>
+<button class="nm-primary" {% if not reviewed_count %}disabled{% endif %}>Скачать проверенный JSON</button></form></section>{% endif %}
+</main></body></html>

@@ -198,6 +198,7 @@ def test_aiogram_purchase_restart_resend_and_price_change(tmp_path, monkeypatch)
             await incoming(resumed,message=message(successful_payment=payload))
             pdf=session.calls[-1]
             assert isinstance(pdf,SendDocument) and pdf.document.data.startswith(b"%PDF-")
+            assert pdf.document.filename == "Numerology-portrait.pdf"
             assert invoice.payload in pdf.caption
             assert (metrics.pdf_delivered, metrics.pdf_failed) == (1, 0)
             send_count=sum(isinstance(x,SendDocument) for x in session.calls)

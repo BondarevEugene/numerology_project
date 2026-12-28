@@ -69,7 +69,7 @@ def test_full_flow_and_isolation(tmp_path):
     assert download(client,action="email").status_code==402
     assert download(client,action="pdf_v2_day").status_code==402
     preview=client.post(READ,data={"csrf":csrf(client,READ),"action":"preview","birth":BIRTH})
-    assert "199.00" in preview.text and "Оформить заказ" in preview.text and "Скачать портрет · 12 страниц" not in preview.text
+    assert "199.00" in preview.text and "Оформить заказ" in preview.text and "Скачать портрет" not in preview.text
     first=purchase(client,1)
     assert first.status_code==303
     path=first.location
@@ -99,7 +99,7 @@ def test_full_flow_and_isolation(tmp_path):
         reply=ack.json
         assert reply["signature"]==signature(TEST_SECRET,[ref,"accept",reply["time"]])
     pdf=download(client)
-    assert pdf.mimetype=="application/pdf" and len(PdfReader(BytesIO(pdf.data)).pages)==12
+    assert pdf.mimetype=="application/pdf" and len(PdfReader(BytesIO(pdf.data)).pages)==22
     assert download(other).status_code==402
     assert download(client,"2000-02-18").status_code==402
     assert update(owner,2,"paused","250").status_code==303

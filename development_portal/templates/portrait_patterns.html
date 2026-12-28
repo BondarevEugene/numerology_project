@@ -1,0 +1,18 @@
+<section class="np-chapters" id="portrait-patterns">
+<article class="np-chapter"><p class="nm-eyebrow">ДЕНЬ РОЖДЕНИЯ / ОДНО ЧИСЛО СОЗНАНИЯ</p>
+{% set sub=patterns.days[report.birth.day|string] %}
+<h2>{{ report.birth.day }} → {{ report.number }} · {{ sub.title }}</h2>
+<p>{{ report.formula() }}</p><p>{{ sub.body }}</p><p><b>Проверь на опыте:</b> {{ sub.question }}</p>
+<small>Дополнительный символический ракурс, не независимый расчёт личности.</small></article>
+<article class="np-chapter"><h2>Линии психоматрицы</h2><p>Восемь линий квадрата: три строки, три столбца и две диагонали. Частоты цифр не измеряют способности.</p>
+<div class="np-pattern-grid">{% for line in lines %}<div class="np-pattern-card">
+<div class="np-pattern-digits" aria-label="Фактические количества цифр">{% for digit in line.digits %}<span><b>{{ digit }}</b> ×{{ line.counts[loop.index0] }}</span>{% endfor %}</div>
+<h3>{{ line.title }}</h3><p>{{ line.meaning }}</p><p>{{ line.reading }}</p><small>{{ line.question }}</small>
+</div>{% endfor %}</div></article>
+{% set role=patterns.roles[report.number|string] %}
+<article class="np-chapter"><h2>Один образ — четыре роли</h2><div class="np-pattern-grid">{% for item in role.roles %}<div class="np-pattern-card"><h3>{{ item.role }}</h3><p>{{ item.example }}</p><p><b>Контрпример:</b> {{ item.counterexample }}</p></div>{% endfor %}</div></article>
+<article class="np-chapter"><h2>Карта выхода из минуса</h2><p>Наблюдай, что происходит на практике, и выбирай обратимое действие.</p>
+{% for item in role.shadows %}<div class="np-pattern-card np-shadow"><h3>Ситуация {{ loop.index }} · {{ item.trigger }}</h3><dl><dt>Привычная реакция</dt><dd>{{ item.reaction }}</dd><dt>Последствия</dt><dd>{{ item.consequence }}</dd><dt>Альтернатива</dt><dd>{{ item.action }}</dd></dl><small>{{ item.question }}</small></div>{% endfor %}
+</article>
+<article class="np-chapter"><h2>Пространство для двоих</h2><p>45 редакционных портретов пар: семья, дружба, деловое сотрудничество, конфликты и способы договориться. Вторая дата не требуется для личного отчёта.</p><a class="np-outline" href="{{ url_for('numerology_pair') }}">Открыть парный портрет ↗</a></article>
+</section>

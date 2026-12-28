@@ -69,6 +69,10 @@ def create_app(settings=None):
         PERSONALITY_V2_ENABLED=os.getenv("NUMEROLOGY_PERSONALITY_V2_ENABLED") == "1",
         PERSONALITY_V2_CATALOG=None,
         KNOWLEDGE_CATALOG=None,
+        SOCIAL_CATALOG=None,
+        PATTERNS_CATALOG=None,
+        PAIR_DEPTH_CATALOG=None,
+        LOCALIZED_CATALOG=None,
         NUMEROLOGY_ATLAS_ENABLED=False,
         EMAIL_DELIVERY_ENABLED=os.getenv("NUMEROLOGY_EMAIL_ENABLED") == "1",
         EMAIL_API_KEY=os.getenv("NUMEROLOGY_BREVO_API_KEY", ""),
@@ -121,6 +125,22 @@ def create_app(settings=None):
         if not app.config.get("TESTING") and os.getenv("NUMEROLOGY_EDITORIAL_DATABASE_URL") and knowledge_path.is_absolute() and knowledge_path.resolve().is_relative_to(Path("/data")):
             from knowledge_health import startup as check_catalog
             check_catalog(app.config["KNOWLEDGE_CATALOG"])
+    if app.config["SUITE_ENABLED"] and app.config["SOCIAL_CATALOG"] is None:
+        from numerology_bot.social_knowledge import SocialCatalog
+        path=Path(app.config["DATABASE"]).with_name("numerology-social-v1.sqlite3")
+        app.config["SOCIAL_CATALOG"]=SocialCatalog.from_env(path)
+    if app.config["SUITE_ENABLED"] and app.config["PATTERNS_CATALOG"] is None:
+        from numerology_bot.portrait_patterns import PatternsCatalog
+        path = Path(app.config["DATABASE"]).with_name("numerology-patterns-v1.sqlite3")
+        app.config["PATTERNS_CATALOG"] = PatternsCatalog.from_env(path)
+    if app.config["SUITE_ENABLED"] and app.config["PAIR_DEPTH_CATALOG"] is None:
+        from numerology_bot.pair_depth import PairDepthCatalog
+        path = Path(app.config["DATABASE"]).with_name("numerology-pair-depth-v1.sqlite3")
+        app.config["PAIR_DEPTH_CATALOG"] = PairDepthCatalog.from_env(path)
+    if app.config["SUITE_ENABLED"] and app.config["LOCALIZED_CATALOG"] is None:
+        from numerology_bot.localized_catalog import LocalizedCatalog
+        path=Path(app.config["DATABASE"]).with_name("numerology-localized-v1.sqlite3")
+        app.config["LOCALIZED_CATALOG"]=LocalizedCatalog.from_env(path)
     dummy_hash = generate_password_hash(secrets.token_urlsafe(32))
 
     @app.teardown_appcontext
@@ -142,7 +162,6 @@ def create_app(settings=None):
     feature_routes = {
         "daily_focus": "daily_focus", "personality_lab": "personality", "personality_verify": "personality", "self_discovery": "personality",
         "scientific_profile": "scientific_profile", "reflection_point": "reflection",
-        "decision_workshop": "reflection", "decision_sheet": "reflection",
         "change_route": "change_route", "development_vector": "change_route", "cabinet_cycles": "cycles", "numerology_pair": "pair",
         "cabinet_reading": "portrait", "personality_map_portrait": "portrait",
         "lila_home": "lila", "lila_game": "lila", "lila_start": "lila", "lila_action": "lila",
@@ -154,13 +173,11 @@ def create_app(settings=None):
 
     @app.before_request
     def authenticate():
-        if request.endpoint == "decision_sheet":
-            request.max_content_length = 128_000
-        elif request.endpoint in {"reflection_point", "change_route", "self_discovery", "development_vector", "personality_verify"}:
+        if request.endpoint in {"reflection_point", "change_route", "self_discovery", "development_vector", "personality_verify"}:
             request.max_content_length = 24_000
         if request.endpoint == "commerce_webhook":
             request.max_content_length = 32768
-        if request.endpoint == "admin_knowledge":
+        if request.endpoint in {"admin_knowledge", "admin_portrait_catalog"}:
             request.max_content_length = 128_000
         elif request.endpoint == "numerology_admin_articles":
             request.max_content_length = 24_000
@@ -285,17 +302,12 @@ def create_app(settings=None):
             )
             .fetchall()
         )
-        from decision_workshop import milestone_summary
-        from numerology_admin import feature_enabled
         from personality_map import current_map
-
-        decision_milestones = milestone_summary(db(), g.user["id"]) if feature_enabled(db,"reflection") else None
 
         return render_template(
             "numerology_home.html",
             view="cabinet",
             personality=current_map(db(), g.user["id"]),
-            decision_milestones=decision_milestones,
             archived=count,
             linked=linked,
             readings=readings,
@@ -309,23 +321,22 @@ def create_app(settings=None):
             return redirect(url_for("login"))
         from flask import send_file
         from hr_v82 import parse_birth
-        from numerology_bot.extended_pdf import ReportFacts, render_deep
-        from numerology_bot.knowledge_store import (
-            cases_from_rows,
-            matrix_reading,
-            published_portrait,
-        )
-        from numerology_bot.personality_v2 import PersonalityCatalog
+        from numerology_bot.extended_pdf import ReportFacts
+        from numerology_bot.knowledge_store import cases_from_rows, matrix_reading
+        from numerology_bot.portrait_patterns import line_reading
+        from numerology_bot.portrait_report import load_report
 
-        async def load_editorial(number):
-            catalog = None
-            if app.config["PERSONALITY_V2_ENABLED"]:
-                catalog = app.config["PERSONALITY_V2_CATALOG"] or PersonalityCatalog.from_env()
-            return await published_portrait(number, app.config["KNOWLEDGE_CATALOG"], catalog)
+        async def load_editorial(birth_date, locale="ru"):
+            return await load_report(
+                birth_date,app.config["KNOWLEDGE_CATALOG"],app.config["SOCIAL_CATALOG"],
+                patterns_catalog=app.config["PATTERNS_CATALOG"],locale=locale,localized_catalog=app.config["LOCALIZED_CATALOG"],
+            )
 
         uid = g.user["id"]
         report = error = None
         editorial = source = rows = knowledge_source = None
+        social = social_source = patterns = None
+        publication = None
         birth = ""
         reading_id = request.args.get("id", type=int)
         if reading_id is not None:
@@ -389,12 +400,36 @@ def create_app(settings=None):
                         return redirect(url_for("cabinet_email", result="required" if ready else "disabled"), code=303)
                 from io import BytesIO
 
-                editorial, source, rows, knowledge_source = asyncio.run(load_editorial(report.number))
+                from numerology_bot.localized_catalog import LocalizationUnavailable
+                locale=request.form.get("report_locale","ru")
                 try:
-                    pdf = render_deep(report, editorial, context_cases=cases_from_rows(editorial.number, rows),
-                                      matrix_detail=matrix_reading(report.counts, rows))
+                    if locale not in {"ru","uk","en"}:
+                        raise ValueError("unsupported locale")
+                    publication=asyncio.run(load_editorial(report.birth,locale))
+                    pair=None
+                    partner_raw=request.form.get("partner_birth","").strip()
+                    if partner_raw:
+                        from numerology_admin import feature_enabled
+                        if not feature_enabled(db,"pair"):
+                            abort(403)
+                        if locale!="ru":
+                            raise LocalizationUnavailable("Full expanded pair section is only available in Russian")
+                        if request.form.get("partner_consent")!="1":
+                            raise ValueError("partner consent required")
+                        if action=="email" and request.form.get("pair_email_consent")!="1":
+                            raise ValueError("pair email consent required")
+                        partner=parse_birth(partner_raw)
+                        from numerology_bot.paired_report import calculate_comparison
+                        depth,_=asyncio.run(app.config["PAIR_DEPTH_CATALOG"].get())
+                        pair=calculate_comparison(report.birth,partner,publication.rows,
+                                                   publication.patterns["pairs"],depth)
+                    pdf=publication.render(pair=pair)
+                except LocalizationUnavailable:
+                    publication=None
+                    error="Полный отчёт на выбранном языке либо парный раздел ещё не опубликован. Выбери доступную редакцию."
                 except ValueError:
-                    error = "Не удалось сформировать PDF. Полный текст доступен ниже."
+                    publication=None
+                    error = "Проверь даты и согласие на парный раздел (при отправке — также согласие на почту). Полный текст доступен ниже."
                 else:
                     if action == "email":
                         from email_delivery import send_report
@@ -453,8 +488,10 @@ def create_app(settings=None):
             from numerology_portrait import portrait
 
             visual_portrait = portrait(parse_birth(birth))
-            if editorial is None:
-                editorial, source, rows, knowledge_source = asyncio.run(load_editorial(report.number))
+            if publication is None:
+                publication=asyncio.run(load_editorial(report.birth))
+            editorial,source,rows,knowledge_source=publication.editorial,publication.source,publication.rows,publication.knowledge_source
+            social,social_source,patterns=publication.social,publication.social_source,publication.patterns
         from commerce import access as commerce_access
         return render_template(
             "numerology_reading.html",
@@ -469,6 +506,9 @@ def create_app(settings=None):
             context_cases=cases_from_rows(editorial.number, rows) if editorial else (),
             matrix_detail=matrix_reading(report.counts, rows) if editorial else (),
             knowledge_source=knowledge_source,
+            social=social,social_source=social_source,
+            patterns=patterns, lines=line_reading(report.counts,patterns) if patterns else (),
+            report_locales=app.config["LOCALIZED_CATALOG"].ready,
             today=datetime.now(UTC).date().isoformat(),
         ), 400 if error else 200
 
@@ -788,13 +828,13 @@ def create_app(settings=None):
         from change_route import register as register_change_route
         from commerce import register as register_commerce
         from daily_focus import register as register_focus
-        from decision_workshop import register as register_decisions
         from development_book import register as register_book
         from development_vector import register as register_vector
         from email_delivery import register as register_email
         from editorial_cms import register as register_editorial
         from footer_cms import register as register_footer
         from knowledge_admin import register as register_knowledge_admin
+        from portrait_catalog_admin import register as register_portrait_catalog
         from knowledge_health import register as register_knowledge_health
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
@@ -820,7 +860,6 @@ def create_app(settings=None):
         register_pair(app, db)
         register_lab(app, db)
         register_reflection(app, db)
-        register_decisions(app, db)
         register_profile(app, db)
         register_situations(app)
         register_book(app, db)
@@ -833,6 +872,7 @@ def create_app(settings=None):
         register_advice_preview(app, db)
         register_advice_delivery(app, db, bridge_enabled=enabled, pepper=pepper)
         register_knowledge_admin(app, db)
+        register_portrait_catalog(app, db)
         register_knowledge_health(app, db)
         register_focus(app, db)
         register_articles(app, db)

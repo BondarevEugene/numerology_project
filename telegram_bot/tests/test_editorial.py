@@ -151,11 +151,18 @@ def test_live_telegram_portrait_and_pdf_use_same_snapshot_even_after_catalog_exp
             result = session.calls[-1]
             assert isinstance(result, SendDocument)
             pdf = PdfReader(BytesIO(result.document.data))
-            assert len(pdf.pages) == 5
-            assert "17 → 1 + 7 = 8" in pdf.pages[0].extract_text()
-            assert (MARKERS[locale] + ".") in pdf.pages[1].extract_text()
-            [link] = pdf.pages[-1]["/Annots"]
-            assert link.get_object()["/A"]["/URI"] == PORTAL
+            if locale == "ru":
+                assert len(pdf.pages) >= 17
+                assert "17 → 1 + 7 = 8" in pdf.pages[0].extract_text()
+                # The complete publication is independent of the older
+                # short-editorial row and has a stable offline fallback.
+                assert not any(MARKERS["ru"] in page.extract_text() for page in pdf.pages)
+            else:
+                assert len(pdf.pages) == 5
+                assert "17 → 1 + 7 = 8" in pdf.pages[0].extract_text()
+                assert (MARKERS[locale] + ".") in pdf.pages[1].extract_text()
+            assert any(link.get_object().get("/A", {}).get("/URI") == PORTAL
+                       for page in pdf.pages for link in page.get("/Annots", ()))
 
             await feed({"update_id": 3, "message": dict(message, text=birth.strftime("%d.%m.%Y"))})
             assert MARKERS[locale] not in session.calls[-1].text
@@ -165,7 +172,11 @@ def test_live_telegram_portrait_and_pdf_use_same_snapshot_even_after_catalog_exp
                 "id": "fallback", "from": user, "chat_instance": "fake",
                 "data": f"num:{fresh.nonce}:download", "message": dict(message, text="fixture"),
             }})
-            assert len(PdfReader(BytesIO(session.calls[-1].document.data)).pages) == 4
+            fresh_pdf = PdfReader(BytesIO(session.calls[-1].document.data))
+            if locale == "ru":
+                assert [p.extract_text() for p in fresh_pdf.pages] == [p.extract_text() for p in pdf.pages]
+            else:
+                assert len(fresh_pdf.pages) == 4
         finally:
             await bot.session.close()
 
@@ -358,15 +369,15 @@ def test_free_pdf_can_upgrade_a_fallback_visit_from_warmed_row_without_refixing_
             current = visits.get(20)
             assert current.editorial is None
             assert MARKERS["ru"] not in session.calls[-1].text
-            assert len((await download(current, 2)).pages) == 4  # premature PDF while still warming
+            premature = await download(current, 2)
+            assert len(premature.pages) >= 17  # full report no longer waits for the short editorial
             assert current.editorial_retry_used
             begin.set()
             await asyncio.wait_for(done.wait(), 1)
             new_pdf = await download(current, 3)
-            assert len(new_pdf.pages) == 5
-            assert MARKERS["ru"] in new_pdf.pages[1].extract_text()
+            assert [p.extract_text() for p in new_pdf.pages] == [p.extract_text() for p in premature.pages]
             assert current.editorial.title == MARKERS["ru"]
-            assert len((await download(current, 4)).pages) == 5
+            assert len((await download(current, 4)).pages) == len(premature.pages)
             assert calls == [(8, "ru")]  # no extra queries from early click or pinned snapshot
         finally:
             await catalog.close()

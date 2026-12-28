@@ -1,0 +1,425 @@
+{
+  "1": {
+    "roles": [
+      {
+        "role": "Parent",
+        "example": "Proposes planning a family weekend together: names a couple of options, asks the child what they want and takes charge of organisation without taking away their choice.",
+        "counterexample": "A child may calmly take the initiative while the parent steps back: maturity does not require being first in everything."
+      },
+      {
+        "role": "Leader",
+        "example": "At the start of a project, proposes a clear goal, appoints people with their consent and holds brief meetings to discuss mistakes without assigning blame.",
+        "counterexample": "Sometimes the best leader is a quiet listener who yields the floor to an expert who knows the subject better."
+      },
+      {
+        "role": "Employee",
+        "example": "Notices an unresolved task, formulates a solution and proposes it to the team, checking authority first and not changing the common plan without agreement.",
+        "counterexample": "A person may complete an assignment without claiming authorship and gain satisfaction from the shared result rather than their personal role."
+      },
+      {
+        "role": "Friend",
+        "example": "After a long pause, is the first to suggest meeting, asks about the friend's plans, makes the booking and calmly accepts a different route suggested by the other person.",
+        "counterexample": "A friend need not enjoy organising: reliability also consists of showing up, listening and offering support."
+      }
+    ],
+    "shadows": [
+      {
+        "trigger": "A colleague publicly challenges the proposed plan and names a specific weakness.",
+        "reaction": "Treat the objection as a threat to authority, interrupt the speaker and decide alone.",
+        "consequence": "Discussion stops, risk remains untested and the team suggests alternatives less often.",
+        "action": "Restate the objection in your own words, ask for a verification criterion and set aside time to compare solutions.",
+        "question": "What exactly is being challenged: my personality, the project's goal or the proposed method?"
+      },
+      {
+        "trigger": "A loved one chooses their own path even though they previously agreed with your decisions.",
+        "reaction": "Insist on the old option, invoke your experience and take over the decision without being asked.",
+        "consequence": "They share their plans less; trust gives way to secrecy and a struggle for independence.",
+        "action": "Ask whether help is needed, express your concern and leave the choice to the person directly affected.",
+        "question": "What support did the person request, and what did I offer only for my own peace of mind?"
+      },
+      {
+        "trigger": "A major task does not succeed on the first attempt, even though others expected a result.",
+        "reaction": "Conceal the difficulty, promise a quick result and try to fix everything alone.",
+        "consequence": "The mistake becomes more costly, deadlines stretch and it becomes harder for others to help in time.",
+        "action": "Acknowledge the difficulty honestly, identify two unknowns and ask for specific expertise or time.",
+        "question": "Who could help with one small part of the task without taking over all my responsibility?"
+      }
+    ]
+  },
+  "2": {
+    "roles": [
+      {
+        "role": "Parent",
+        "example": "When children quarrel over a shared toy, listens to both sides and helps establish an order of play, while clearly explaining what behaviour is unacceptable at home.",
+        "counterexample": "In a dangerous situation a parent sets a limit immediately, even without agreement: care sometimes requires firmness."
+      },
+      {
+        "role": "Leader",
+        "example": "When two employees disagree, asks each for their desired result, identifies common interests, then decides and openly explains the criteria.",
+        "counterexample": "A diplomat may end a discussion without full agreement if time is limited and qualifications and responsibilities are defined."
+      },
+      {
+        "role": "Employee",
+        "example": "In a shared assignment, clarifies colleagues' expectations, explains workable deadlines and workload beforehand, and completes their agreed part.",
+        "counterexample": "Consideration for the team does not exclude independent work: sometimes a brief individual decision is more useful than a meeting."
+      },
+      {
+        "role": "Friend",
+        "example": "Notices that someone is upset, asks if they want to talk, and only shares their perspective with consent, without forgetting to talk about themselves too.",
+        "counterexample": "A friend can say they are tired and not ready to talk; declining immediate help does not mean indifference."
+      }
+    ],
+    "shadows": [
+      {
+        "trigger": "A colleague asks you to cover a weekend shift although you have long-standing personal plans.",
+        "reaction": "Agree immediately out of fear of upsetting them and hope they will later recognise the cost of your concession.",
+        "consequence": "Resentment grows, plans fall through, and requests continue under the old arrangement.",
+        "action": "Pause, check your calendar, and offer only genuinely available time or decline honestly.",
+        "question": "If the other person calmly accepted my refusal, what would I actually want in this situation?"
+      },
+      {
+        "trigger": "After several discussions a choice between two options is needed, but both raise doubts.",
+        "reaction": "Keep collecting opinions, postpone the decision or wait for someone else to answer for you.",
+        "consequence": "Deadlines approach, options do not shrink and your own criteria are lost in other people's advice.",
+        "action": "Write down two personal criteria, set a sensible deadline and identify a reversible trial step.",
+        "question": "Which option currently reflects my values better, even without complete certainty?"
+      },
+      {
+        "trigger": "A partner is quiet in the evening and answers more briefly than usual without explaining their changed mood.",
+        "reaction": "Assume they are dissatisfied with you, adjust your plans and avoid asking directly.",
+        "consequence": "Anxiety grows; both may be unaware of what the other wants, while neutral behaviour is mistaken for conflict.",
+        "action": "Describe your observation without judgement, ask how they feel and whether they need a conversation or time to rest.",
+        "question": "What did I really see or hear, and what did my assumption add to those facts?"
+      }
+    ]
+  },
+  "3": {
+    "roles": [
+      {
+        "role": "Parent",
+        "example": "When a child asks about nature, suggests looking at a map or doing a simple experiment, searches for the answer together and calmly says “I don't know” if information is lacking.",
+        "counterexample": "An upset child may need a hug rather than an explanation of feelings; learning can wait."
+      },
+      {
+        "role": "Leader",
+        "example": "Before changing a workflow, compares data, prepares a short clear diagram and asks employees to test it; revises conclusions after the trial.",
+        "counterexample": "Sometimes a decision relies on an experienced practitioner who cannot create a polished presentation but knows the process well."
+      },
+      {
+        "role": "Employee",
+        "example": "Identifies the source of a recurring error, describes it plainly and proposes a small experiment; shares the findings if useful to colleagues.",
+        "counterexample": "A specialist need not explain everything to others: quiet practical work is no less valuable than teaching."
+      },
+      {
+        "role": "Friend",
+        "example": "Helps a friend understand a new topic when asked: explains through a familiar example, offers a choice of sources and does not monitor every subsequent step.",
+        "counterexample": "Friendship is not only about useful conversations; people can walk and rest together without studying or improving themselves."
+      }
+    ],
+    "shadows": [
+      {
+        "trigger": "A new project is ready for testing, but you find another article with yet another method.",
+        "reaction": "Postpone action, read more and recheck even details that do not prevent starting.",
+        "consequence": "Information and time spent increase; you still have no practical experience of the question.",
+        "action": "Limit research to one question and one source, write an assumption and conduct a short test.",
+        "question": "What small action today would provide more useful information than another hour of reading?"
+      },
+      {
+        "trigger": "A friend recounts a difficult conversation and reaches a conclusion you think is mistaken.",
+        "reaction": "Start correcting their conclusion, presenting arguments and explaining how they should behave properly.",
+        "consequence": "They may feel unheard; potentially useful feedback becomes an unwanted lecture.",
+        "action": "Listen until they finish, ask if they want another perspective and offer just one observation.",
+        "question": "Was I asked to help make sense of this, or does the person simply want to be heard?"
+      },
+      {
+        "trigger": "After successfully explaining a complex topic, the team offers you several additional tasks at once.",
+        "reaction": "Become enthusiastic, promise everything and fail to establish the actual work involved or your resources.",
+        "consequence": "Deadlines overlap, quality falls and results become harder even for you to predict.",
+        "action": "Sort requests by deadline, estimate effort and agree on one priority for the coming days.",
+        "question": "What can I complete well with the time I actually have left?"
+      }
+    ]
+  },
+  "4": {
+    "roles": [
+      {
+        "role": "Parent",
+        "example": "Suggests simplifying morning routines: prepares belongings with the child the night before, tests the new routine for several days and changes it if inconvenient.",
+        "counterexample": "A flexible exception can benefit a child more than a perfect routine; order should support family life."
+      },
+      {
+        "role": "Leader",
+        "example": "When people complain about a confusing process, gathers real examples, invites participants to select one area to improve and evaluates the effect after a short trial.",
+        "counterexample": "Not every imperfection needs redesign: a leader may keep a stable process and address a more significant risk."
+      },
+      {
+        "role": "Employee",
+        "example": "Keeps a list of recurring operations, proposes a template for one and demonstrates how many steps are saved before recommending wider adoption.",
+        "counterexample": "If the team already uses a suitable template, learn it rather than inventing something new on principle."
+      },
+      {
+        "role": "Friend",
+        "example": "Organises a trip considering schedules and budget, asks friends about their limits and deliberately leaves room for spontaneous decisions and rest.",
+        "counterexample": "Friendship need not be a project: meet without an agenda and treat unexpected turns as part of the experience."
+      }
+    ],
+    "shadows": [
+      {
+        "trigger": "The team uses a procedure for sharing tasks that you consider unfair.",
+        "reaction": "Launch a debate about the entire system and demand replacement of every rule immediately.",
+        "consequence": "People defend familiar arrangements, the discussion grows louder, and small possible improvements are postponed.",
+        "action": "Identify one concrete imbalance, gather examples and propose a limited change with a review date.",
+        "question": "Which single change would make conditions noticeably clearer now and allow us to see a result?"
+      },
+      {
+        "trigger": "A planned product has not been released, and a more polished version occurs to you during development.",
+        "reaction": "Change direction, restart the project and leave unfinished sections without deciding what happens to them.",
+        "consequence": "Effort is split among drafts, real users provide no feedback and dissatisfaction grows.",
+        "action": "Record the new idea separately, identify a minimal finished version and show it to a small group.",
+        "question": "What needs to become available to others before I expand the plan again?"
+      },
+      {
+        "trigger": "A household routine that seems convenient to you does not work for someone with different habits.",
+        "reaction": "Add more rules, label other behaviour wrong and monitor compliance.",
+        "consequence": "The routine becomes a source of disputes; the loved one becomes less willing to discuss actual needs.",
+        "action": "Clarify the specific difficulty, offer two options and test one for a week without blame.",
+        "question": "What is our rule intended to achieve, and could it do so in a way that suits everyone?"
+      }
+    ]
+  },
+  "5": {
+    "roles": [
+      {
+        "role": "Parent",
+        "example": "Discusses device-use rules with a teenager: explores their reasons, explains their own limitations and jointly decides when the rules can be reviewed.",
+        "counterexample": "Sometimes a teenager does not want a long argument and prefers a clear limit; freedom includes responsibility for agreements."
+      },
+      {
+        "role": "Leader",
+        "example": "Helps a group negotiate with a new partner, defines mutual commitments and records deadlines; returns to the next conversation with the previous stage's result.",
+        "counterexample": "A leader does not always need a new contact: strengthening a long-standing agreement can be more useful than making a new deal."
+      },
+      {
+        "role": "Employee",
+        "example": "In a cross-department project, explains complex conditions clearly, asks for clarification and finishes the agreed stage before pursuing another initiative.",
+        "counterexample": "A stable workflow may be interesting and valuable; enjoying change is not a required human characteristic."
+      },
+      {
+        "role": "Friend",
+        "example": "Suggests trying a new hobby and respects a friend's choice to keep a familiar activity; after the meeting, discusses plans that would work for both next time.",
+        "counterexample": "Not every difference of opinion needs persuasion: closeness can grow by accepting different perspectives."
+      }
+    ],
+    "shadows": [
+      {
+        "trigger": "An attractive new idea appears although the current agreement has not yet been fulfilled.",
+        "reaction": "Switch to the novelty, reevaluate the old undertaking and put off the small result you promised.",
+        "consequence": "Partners stop knowing what to expect; previous efforts fail to become completed work.",
+        "action": "Check commitments, record the new idea on a list and finish one previously established stage of the existing task.",
+        "question": "What outcome did I promise others, and what prevents me from completing it this week?"
+      },
+      {
+        "trigger": "Someone behaves differently from your expectation and explains their circumstances.",
+        "reaction": "Quickly declare their action wrong, mistake difference for disrespect and insist on a single interpretation.",
+        "consequence": "Conversation becomes an argument about who is right; actual reasons remain unclear and agreements break down.",
+        "action": "Clarify whether the condition was explicitly agreed, listen to the reasons and suggest a rule for next time.",
+        "question": "Was an explicit promise broken, or did someone simply choose a method different from mine?"
+      },
+      {
+        "trigger": "A long-standing partner asks for deadlines to be set in advance, while you prefer to leave them open.",
+        "reaction": "Treat the request as a restriction on freedom, joke about it and leave the question unresolved.",
+        "consequence": "The partner cannot plan their work, uncertainty grows and both trust each other less.",
+        "action": "Explain the flexibility you need, agree on a deadline range and how far ahead to notify them of changes.",
+        "question": "How can I fulfil a promise while still retaining enough space for my own choice?"
+      }
+    ]
+  },
+  "6": {
+    "roles": [
+      {
+        "role": "Parent",
+        "example": "Creates an enjoyable family ritual such as cooking dinner together, assigns manageable tasks according to children's ages and finishes the activity with them.",
+        "counterexample": "A tired parent may choose a simple dinner and calm conversation: care does not require perfect surroundings."
+      },
+      {
+        "role": "Leader",
+        "example": "Asks what prevents employees from working peacefully, selects one change to space or process and completes it without being distracted by new attractive ideas.",
+        "counterexample": "An unpopular but necessary decision can also show care when the conditions are explained and support is available."
+      },
+      {
+        "role": "Employee",
+        "example": "Creates convenient material for clients, considers colleagues' wishes, establishes completion criteria and submits the finished version by the agreed deadline.",
+        "counterexample": "Not every result must be aesthetically perfect: a clear working document may be more useful than an impressive design."
+      },
+      {
+        "role": "Friend",
+        "example": "Listens to a friend describing difficulties, suggests manageable help and agrees when to meet; does not try to keep interactions pleasant at any cost.",
+        "counterexample": "A friend is not obliged to be cheerful or accept every invitation; honest tiredness is compatible with warmth."
+      }
+    ],
+    "shadows": [
+      {
+        "trigger": "An unpleasant but promised piece of work needs finishing, although your mood is not conducive to it.",
+        "reaction": "Wait for inspiration, choose more pleasant tasks and postpone completion until the next free day.",
+        "consequence": "Commitments accumulate, free time becomes anxiety and others wait for the work's outcome.",
+        "action": "Define a minimal fifteen-minute step, complete it and agree on a realistic finishing date.",
+        "question": "What small part of the promised result can I finish today rather than waiting for the perfect mood?"
+      },
+      {
+        "trigger": "A topic has built up in a close relationship that is unpleasant to discuss but affects shared plans.",
+        "reaction": "Switch the conversation to gifts, leisure or household comfort to avoid addressing the disagreement.",
+        "consequence": "Things look peaceful, but the problem remains and increasingly impedes joint decisions.",
+        "action": "Choose a calm time, describe one fact and your own need, then give your partner an opportunity to respond.",
+        "question": "What unpleasant but concrete question needs discussing so both can plan ahead more easily?"
+      },
+      {
+        "trigger": "Several attractive offers arrive at once, and each seems interesting and worthwhile.",
+        "reaction": "Agree to everything to preserve good relationships, hoping you have the energy for all the plans.",
+        "consequence": "Started tasks remain unfinished, contacts become harder to maintain and a feeling of guilt grows.",
+        "action": "List current commitments, choose one priority and respectfully postpone or decline the rest.",
+        "question": "What promise do I genuinely want and have time to make, and which should I avoid?"
+      }
+    ]
+  },
+  "7": {
+    "roles": [
+      {
+        "role": "Parent",
+        "example": "When preparing for a family trip, invites the child to pack some items independently, helps make a short list and allows time to check and rest before travelling.",
+        "counterexample": "A child can learn more slowly and calmly repeat one step; this is not a reason to rush them or consider them dependent."
+      },
+      {
+        "role": "Leader",
+        "example": "In an urgent project, identifies the major risk, establishes the next checkpoint and asks what pace each participant can realistically sustain without overload.",
+        "counterexample": "A leader sometimes deliberately slows down: correcting an error can be more important than an early but unreliable result."
+      },
+      {
+        "role": "Employee",
+        "example": "Divides a complex task into short stages, begins after clarifying requirements and demonstrates the first interim result to avoid redoing everything later.",
+        "counterexample": "Someone may prefer considered work and slow skill development; value is not defined by speed alone."
+      },
+      {
+        "role": "Friend",
+        "example": "Suggests a hike or game based on interests, agrees on difficulty and responds attentively to requests to stop without turning leisure into competition.",
+        "counterexample": "A quiet walk or evening of conversation may strengthen friendship as much as an eventful active day."
+      }
+    ],
+    "shadows": [
+      {
+        "trigger": "Several urgent messages arrive at once, each requiring your decision or involvement.",
+        "reaction": "Try answering every message simultaneously, begin incompatible tasks and forget to clarify priorities and limits.",
+        "consequence": "Attention becomes fragmented, some decisions are rushed and genuinely urgent tasks may remain unfinished.",
+        "action": "Briefly list mandatory requests, clarify the first priority and postpone less urgent ones until a set time.",
+        "question": "What truly cannot wait, and what am I accelerating only because I feel rushed?"
+      },
+      {
+        "trigger": "During work a colleague suggests checking a risk, but you think an additional check will slow things down.",
+        "reaction": "Dismiss the suggestion without discussion and continue along the same course, relying on speed.",
+        "consequence": "An unchecked risk may cause rework; staff become less willing to warn about potential difficulties.",
+        "action": "Ask for a brief description of the risk and how to test it, set a time limit for the check, then continue.",
+        "question": "What short test can preserve momentum without missing a significant mistake?"
+      },
+      {
+        "trigger": "After a demanding day, unresolved tasks remain even though energy and concentration have noticeably fallen.",
+        "reaction": "Keep working to exhaustion, become irritated by requests to rest and make decisions without breaks.",
+        "consequence": "Inaccuracies become more likely, well-being deteriorates and recovery takes longer.",
+        "action": "Identify what is essential today, postpone the rest, and allow sufficient rest before returning.",
+        "question": "What item can safely wait until tomorrow, when I can approach it with enough energy?"
+      }
+    ]
+  },
+  "8": {
+    "roles": [
+      {
+        "role": "Parent",
+        "example": "When discussing family spending, shows the child a simple example of allocating money, lets them make a manageable choice and calmly discusses the result instead of checking everything.",
+        "counterexample": "Not every child's initiative benefits from being judged by achievement; interest and the freedom to err without punishment can matter."
+      },
+      {
+        "role": "Leader",
+        "example": "Delegates tasks to specialists with clear expectations and deadlines, sets review points and helps remove obstacles at meetings instead of seeking someone to blame.",
+        "counterexample": "Trust may mean skipping unnecessary reports when an employee reliably maintains quality and knows how to flag significant risks."
+      },
+      {
+        "role": "Employee",
+        "example": "Finds an inaccuracy in resource accounting, verifies facts and proposes a clear preventive measure; discusses team members' responsibilities for different parts of the process.",
+        "counterexample": "A rough estimate and reasonable margin sometimes suffice; rechecking everything may not be worth the time."
+      },
+      {
+        "role": "Friend",
+        "example": "Plans a shared purchase or trip with a transparent budget, offers equal terms, checks affordability beforehand and does not treat income as a measure of a friend's value.",
+        "counterexample": "Friendship can involve accepting unpaid help and spending time together without calculating mutual advantage or accounting for every gesture."
+      }
+    ],
+    "shadows": [
+      {
+        "trigger": "A delegated task was done somewhat differently from how you would do it, although the outcome meets the requirements.",
+        "reaction": "Take it back, redo details your way and increase control over future steps.",
+        "consequence": "Rework consumes time; the colleague loses an opportunity to improve the process and assume responsibility.",
+        "action": "Compare the outcome with agreed criteria, discuss only significant risks and leave the implementation method to its author.",
+        "question": "What specifically fails to meet the required result, and what merely differs from my usual way of working?"
+      },
+      {
+        "trigger": "A weekly report shows an indicator below target although the cause of the deviation is unclear.",
+        "reaction": "Order additional checks and more reporting before investigating why the indicator changed.",
+        "consequence": "The team spends time on control instead of work; actual causes remain unidentified and workload rises without benefit.",
+        "action": "Check data quality, compare circumstances and agree on one action with a date for reviewing its result.",
+        "question": "Do I have evidence of a risk, and will additional control eliminate its actual cause?"
+      },
+      {
+        "trigger": "After a difficult week, small tasks accumulate that can wait without jeopardising the shared goal.",
+        "reaction": "Continue clearing them, regard rest as wasted time and assess yourself solely by the number of completed items.",
+        "consequence": "Needless fatigue builds, priority tasks receive less attention and time at home shrinks.",
+        "action": "Name one important result for the week, postpone secondary tasks to a specific date and leave time to rest.",
+        "question": "What action advances the real goal, and what am I doing merely to feel completely in control?"
+      }
+    ]
+  },
+  "9": {
+    "roles": [
+      {
+        "role": "Parent",
+        "example": "Notices that a child is arguing with a friend, helps describe what happened and possible solutions but does not speak for the child if they can handle the matter themselves.",
+        "counterexample": "Support does not always require external defence: sometimes staying nearby and letting the child restore a relationship independently is more useful."
+      },
+      {
+        "role": "Leader",
+        "example": "When a team encounters difficulty, clarifies what support each participant requests, assigns remaining tasks according to capacity and states the limits of their own duties beforehand.",
+        "counterexample": "A leader may decline an additional request if it would jeopardise promised results elsewhere or rest time."
+      },
+      {
+        "role": "Employee",
+        "example": "On finding a disputed procedure, collects verified examples, discusses it through an appropriate channel and proposes a concrete improvement without publicly accusing colleagues.",
+        "counterexample": "Fairness does not require involvement in every dispute: sometimes refer a matter to the responsible person and return to your work."
+      },
+      {
+        "role": "Friend",
+        "example": "When a friend faces a difficult situation, asks what help they want, offers a feasible action and does not expect it to create an obligation to reciprocate.",
+        "counterexample": "An honest “I can't right now” can be better than an overloaded promise: close relationships allow support and personal boundaries."
+      }
+    ],
+    "shadows": [
+      {
+        "trigger": "Someone sharply rejects an opinion that seems fair and important to you.",
+        "reaction": "Respond indignantly, accuse the speaker of bad intentions and escalate conflict rather than discussing the facts.",
+        "consequence": "Both become defensive, the original question is lost and the relationship may suffer without a useful result.",
+        "action": "If tension rises, end the conversation, allow yourself time to calm down and return later to one fact.",
+        "question": "What specific fact violated an agreement, and what result do I want instead of winning an argument?"
+      },
+      {
+        "trigger": "An acquaintance mentions a difficult task but does not ask for advice or invite you to participate.",
+        "reaction": "Independently take on part of the work without clarifying whether help is wanted or checking your capacity.",
+        "consequence": "You may become overloaded, while the acquaintance feels intruded on or does not understand what help was expected.",
+        "action": "Ask whether help is needed, agree on a small scope and timeframe, or simply listen without additional commitments.",
+        "question": "What did the person actually ask for, and where is the boundary between support and interference?"
+      },
+      {
+        "trigger": "You helped a loved one, but they did not express the gratitude you expected and continued with their own affairs.",
+        "reaction": "Quietly resent them, tally favours and bring up accumulated expectations in an unexpected argument.",
+        "consequence": "Voluntary assistance becomes a hidden exchange whose rules the other person never knew.",
+        "action": "Express your own need for acknowledgement without blame, and clarify the scope and terms of future help in advance.",
+        "question": "What did I hope to receive in return, and was this condition openly discussed before I offered help?"
+      }
+    ]
+  }
+}

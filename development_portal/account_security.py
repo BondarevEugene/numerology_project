@@ -112,8 +112,7 @@ def export_account(conn, uid):
         "route", "numerology_reading", "change_goal", "change_review", "daily_focus_entry", "lila_game",
         "personality_checkin", "personality_experiment", "reflection_entry", "profile_ipip", "profile_ipip_draft",
         "profile_preferences", "num_library_save", "self_discovery_day", "numerology_observation",
-        "personality_map_selection", "num_email_address", "num_data_request", "decision_worksheet", "decision_revision",
-        "personality_hypothesis_observation", "development_vector",
+        "personality_map_selection", "num_email_address", "num_data_request",
     }
     output = {
         "format":"numerology-account-export-v1",
@@ -127,15 +126,6 @@ def export_account(conn, uid):
     output["records"]["change_goal_experiment"] = [dict(r) for r in conn.execute(
         "SELECT l.* FROM change_goal_experiment l JOIN change_goal g ON g.id=l.goal_id "
         "JOIN personality_experiment e ON e.id=l.experiment_id WHERE g.user_id=? AND e.user_id=?", (uid,uid))]
-    for table in ("development_vector_day", "development_vector_review"):
-        output["records"][table] = [dict(r) for r in conn.execute(
-            f"SELECT child.* FROM {table} child JOIN development_vector v ON v.id=child.vector_id WHERE v.user_id=?",
-            (uid,))]
-    # Delivery metadata belongs to the account; transport identifiers and tokens do not.
-    output["records"]["daily_advice_subscription"] = [dict(r) for r in conn.execute(
-        "SELECT number,timezone,minute,topics,first_day FROM daily_advice_subscription WHERE user_id=?", (uid,))]
-    output["records"]["daily_advice_attempt"] = [dict(r) for r in conn.execute(
-        "SELECT day,state FROM daily_advice_attempt WHERE user_id=?", (uid,))]
     output["records"]["orders"] = [dict(r) for r in conn.execute(
         "SELECT o.reference,o.product,o.amount_minor,o.currency,o.state,o.created,o.paid_at,s.birth "
         "FROM num_commerce_order o JOIN num_commerce_subject s ON s.reference=o.reference AND s.user_id=o.user_id "

@@ -1,6 +1,7 @@
 """Shared Russian Modern personality publication; only approved editorial JSON."""
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
@@ -19,6 +20,7 @@ from reportlab.platypus import Paragraph
 
 from numerology_bot.engine import calculate, digit_root
 from numerology_bot.personality_v2 import Personality
+from numerology_bot.report_locale import translate
 
 W, H = A4
 X = 44
@@ -31,6 +33,7 @@ LINE = "#4e626b"
 COLORS = ("#e3bf85", "#9eddd0", "#c4b5e3", "#99c5e3", "#e5a28e",
           "#dea5c0", "#9fb5e9", "#efc68a", "#b5c4df")
 NOTICE = "Символическая интерпретация. Не психологическая диагностика, прогноз или оценка здоровья."
+_LOCALE = ContextVar("numerology_report_locale",default="ru")
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,7 +78,7 @@ def _fonts():
 
 def _p(c, value, x, y, width=CW, *, size=12, leading=19, font="NumBody", color=INK, bottom=70):
     style = ParagraphStyle("num", fontName=font, fontSize=size, leading=leading, textColor=HexColor(color))
-    para = Paragraph(escape(str(value)).replace("\n\n", "<br/><br/>"), style)
+    para = Paragraph(escape(translate(str(value),_LOCALE.get())).replace("\n\n", "<br/><br/>"), style)
     _, height = para.wrap(width, H)
     if y - height < bottom:
         raise ValueError("Extended page does not fit")
@@ -232,8 +235,90 @@ def _cycle(c, editorial, y, accent):
     return y-225
 
 
+def _social_appendix(c, social, number, accent, start, total):
+    """Five additional editorial pages; counts and facts are separate from interpretation."""
+    if social["number"] != number:
+        raise ValueError("Social portrait number mismatch")
+
+    def block(label, body, y, *, size=11.6, leading=16.5):
+        y = _p(c, label, X, y, font="NumBold", size=12, leading=17, color=accent)-6
+        return _p(c, body, X, y, size=size, leading=leading)-13
+
+    def source(label, url, y):
+        y = _p(c, "Источник ↗ " + label, X, y, size=9, leading=13, color=accent, font="NumBold")
+        c.linkURL(url,(X,y-1,W-X,y+13),relative=0,thickness=0)
+        return y-9
+
+    def chapter(offset, title, subtitle):
+        _header(c,start+offset,number,accent,"Социальный портрет",total)
+        return _heading(c,title,subtitle,accent)
+
+    y=chapter(0,"Человек в обществе","Символический образ и наблюдаемые общественные процессы")
+    y=block("Социальная роль числа",social["social"],y)
+    p=social["population"]
+    y=block("Статистика рождения · не характеристика личности",
+            f"{format(p['total'], ',').replace(',', ' ')} зарегистрированных рождений в США, 1994–2003. Доля числа {number}: "
+            f"{format(100*p['counts'][number-1]/p['total'], '.2f').replace('.', ',')}%. Это частота рождения, а не распространённость черт характера.",y,size=10.5,leading=14.5)
+    maximum=max(p["counts"])
+    for i,count in enumerate(p["counts"],1):
+        _p(c,str(i),X,y,25,size=10,leading=13,font="NumBold" if i==number else "NumBody",color=accent if i==number else SOFT,bottom=65)
+        _box(c,X+26,y-11,CW-112,9,"#26353a",radius=4)
+        _box(c,X+26,y-11,(CW-112)*count/maximum,9,accent if i==number else "#688783",radius=4)
+        _p(c,f"{100*count/p['total']:.2f}%".replace(".",","),W-X-74,y,74,size=10,leading=13,font="NumBold" if i==number else "NumBody",bottom=65)
+        y-=19
+    y=_p(c,p["method"]+" Полосы масштабированы к максимальной частоте.",X,y-3,size=9,leading=13,color=SOFT)-8
+    y=source("FiveThirtyEight · CDC/NCHS, таблица по датам",p["source"],y)
+    y=block(social["social_stat"]["label"],social["social_stat"]["fact"],y,size=10,leading=14)
+    source("Проверяемый статистический источник",social["social_stat"]["url"],y)
+    c.showPage()
+
+    y=chapter(1,"Люди и исторические примеры","Совпадение числа: факты биографии отдельно от авторского ракурса")
+    for b in social["bios"]:
+        birth=date.fromisoformat(b["birth"])
+        y=_p(c,f"{b['name']} · {birth:%d.%m.%Y} → {number}",X,y,font="NumBold",size=15,leading=20,color=accent)-9
+        y=block("Документированные события",b["fact"],y)
+        y=block("Символическая параллель",b["analogy"],y)
+        y=source(b["source_label"],b["url"],y)-10
+        _line(c,X,y,W-X,y,LINE)
+        y-=15
+    for extra_source in social["sources"][4:]:
+        y=source(extra_source["label"],extra_source["url"],y)
+    _p(c,"Даты приведены так, как опубликованы в источниках. Примеры отобраны редакционно; нельзя переносить биографию на читателя или выводить причинную связь между датой и успехом.",X,y,size=10,leading=15,color=SOFT)
+    c.showPage()
+
+    y=chapter(2,"Проявление и реализация","Ресурсные и напряжённые реакции · реальные направления работы")
+    y=block("В плюсе · как проявляется ресурс",social["plus"],y)
+    y=block("В минусе · пример напряжения",social["minus"],y)
+    y=_p(c,"Профессии и направления для пробы",X,y,font="NumBold",size=13,leading=18,color=accent)-9
+    for i,item in enumerate(social["careers"],1):
+        y=_p(c,f"{i}. {item}",X,y,size=11.4,leading=16)-10
+    y=_p(c,"Это идеи для проверки интереса и компетенций, а не перечень подходящих по дате рождения профессий. Оцени реальные требования и условия.",X,y,size=10,leading=14,color=SOFT)-10
+    source("O*NET · самостоятельное исследование профессиональных интересов",social["sources"][1]["url"],y)
+    c.showPage()
+
+    y=chapter(3,"Из напряжения к опоре","Практики и увлечения · почему их можно попробовать")
+    y=_p(c,"Три короткие практики",X,y,font="NumBold",size=13,leading=18,color=accent)-9
+    for i,item in enumerate(social["practices"],1):
+        y=_p(c,f"0{i}  {item}",X,y,size=12,leading=17)-14
+    y=_p(c,"Три направления увлечений",X,y,font="NumBold",size=13,leading=18,color=accent)-9
+    for i,item in enumerate(social["hobbies"],1):
+        y=_p(c,f"0{i}  {item}",X,y,size=12,leading=17)-14
+    y=_p(c,"Это добровольные упражнения для самонаблюдения. Не лечение; при устойчивом сильном дистрессе или угрозе безопасности обратись за профессиональной или срочной помощью.",X,y,size=10,leading=14,color=SOFT)-10
+    source("ВОЗ · руководство по совладанию со стрессом",social["sources"][2]["url"],y)
+    c.showPage()
+
+    y=chapter(4,"Семья и близкие отношения","Поиск взаимности · построение совместного пространства")
+    y=block("Как знакомиться и выбирать партнёра",social["family_find"],y,size=12,leading=18)
+    y=block("Как проявляться в семье",social["family_build"],y,size=12,leading=18)
+    y=block("Обсудите вместе", "Как мы понимаем уважение? Как справедливо распределяем бытовые и финансовые обязанности? Как обозначаем личные границы и время для себя? Каким способом возвращаемся к разговору после конфликта?",y,size=11.5,leading=17)
+    y=_p(c,"Дата рождения не определяет совместимость, способность любить или безопасность отношений. Не терпите насилие и принуждение ради сохранения семьи.",X,y,size=10.5,leading=15,color=SOFT)-12
+    y=source("ВОЗ · социальные связи",social["sources"][3]["url"],y)
+    source("OpenStax · социализация, культура и социальная среда",social["sources"][0]["url"],y)
+    c.showPage()
+
+
 def render_extended(facts: ReportFacts, editorial: Personality, *, observations=(), first_step=(),
-                    portal_url=None, sample=False, extra_sections=(), short_description="") -> bytes:
+                    portal_url=None, sample=False, extra_sections=(), short_description="", social=None) -> bytes:
     """Ten designed pages. All eight stored sections appear in full; no font shrinking."""
     if facts.method not in {"day", "full_date"} or facts.number != editorial.number:
         raise ValueError("Report method / editorial mismatch")
@@ -247,9 +332,10 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
     c.setTitle("Numerology · Подробный портрет")
     c.setAuthor("OmniFactory")
     c.setSubject("Редакция 2 · символическая интерпретация")
+    total=15 if social else 10
     method = "День рождения" if facts.method == "day" else "Полная дата · архивный метод"
 
-    _header(c, 1, editorial.number, accent, "Обзор")
+    _header(c, 1, editorial.number, accent, "Обзор", total)
     _box(c, X, 454, CW, 300, DARK, radius=18)
     _avatar(c, W-X-112, 604, 89, editorial.number, "#9eddd0")
     _p(c, "ПОДРОБНЫЙ ОТЧЁТ  /  02", X+21, 729, CW-225, size=10, leading=14, font="NumBold", color="#e3bf85")
@@ -265,7 +351,7 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
     _p(c, "Отчёт раскрывает исходный архетип, матрицу, развитие, отношения и практические вопросы. В нём нет баллов характера, вердиктов или обещаний успеха.", X, y, size=11, leading=16)
     c.showPage()
 
-    _header(c, 2, editorial.number, accent, "Расчёт")
+    _header(c, 2, editorial.number, accent, "Расчёт", total)
     y = _heading(c, "Как получено число", method, accent)
     y = _card(c, "Метод и арифметика", formula, y, accent, 80)
     y = _p(c, "Частота цифр в психоматрице", X, y, size=16, leading=22, font="NumBold")-16
@@ -283,7 +369,7 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
     _p(c, "График показывает только количество цифр, присутствующих в используемой формуле психоматрицы. Это не измерение интеллекта, характера или способностей.", X, y, size=11, leading=16, color=SOFT)
     c.showPage()
 
-    _header(c, 3, editorial.number, accent, "Личность")
+    _header(c, 3, editorial.number, accent, "Личность", total)
     y = _heading(c, "Внутренний мир", "Мотивация · внутренние противоречия", accent)
     y = _section(c, editorial, 0, y, accent)
     y = _card(c, "Главная тема портрета", editorial.theme, y, accent, 92)
@@ -302,7 +388,7 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
             y = _p(c, body, X, y, size=11, leading=16)-10
     c.showPage()
 
-    _header(c, 4, editorial.number, accent, "Сила и тень")
+    _header(c, 4, editorial.number, accent, "Сила и тень", total)
     y = _heading(c, "Две стороны проявления", "Самонаблюдение вместо ярлыков", accent)
     y = _section(c, editorial, 1, y, accent)
     y = _section(c, editorial, 2, y, accent)
@@ -310,7 +396,7 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
         _triad(c, editorial.visual[:3], y, accent)
     c.showPage()
 
-    _header(c, 5, editorial.number, accent, "Отношения")
+    _header(c, 5, editorial.number, accent, "Отношения", total)
     y = _heading(c, "Связь с другими", "Общение · границы · конфликты", accent)
     y = _section(c, editorial, 3, y, accent)
     y = _card(c, "Что можно заметить", editorial.visual[3], y, accent, 78)
@@ -320,7 +406,7 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
         _card(c, "От факта к договорённости", "Я заметил… / Мне важно… / Как видишь это ты? / О чём нам удобно договориться? Это пример последовательности разговора, не характеристика партнёра.", y, accent, 125)
     c.showPage()
 
-    _header(c, 6, editorial.number, accent, "Реализация")
+    _header(c, 6, editorial.number, accent, "Реализация", total)
     y = _heading(c, "Работа и ресурсы", "Интересы · ответственность · результат", accent)
     y = _section(c, editorial, 4, y, accent)
     for heading, value in zip(("Когда помогает", "Когда мешает", "Что попробовать"), editorial.visual[3:], strict=True):
@@ -328,14 +414,14 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
     _p(c, "Решения о профессии, деньгах и здоровье принимай на основе фактов, навыков, обстоятельств и консультаций, а не числа рождения.", X, y, size=10, leading=15, color=SOFT)
     c.showPage()
 
-    _header(c, 7, editorial.number, accent, "Цикл")
+    _header(c, 7, editorial.number, accent, "Цикл", total)
     y = _heading(c, "Цикл развития", "Сохранённая последовательность из справочника", accent)
     y = _cycle(c, editorial, y, accent)
     y = _section(c, editorial, 5, y, accent)
     _p(c, "Цикл — символический порядок тем для размышления, а не календарное предсказание.", X, y, size=11, leading=16, color=SOFT)
     c.showPage()
 
-    _header(c, 8, editorial.number, accent, "Практика")
+    _header(c, 8, editorial.number, accent, "Практика", total)
     y = _heading(c, "От смысла к действию", "Пример ситуации и проверка собственного опыта", accent)
     y = _section(c, editorial, 6, y, accent)
     y = _section(c, editorial, 7, y, accent)
@@ -343,7 +429,7 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
     _p(c, "Вопрос не требует правильного ответа. Выбирай действие, которое безопасно и подходит к твоей реальной ситуации.", X, y, size=10.5, leading=16, color=SOFT)
     c.showPage()
 
-    _header(c, 9, editorial.number, accent, "Наблюдения")
+    _header(c, 9, editorial.number, accent, "Наблюдения", total)
     y = _heading(c, "Наблюдать, а не судить", "Личные факты отдельно от числовой трактовки", accent)
     if extra_sections:
         for title, body in extra_sections:
@@ -359,7 +445,7 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
         _card(c, "Как проверить совпадение с опытом", "Вспомни один недавний конкретный эпизод. Что произошло? Что ты сделал? Как реагировали другие? Что можно было сделать иначе? Сравни событие с трактовкой, включая то, что с ней не совпадает.", y, accent, 125)
     c.showPage()
 
-    _header(c, 10, editorial.number, accent, "Личный план")
+    _header(c, 10, editorial.number, accent, "Личный план", total)
     y = _heading(c, "Неделя осознанного действия", "Рабочий лист · добровольный эксперимент", accent)
     if first_step:
         for title, body in first_step:
@@ -381,10 +467,116 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
         y = _p(c, "Открыть портал Numerology", X, y, size=10, leading=14, font="NumBold", color=accent)
         c.linkURL(portal_url, (X, y-2, X+200, y+14), relative=0, thickness=0)
     c.showPage()
+    if social:
+        _social_appendix(c, social, editorial.number, accent, 11, total)
     c.save()
     return out.getvalue()
 
-def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(), sample=False, matrix_detail=()) -> bytes:
+def _patterns_appendix(c, facts, patterns, accent, start, total):
+    """Five chapters of reusable editorial text with only literal arithmetic."""
+    from numerology_bot.portrait_patterns import line_reading
+
+    def page(offset, title, subtitle):
+        _header(c, start+offset, facts.number, accent, "Жизненные проявления", total)
+        return _heading(c, title, subtitle, accent)
+
+    def block(title, body, y, *, size=11.7, leading=17):
+        y = _p(c,title,X,y,font="NumBold",size=12,leading=17,color=accent)-5
+        return _p(c,body,X,y,size=size,leading=leading)-12
+
+    y=page(0, "День рождения и его состав", "Один архетип · дополнительный символический ракурс")
+    day=patterns["days"][str(facts.birth.day)]
+    if day["number"] != facts.number:
+        raise ValueError("Day pattern mismatch")
+    _box(c,X,y-130,CW,130,DARK,LINE,14)
+    _p(c,f"{facts.birth.day:02d}",X+24,y-22,150,font="NumDisplay",size=42,leading=49,color=accent)
+    _p(c,"ДЕНЬ РОЖДЕНИЯ",X+24,y-86,160,size=9,leading=13,color=SOFT,font="NumBold")
+    _p(c,"→",X+188,y-42,70,font="NumBold",size=31,leading=39,color=accent)
+    _p(c,f"{facts.number:02d}",X+311,y-22,150,font="NumDisplay",size=42,leading=49,color=accent)
+    _p(c,"ЧИСЛО СОЗНАНИЯ",X+311,y-86,180,size=9,leading=13,color=SOFT,font="NumBold")
+    y -= 150
+    y=block("Арифметика",facts.formula(),y)
+    y=block(day["title"],day["body"],y)
+    y=block("Вопрос для самонаблюдения",day["question"],y)
+    _p(c,"День рождения может служить метафорой разных способов проявления одного архетипа. Это не отдельный расчёт личности и не установленная психологическая закономерность.",X,y,size=10.7,leading=16,color=SOFT)
+    c.showPage()
+
+    lines=line_reading(facts.counts,patterns)
+    for offset, items in ((1,lines[:4]),(2,lines[4:])):
+        y=page(offset,"Линии психоматрицы","Три ячейки в каждой линии · частоты, а не шкала способностей")
+        for item in items:
+            rail=104
+            side=26
+            for i,d in enumerate(item["digits"]):
+                xx=X+i*(side+4)
+                fill="#28494c" if facts.counts[d-1] else "#202d36"
+                _box(c,xx,y-44,side,44,fill,LINE,5)
+                _p(c,str(d),xx+5,y-5,side-7,size=10,leading=13,font="NumBold",color=accent,bottom=y-45)
+                _p(c,f"×{facts.counts[d-1]}",xx+4,y-22,side-6,size=8.3,leading=11,bottom=y-45)
+            x=X+rail
+            width=CW-rail
+            y=_p(c,item["title"],x,y,width,font="NumBold",size=12,leading=16,color=accent)-4
+            y=_p(c,item["meaning"],x,y,width,size=10.7,leading=14.6)-4
+            y=_p(c,item["reading"],x,y,width,size=10.7,leading=14.6)-4
+            y=_p(c,item["question"],x,y,width,size=10.2,leading=14,color=SOFT)-10
+            _line(c,X,y,W-X,y)
+            y-=10
+        _p(c,"Наличие цифры означает только её присутствие в вычислении. Пустая линия не говорит об отсутствии качества; вопрос остаётся приглашением к наблюдению.",X,y,size=9.5,leading=13.5,color=SOFT)
+        c.showPage()
+
+    row=patterns["roles"][str(facts.number)]
+    y=page(3,"Один образ — четыре роли","Конкретные ситуации и контрпримеры")
+    for item in row["roles"]:
+        y=_p(c,item["role"],X,y,size=13,leading=18,font="NumBold",color=accent)-4
+        y=_p(c,item["example"],X,y,size=11.3,leading=15.6)-4
+        y=_p(c,"Контрпример: "+item["counterexample"],X,y,size=10.5,leading=14.4,color=SOFT)-9
+        _line(c,X,y,W-X,y)
+        y-=10
+    c.showPage()
+
+    y=page(4,"Карта выхода из минуса","Триггер → реакция → последствия → альтернатива")
+    for idx,item in enumerate(row["shadows"],1):
+        y=_p(c,f"СИТУАЦИЯ {idx:02d}",X,y,font="NumBold",size=11,leading=15,color=accent)-4
+        for label,key in (("Триггер","trigger"),("Реакция","reaction"),
+                          ("Последствия","consequence"),("Альтернатива","action")):
+            y=_p(c,f"{label}: {item[key]}",X,y,size=10.5,leading=14.2)-3
+        y=_p(c,item["question"],X,y,size=10,leading=13.6,color=SOFT)-9
+        _line(c,X,y,W-X,y)
+        y-=9
+    c.showPage()
+
+
+def _voluntary_recap(c, facts, accent, page, total, observations, first_step, portal_url):
+    _header(c,page,facts.number,accent,"Личные заметки",total)
+    y=_heading(c,"Мой первый шаг","Добровольная рабочая страница, не результат расчёта",accent)
+    for label,value in observations:
+        y=_p(c,f"{label}: {value}/5",X,y,size=10.5,leading=15)-4
+    for title,body in first_step:
+        y=_p(c,title,X,y,font="NumBold",size=11,leading=16,color=accent)-3
+        y=_p(c,body,X,y,size=10.7,leading=15)-7
+    if first_step:
+        y=_p(c,"Источник практики ↗",X,y,size=10,leading=14,color=accent)
+        c.linkURL("https://doi.org/10.1016/S0065-2601(06)38002-1",(X,y-2,X+180,y+14),relative=0,thickness=0)
+        y-=12
+    if portal_url:
+        y=_p(c,"Открыть портал Numerology ↗",X,y,size=11,leading=16,font="NumBold",color=accent)
+        c.linkURL(portal_url,(X,y-2,X+230,y+16),relative=0,thickness=0)
+    c.showPage()
+
+
+def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(), sample=False, matrix_detail=(), social=None, patterns=None, observations=(), first_step=(), portal_url=None, pair=None, locale="ru") -> bytes:
+    if locale not in {"ru","uk","en"}:
+        raise ValueError("unsupported report language")
+    token=_LOCALE.set(locale)
+    try:
+        return _render_deep(facts,editorial,context_cases=context_cases,sample=sample,
+                            matrix_detail=matrix_detail,social=social,patterns=patterns,
+                            observations=observations,first_step=first_step,portal_url=portal_url,pair=pair)
+    finally:
+        _LOCALE.reset(token)
+
+
+def _render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(), sample=False, matrix_detail=(), social=None, patterns=None, observations=(), first_step=(), portal_url=None, pair=None) -> bytes:
     """Text-rich folios; one full chapter per section, with visible arithmetic."""
     if facts.method != "day" or facts.number != editorial.number:
         raise ValueError("Birth-day report mismatch")
@@ -392,7 +584,8 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
         raise ValueError("Incomplete codex")
     if len(facts.counts) != 9 or any(type(n) is not int or not 0 <= n <= 32 for n in facts.counts):
         raise ValueError("Invalid digit frequency")
-    total = 12 if matrix_detail else 10
+    base_total = 12 if matrix_detail else 10
+    total = base_total + (5 if social else 0) + (5 if patterns else 0) + (4 if pair else 0) + bool(observations or first_step or portal_url)
     if matrix_detail and (len(matrix_detail) != 9 or tuple(x["count"] for x in matrix_detail) != facts.counts):
         raise ValueError("Matrix detail mismatch")
     _fonts()
@@ -401,7 +594,7 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
     c = Canvas(out, pagesize=A4, pageCompression=1)
     c.setTitle("Numerology · Codex Personae")
     c.setAuthor("Yevhenii Bondariev · OmniFactory")
-    c.setSubject("Расширенный символический портрет — число дня рождения")
+    c.setSubject(translate("Расширенный символический портрет — число дня рождения",_LOCALE.get()))
 
     _header(c, 1, editorial.number, accent, "Обзор", total)
     _box(c, X, 528, CW, 218, DARK, radius=16)
@@ -451,7 +644,7 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
             cycle = "  →  ".join(f"{n} · {label}" for n,label in editorial.cycle)
             y = _p(c, cycle, X, y, font="NumBold", size=11.2, leading=16, color=accent)-14
         title, body = editorial.sections[index]
-        if title != heading:
+        if title != translate(heading,_LOCALE.get()):
             y = _p(c,title,X,y,font="NumBold",size=12.5,leading=18,color=accent)-9
         # Text stays readable and complete; paragraph boundaries are preserved.
         y = _p(c,body,X,y,size=12,leading=18.2,bottom=64)-18
@@ -530,5 +723,16 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
                 _p(c, "Пустая ячейка не означает отсутствие способности; повторения не подтверждают особый талант. Сопоставляй вопросы с опытом.",
                    x, y, width, size=10, leading=13.6, color=SOFT)
             c.showPage()
+    if social:
+        _social_appendix(c, social, editorial.number, accent, base_total+1, total)
+    if patterns:
+        _patterns_appendix(c,facts,patterns,accent,base_total+1+(5 if social else 0),total)
+    if pair:
+        from numerology_bot.paired_report import render_pair_pages
+        if pair["first"]["number"] != facts.number:
+            raise ValueError("pair appendix primary archetype mismatch")
+        render_pair_pages(c,pair,start=base_total+1+(5 if social else 0)+(5 if patterns else 0),total=total,accent=accent)
+    if observations or first_step or portal_url:
+        _voluntary_recap(c,facts,accent,total,total,observations,first_step,portal_url)
     c.save()
     return out.getvalue()

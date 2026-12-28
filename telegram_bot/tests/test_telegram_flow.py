@@ -264,7 +264,9 @@ async def _keyboard_interaction(lang, portal_url):
     bot = Bot("12345678:" + "x" * 35, session=session)
     dispatcher = Dispatcher()
     visits = Visits()
-    dispatcher.include_router(build_router(frozenset({20}), visits, portal_url=portal_url))
+    dispatcher.include_router(build_router(
+        frozenset({20}), visits, portal_url=portal_url, pair_depth_catalog=None,
+    ))
     seq = 0
 
     async def send(text=None, *, callback=None, markup=None):
@@ -309,9 +311,17 @@ async def _keyboard_interaction(lang, portal_url):
         assert isinstance(await send(callback=result.reply_markup.inline_keyboard[0][0].callback_data), SendDocument)
         bottom(await send(NAV_LABELS[lang][1]), MAIN_CHOICES[lang])
         bottom(await send(MAIN_CHOICES[lang][1][0]), ((NAV_LABELS[lang][1],),))
-        bottom(await send("17.02.2001"), ((NAV_LABELS[lang][1],),))
+        first_date = await send("17.02.2001")
+        if lang == "ru":
+            # The existing reply keyboard remains visible under the new
+            # explicit second-date consent card.
+            consent_button = first_date.reply_markup.inline_keyboard[0][0]
+            assert consent_button.callback_data.endswith(":consent")
+            await send(callback=consent_button.callback_data)
+        else:
+            bottom(first_date, ((NAV_LABELS[lang][1],),))
         compatibility = await send("23.03.2000")
-        assert len(compatibility.reply_markup.inline_keyboard) == 3
+        assert len(compatibility.reply_markup.inline_keyboard) == (5 if lang == "ru" else 3)
         bottom(await send(NAV_LABELS[lang][1]), MAIN_CHOICES[lang])
 
         # An already delivered legacy main menu keeps dispatching old callbacks.

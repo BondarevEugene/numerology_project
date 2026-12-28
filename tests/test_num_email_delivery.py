@@ -66,7 +66,7 @@ def test_verified_pdf_to_own_address_only(system):
     assert len(sent) == 1
     assert client.post(reading, data={**base, "email_consent": "1", "to": "other@example.test"}).status_code == 303
     assert len(sent) == 2 and sent[-1][0] == "owner@example.test"
-    assert len(PdfReader(BytesIO(sent[-1][4])).pages) == 12
+    assert len(PdfReader(BytesIO(sent[-1][4])).pages) == 22
     # A double click does not send twice.
     client.post(reading, data={**base, "email_consent": "1"})
     assert len(sent) == 2

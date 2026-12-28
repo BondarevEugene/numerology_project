@@ -44,9 +44,7 @@ SECTIONS = {
     "decisions": "Мои собственные выводы (текст)",
     "change_route": "Мои цели и месячные обзоры (текст)",
     "journal": "Дневник: частота чувств и тем (без текста)",
-    "decision_workshop": "Итоги мастерской решений (личный текст)",
 }
-MAX_WORKSHOP_PDF = 60
 PAPER = HexColor("#f5eedf")
 INK = HexColor("#312a24")
 ACCENT = HexColor("#395e59")
@@ -143,39 +141,6 @@ def selected_data(conn, uid, sections, start, end):
     if "journal" in sections:
         from self_discovery import journal_summary
         result["journal"] = journal_summary(conn, uid, start, end)
-    if "decision_workshop" in sections:
-        # Only reviewed choices, never original situation text or unchosen options.
-        completed = []
-        current_filter = "user_id=? AND julianday(reviewed_at)>=julianday(?) AND julianday(reviewed_at)<julianday(?)"
-        history_filter = ("user_id=? AND julianday(json_extract(snapshot,'$.reviewed_at'))>=julianday(?) "
-                          "AND julianday(json_extract(snapshot,'$.reviewed_at'))<julianday(?)")
-        total = conn.execute("SELECT COUNT(*) FROM decision_worksheet WHERE "+current_filter,
-                             timestamp_period).fetchone()[0]
-        total += conn.execute("SELECT COUNT(*) FROM decision_revision WHERE "+history_filter,
-                              timestamp_period).fetchone()[0]
-        for row in conn.execute(
-            "SELECT entry_id,options,chosen,reason,outcome,lesson,reviewed_at FROM decision_worksheet "
-            "WHERE "+current_filter+" ORDER BY julianday(reviewed_at) DESC,entry_id DESC LIMIT ?",
-            (*timestamp_period, MAX_WORKSHOP_PDF),
-        ):
-            completed.append((row["entry_id"], dict(row), json.loads(row["options"])))
-        for row in conn.execute(
-            "SELECT entry_id,snapshot FROM decision_revision WHERE "+history_filter+
-            " ORDER BY julianday(json_extract(snapshot,'$.reviewed_at')) DESC,entry_id DESC,revision DESC LIMIT ?",
-            (*timestamp_period, MAX_WORKSHOP_PDF),
-        ):
-            past = json.loads(row["snapshot"])
-            completed.append((row["entry_id"], past, past["options"]))
-        completed = sorted(completed, key=lambda item: item[1]["reviewed_at"], reverse=True)[:MAX_WORKSHOP_PDF]
-        result["decision_workshop"] = {
-            "total": total,
-            "situations": len({entry_id for entry_id, _, _ in completed}),
-            "rows": [
-                {"day": local_day(row["reviewed_at"]), "choice": options[row["chosen"]]["title"],
-                 "reason": row["reason"], "outcome": row["outcome"], "lesson": row["lesson"]}
-                for _, row, options in sorted(completed, key=lambda item: item[1]["reviewed_at"])
-            ],
-        }
     return result
 
 
@@ -1442,8 +1407,6 @@ def render_book(data, start, end, theme="modern", *, sample=False):
         elif key == "change_route":
             goals, reviews = data[key]
             count = f"Целей: {len(goals)} · обзоров: {len(reviews)}"
-        elif key == "decision_workshop":
-            count = f"Итогов: {len(data[key]['rows'])} из {data[key]['total']}"
         elif key == "journal":
             count = f"Дней с записью: {data[key]['total']}"
         else:
@@ -1678,26 +1641,6 @@ def render_book(data, start, end, theme="modern", *, sample=False):
                 graph.add(Rect(170, y, 260 * count / journal["total"], 11, fillColor=pal.ACCENT, strokeColor=None))
                 graph.add(String(440, y+3, str(count), fontName="NumBody", fontSize=9, fillColor=pal.INK))
             story.append(graph)
-    if "decision_workshop" in data:
-        chapter("Мои решения и их результаты", "07")
-        workshop = data["decision_workshop"]
-        add("Только собственные осмысленные итоги за выбранные даты. "
-            "Не включены черновики, исходные обстоятельства и невыбранные варианты.")
-        table([["Ситуаций в главе", "Осмысленных итогов в главе"],
-               [str(workshop["situations"]), str(len(workshop["rows"]))]], [243,243])
-        if workshop["total"] > len(workshop["rows"]):
-            add(f"Показаны {len(workshop['rows'])} последних итогов из {workshop['total']}. "
-                "Выбери более короткий период или выгрузи полный архив личных данных.", meta)
-        for i, row in enumerate(workshop["rows"], 1):
-            story.append(_record_header(i, row["day"], "Мой выбор", pal))
-            for key, title in (("choice","Что выбрал"),("reason","Почему"),("outcome","Что получилось"),
-                               ("lesson","Что понял")):
-                if row[key]:
-                    add(title, label)
-                    add(row[key], record)
-            story.append(Spacer(1, 8))
-        if not workshop["rows"]:
-            add("Нет осмысленных итогов в выбранном периоде.")
     doc.build(story, onFirstPage=page, onLaterPages=page)
     return out.getvalue()
 
@@ -1717,11 +1660,10 @@ def register(app, db):
                 or not set(sections) <= set(SECTIONS)
             ):
                 abort(400)
-            from numerology_admin import feature_enabled
-            if "journal" in sections and not feature_enabled(db, "personality"):
-                abort(404)
-            if "decision_workshop" in sections and not feature_enabled(db, "reflection"):
-                abort(404)
+            if "journal" in sections:
+                from numerology_admin import feature_enabled
+                if not feature_enabled(db, "personality"):
+                    abort(404)
             days = request.form.get("days", type=int)
             month = request.form.get("month", "")
             if not month and days not in {30, 90, 365}:
@@ -1770,6 +1712,5 @@ def register(app, db):
                 abort(400)
         from numerology_admin import feature_enabled
         sections = {key: label for key, label in SECTIONS.items()
-                    if (key != "journal" or feature_enabled(db, "personality"))
-                    and (key != "decision_workshop" or feature_enabled(db, "reflection"))}
+                    if key != "journal" or feature_enabled(db, "personality")}
         return render_template("development_book.html", sections=sections, month=month)

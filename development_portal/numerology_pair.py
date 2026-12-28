@@ -1,92 +1,36 @@
-"""A privacy-preserving comparison of two dates, using the existing legacy engine.
+"""A privacy-preserving comparison of two dates, using the same day-number engine as the individual portrait.
 
 The report is a transient view: no partner information is written to the
 portal database, session, Telegram, or an external service.
 """
+
 from __future__ import annotations
 
+import asyncio
+import logging
 import re
+import sqlite3
 from datetime import date
+from io import BytesIO
 
-# Existing conversation prompts from telegram_bot/numerology_bot/explorer.py.
-# They are deliberately independent of the numerical result.
-DIALOGUE = (
-    ("01", "Общение",
-     "Расскажите о недавнем недопонимании. Что каждый тогда услышал, а что хотел сказать?"),
-    ("02", "Близость и границы",
-     "Назовите по одному привычному способу сблизиться и по одному способу попросить пространство."),
-    ("03", "Совместные планы",
-     "Выберите одно общее дело. Запишите, кто начнёт, что значит «готово» и когда сверитесь."),
+from numerology_bot.paired_report import (  # noqa: F401 - public helper exports retained
+    DIALOGUE,
+    PAIR_TOPICS,
+    calculate_comparison,
+    compare_reports,
+    render_pair_pdf,
 )
 
-_DIGITS = "123456789"
+LOG = logging.getLogger(__name__)
 
 
 def _display_date(value: str) -> str:
-    """Redisplay only the bounded input format, rather than arbitrary POST data."""
     return value if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value) else ""
-
-
-def _count_symbols(matrix: dict, digit: str) -> int:
-    """Count the symbol itself; an empty cell (or historical dash) counts zero."""
-    return str(matrix.get(digit) or "").count(digit)
-
-
-def compare_reports(first: dict, second: dict) -> dict:
-    """Describe the literal two matrices, without compatibility metrics."""
-    rows = []
-    shared, first_only, second_only, absent = [], [], [], []
-    for digit in _DIGITS:
-        a = _count_symbols(first["matrix"], digit)
-        b = _count_symbols(second["matrix"], digit)
-        if a and b:
-            shared.append(digit)
-            state = "shared"
-            description = "Есть в обеих" if a != b else "Одинаковая частота"
-        elif a:
-            first_only.append(digit)
-            state, description = "first", "Только в первой"
-        elif b:
-            second_only.append(digit)
-            state, description = "second", "Только во второй"
-        else:
-            absent.append(digit)
-            state, description = "absent", "Нет в обеих"
-        rows.append({
-            "digit": digit, "first": a, "second": b,
-            "state": state, "description": description,
-        })
-    return {
-        "rows": rows, "shared": shared, "first_only": first_only,
-        "second_only": second_only, "absent": absent,
-    }
-
-
-def calculate_comparison(first: date, second: date, report_maker=None) -> dict:
-    """Keep both the full-date web portrait and day-based method distinct."""
-    from mind_logic import sum_digits
-
-    if report_maker is None:
-        from hr_v82 import make_report
-        report_maker = make_report
-
-    # Keep the archived pair calculation; do not read its constant score.
-    a, b = report_maker(first, second), report_maker(second)
-    return {
-        "first": a, "second": b,
-        "first_day": sum_digits(first.day),
-        "second_day": sum_digits(second.day),
-        "pair_arcane": a["pair"],
-        "first_full_sum": first.day + first.month + first.year,
-        "second_full_sum": second.day + second.month + second.year,
-        "first_day_raw": first.day, "second_day_raw": second.day,
-        "comparison": compare_reports(a, b),
-    }
 
 
 def register(app, _db):
     """Register on the existing app: its auth middleware supplies CSRF and headers."""
-    from flask import abort, render_template, request
+    from flask import abort, render_template, request, send_file
 
     @app.route("/pair", methods=["GET", "POST"])
     def numerology_pair():
@@ -94,7 +38,7 @@ def register(app, _db):
             abort(404)
 
         first_date = second_date = ""
-        error = result = None
+        error = result = pair_source = None
         consent = False
         if request.method == "POST":
             from hr_v82 import parse_birth
@@ -111,10 +55,47 @@ def register(app, _db):
                 except ValueError:
                     error = "Проверь обе даты: с 01.01.1900 по сегодняшний день."
                 else:
-                    result = calculate_comparison(first, second)
+
+                    async def editorial():
+                        try:
+                            rows, _ = await app.config["KNOWLEDGE_CATALOG"].get()
+                        except (
+                            OSError,
+                            sqlite3.Error,
+                            ValueError,
+                            KeyError,
+                            TypeError,
+                        ):
+                            from numerology_bot.knowledge_store import seed_rows
+
+                            LOG.warning(
+                                "Pair portrait knowledge unavailable; using approved embedded release"
+                            )
+                            rows = seed_rows()
+                        patterns, source = await app.config["PATTERNS_CATALOG"].get()
+                        depth, depth_source = await app.config["PAIR_DEPTH_CATALOG"].get()
+                        return rows, patterns["pairs"], depth, "neon" if source == depth_source == "neon" else "reserve"
+
+                    rows, pairs, depth, pair_source = asyncio.run(editorial())
+                    result = calculate_comparison(first, second, rows, pairs, depth)
+                    if request.form.get("action") == "pdf":
+                        return send_file(
+                            BytesIO(render_pair_pdf(result)),
+                            mimetype="application/pdf",
+                            as_attachment=True,
+                            download_name="Numerology-pair.pdf",
+                            max_age=0,
+                        )
 
         return render_template(
-            "numerology_pair.html", result=result, error=error,
-            first_date=first_date, second_date=second_date, consent=consent,
-            today=date.today().isoformat(), dialogue=DIALOGUE,
+            "numerology_pair.html",
+            result=result,
+            error=error,
+            first_date=first_date,
+            second_date=second_date,
+            consent=consent,
+            today=date.today().isoformat(),
+            dialogue=DIALOGUE,
+            pair_topics=PAIR_TOPICS,
+            pair_source=pair_source,
         ), 400 if error else 200

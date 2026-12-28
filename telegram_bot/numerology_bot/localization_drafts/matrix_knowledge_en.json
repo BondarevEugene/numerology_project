@@ -1,0 +1,74 @@
+{
+  "1": {
+    "title": "Will and independence",
+    "meaning": "In this tradition, the first cell concerns initiative, personal boundaries, and taking responsibility for one's choices.",
+    "empty": "Independence is presented as an area for development. Start with this question: when do I leave choices to others even though I could decide for myself? Practise stating one preference of your own without making excuses.",
+    "one": "The symbolic focus is personal initiative. Notice when your initiative comes naturally and when it needs support. Choose a small task whose outcome depends on you.",
+    "two": "The focus is willpower in cooperation. Notice the balance between independence and cooperation. Try making a decision after listening to your partner first.",
+    "many": "The traditional emphasis is a strong expression of will. Explore whether the wish to lead becomes a habit of deciding for others. Leave a choice to someone else whenever it is theirs to make."
+  },
+  "2": {
+    "title": "Resources and interaction",
+    "meaning": "Symbolically, two is associated with exchanging attention, offering support, communicating, and recovering one's strength.",
+    "empty": "Recovery is presented as an area for observation. Notice which events leave you needing rest and which make you feel engaged. The absence of a two does not mean a lack of energy or illness.",
+    "one": "The focus is finding your own rhythm. Choose one way to alternate social time with time for yourself. Compare how you actually feel on different days.",
+    "two": "The focus is reciprocity and distributing resources. Think about how you ask for support and how you offer it to others. Agree on reciprocity without obliging either side to guess the other's needs.",
+    "many": "The focus is activity and the risk of scattered attention. Check whether you spread your attention across many tasks at the expense of rest. Plan a break and use the time you free up deliberately."
+  },
+  "3": {
+    "title": "Learning and systematic thinking",
+    "meaning": "The third cell evokes curiosity, the search for patterns, and working with information.",
+    "empty": "Organising information is presented as an area for development. Explore how you learn best: through an example, a conversation, or independent inquiry. An empty cell says nothing about intelligence.",
+    "one": "The focus is intellectual curiosity. Choose an interesting question, find two sources, and formulate a conclusion in your own words.",
+    "two": "The focus is linking knowledge and practice. Combine curiosity with verification: distinguish observation from assumption and explain the pattern you found to someone else.",
+    "many": "The focus is depth of analysis and possible overload from details. Interest in details helps as long as it does not prevent action. Decide what information is enough for the next reversible step."
+  },
+  "4": {
+    "title": "Order and care for the body",
+    "meaning": "In this tradition, four refers to everyday rhythm, stable habits, and respect for your own limits.",
+    "empty": "Stable habits are presented as a development theme. Notice where your routine gets in the way and where it helps. Do not draw conclusions about physical health from a number; use facts and actual needs.",
+    "one": "The focus is creating your own structure. Choose one manageable habit that is convenient to repeat and find out what helps you sustain it.",
+    "two": "The focus is balancing rhythm and flexibility. Observe the balance between order and flexibility: which rules serve your goals, and which could be reconsidered?",
+    "many": "The focus is the importance of structure. Check whether order has become an end in itself. Make room for rest and changes to your plan without feeling that you have failed."
+  },
+  "5": {
+    "title": "Logic and intuitive choice",
+    "meaning": "The fifth cell represents weighing arguments, feelings, and the consequences of decisions.",
+    "empty": "Thinking through choices is presented as a theme for reflection. Try writing facts, feelings, and questions separately. The absence of five does not imply an inability to think logically.",
+    "one": "The focus is connecting arguments with decisions. Before deciding, name one argument for, one against, and one unknown detail.",
+    "two": "The focus is checking intuition against facts. Compare your first impression with observable facts; change your view if necessary.",
+    "many": "The focus is extensive reflection and confidence in conclusions. Check whether you mistake confidence for accuracy. Ask yourself what evidence could disprove your initial assumption."
+  },
+  "6": {
+    "title": "Craft and completion",
+    "meaning": "Symbolically, six concerns work, tangible results, quality, and applying skills.",
+    "empty": "Turning ideas into action is presented as a theme for reflection. Choose a small task with a clear outcome. An empty cell says nothing about diligence or talent.",
+    "one": "The focus is concrete action. Agree with yourself on what counts as completing a task and carry it through to that point.",
+    "two": "The focus is steady work and quality. Compare the quality of the result with the time spent. Make a habit of noting what you learned along the way.",
+    "many": "The focus is intensity of work and attention to detail. Attention to detail can become a reason to keep refining indefinitely. Finish a useful version first, then improve it based on feedback."
+  },
+  "7": {
+    "title": "Experience and opportunities",
+    "meaning": "The seventh cell is associated with seeking opportunities, learning from experience, and relating to uncertainty.",
+    "empty": "Dealing with uncertainty is presented as a theme for reflection. Recall a situation in which the outcome depended on preparation, chance, and other people's choices. The absence of seven does not predict bad luck.",
+    "one": "The focus is learning through experimentation. Choose a small experiment with a reversible outcome and write down what you learned.",
+    "two": "The focus is attentiveness to opportunities. Distinguish an opportunity from a guarantee. Decide what can be checked in advance and what will become clear only after taking action.",
+    "many": "The focus is the search for coincidences and patterns. Do not mistake coincidence for a pattern. Check an alternative explanation and assess the risk before making a choice."
+  },
+  "8": {
+    "title": "Responsibility and management",
+    "meaning": "Eight symbolises how commitments, resources, rules, and influence over a shared outcome are handled.",
+    "empty": "The limits of responsibility are presented as a theme for reflection. Check which commitments you chose yourself and which you accepted out of habit. An empty cell does not indicate a lack of responsibility.",
+    "one": "The focus is accepting commitments. Define the boundaries of one commitment: the outcome, the deadline, and whose help is needed.",
+    "two": "The focus is management and cooperation. Compare trust and control. Delegate a small task after agreeing on the outcome and feedback.",
+    "many": "The focus is controlling resources and being responsible for others. Observe whether you take too many decisions upon yourself. Retain responsibility for the outcome while leaving others free to choose how they carry it out."
+  },
+  "9": {
+    "title": "Memory and reconsideration",
+    "meaning": "In this tradition, the ninth cell concerns working with experience, retaining information, and changing one's views.",
+    "empty": "Handling information is presented as a theme for reflection. Use notes or a calendar where helpful. The absence of nine does not imply poor memory or low ability.",
+    "one": "The focus is making sense of experience. After an important event, write down one conclusion and one question that remains open.",
+    "two": "The focus is preserving and updating knowledge. Compare an earlier understanding with new experience. What has remained useful, and what is worth reconsidering?",
+    "many": "The focus is the significance of accumulated experience. Distinguish memories from present circumstances. Choose one experience that can be applied today without automatically repeating an old response."
+  }
+}

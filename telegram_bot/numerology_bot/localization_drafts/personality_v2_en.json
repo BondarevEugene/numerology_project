@@ -1,0 +1,596 @@
+[
+  {
+    "number": 1,
+    "locale": "en",
+    "revision": 2,
+    "title": "Leader / Pioneer",
+    "content": {
+      "theme": "Initiative • independence • responsibility",
+      "motto": "Not only to be first, but to create a direction in which others can grow.",
+      "cycle": [
+        {
+          "number": 1,
+          "label": "Strategy and management"
+        },
+        {
+          "number": 4,
+          "label": "Ideas and the team"
+        },
+        {
+          "number": 7,
+          "label": "Moving towards the goal"
+        }
+      ],
+      "sections": {
+        "inner": {
+          "title": "Inner structure",
+          "body": "At the centre of this portrait is a need to choose one's own direction. The opportunity to start from scratch, make a decision, and see an idea grow into a common undertaking is inspiring. Recognition matters not only as status: it can mean that one's efforts are seen and the direction is clear to others. An inner tension lies between freedom and the need for close relationships in which responsibility can be shared without losing individuality."
+        },
+        "strength": {
+          "title": "Strength in expression",
+          "body": "Determination, independence, courage to take the first step, the ability to give a team a clear goal and protect people for whom one has accepted responsibility. Mature initiative does not demand constant displays of superiority: it shows in listening to objections, acknowledging mistakes, and giving others the right to act."
+        },
+        "shadow": {
+          "title": "Shadow and early warning signs",
+          "body": "Determination turns into pressure when another person's opinion is perceived as a challenge. Possible signs for reflection include interrupting, deciding for loved ones, avoiding criticism, and abandoning an entire project after a disagreement. A display of self-confidence sometimes conceals reluctance to show uncertainty or ask for help."
+        },
+        "relationships": {
+          "title": "Relationships and conflicts",
+          "body": "Respect for freedom and the ability to negotiate as equals matter. Care should not become imposing goals on other people. Instead of saying \"I know what's best,\" ask \"How do you want to resolve this? How can I help?\" Attention and gifts do not replace consent, presence, and vulnerability."
+        },
+        "realization": {
+          "title": "Fulfilment and material life",
+          "body": "Leadership roles and launching new processes can be interesting subjects to explore in experience: managing, organising a project, and taking responsibility for the outcome. This is not a career prescription. In financial decisions, distinguish personal success, project sustainability, and status; check actual resources and your team's views before expanding commitments."
+        },
+        "growth": {
+          "title": "Transition to development",
+          "body": "The 1→4→7 cycle preserves a progression from strategy through a common idea to implementation. In practice: define a goal, ask someone else to suggest an alternative, then agree on one reversible step. Afterwards, ask what was achieved because of the participants, not just your own initiative."
+        },
+        "situation": {
+          "title": "A life situation",
+          "body": "The team challenges your idea. Instead of immediately abandoning the project or issuing an order, write down two objections. Choose an experiment that tests one of them. A week later, examine what the result showed rather than who was right."
+        },
+        "reflection": {
+          "title": "Questions for reflection",
+          "body": "Where am I making a decision for someone rather than leaving it to them? What prevents me from asking for help? Which goal currently unites instead of dividing?"
+        }
+      },
+      "visual": {
+        "strength": "Initiative",
+        "shadow": "Pressure",
+        "growth": "Listen and unite",
+        "example_helpful": "I decide for myself",
+        "example_excess": "I decide for others",
+        "example_action": "Ask the team for their views"
+      }
+    }
+  },
+  {
+    "number": 2,
+    "locale": "en",
+    "revision": 2,
+    "title": "Diplomat / Peacemaker",
+    "content": {
+      "theme": "Understanding • partnership • self-reliance",
+      "motto": "Maintain connection without losing your own voice.",
+      "cycle": [
+        {
+          "number": 2,
+          "label": "Partnership and execution"
+        },
+        {
+          "number": 5,
+          "label": "Communication"
+        },
+        {
+          "number": 8,
+          "label": "Understanding processes"
+        }
+      ],
+      "sections": {
+        "inner": {
+          "title": "Inner structure",
+          "body": "This portrait centres on understanding: a wish to grasp how a process works, why people act as they do, and how dependable a connection is. Where things are clear, it is easier to act confidently and notice nuances. A tension arises between the value of agreement and personal choice: trying to understand everyone may leave your own wishes unspoken."
+        },
+        "strength": {
+          "title": "Strength in expression",
+          "body": "Attention to nuance, the ability to connect different perspectives, patiently explain things, and carry out what was agreed. Diplomacy becomes especially useful when someone does more than smooth over an argument: they make both sides' interests visible and help arrive at a specific solution."
+        },
+        "shadow": {
+          "title": "Shadow and early warning signs",
+          "body": "Doubts can replace choice, and attentiveness can turn into a habit of guessing other people's expectations. Signs include agreeing before assessing your capacity, endlessly seeking advice, and expecting someone else to make the final decision. Do not confuse reflection with diagnosis: severe or prolonged emotional states are not explained by a number."
+        },
+        "relationships": {
+          "title": "Relationships and conflicts",
+          "body": "Trust grows where both parties can calmly say no. You do not need to tolerate unsatisfying relationships to preserve peace. One practical skill is to state your need, clarify your partner's need, then propose an option that takes both into account. If agreement proves impossible, respectful disagreement is acceptable too."
+        },
+        "realization": {
+          "title": "Fulfilment and material life",
+          "body": "Working with people, consulting, supporting complex processes, and coordinating may be ways to explore your interests. Do not reject a leadership role merely to avoid responsibility. In a joint budget or project, explicitly agree on contributions, deadlines, and conditions rather than hoping your partner will understand everything automatically."
+        },
+        "growth": {
+          "title": "Transition to development",
+          "body": "The 2→5→8 cycle links cooperation, communication, and understanding details. In practice: make one decision without waiting for others' approval, communicate it to those involved, and check the actual consequences. Understanding thus supports action rather than becoming a reason to postpone it."
+        },
+        "situation": {
+          "title": "A life situation",
+          "body": "A colleague proposes a deadline that would require giving up personal plans. State your constraint first, then clarify what really needs to be completed earlier. Offer two realistic alternatives, but don't agree to something you cannot deliver."
+        },
+        "reflection": {
+          "title": "Questions for reflection",
+          "body": "What do I want when nobody prompts me? Which decision can I make today on my own? Where has compromise become self-denial?"
+        }
+      },
+      "visual": {
+        "strength": "Understanding",
+        "shadow": "Losing one's voice",
+        "growth": "Choose independently",
+        "example_helpful": "I hear both sides",
+        "example_excess": "I yield against my wishes",
+        "example_action": "State your own need"
+      }
+    }
+  },
+  {
+    "number": 3,
+    "locale": "en",
+    "revision": 2,
+    "title": "Creator / Organiser",
+    "content": {
+      "theme": "Knowledge • analysis • sharing experience",
+      "motto": "Turn knowledge into action and help into someone else's independence.",
+      "cycle": [
+        {
+          "number": 3,
+          "label": "Knowledge and mentorship"
+        },
+        {
+          "number": 6,
+          "label": "Creativity and wisdom"
+        },
+        {
+          "number": 9,
+          "label": "Service and completion"
+        }
+      ],
+      "sections": {
+        "inner": {
+          "title": "Inner structure",
+          "body": "In this interpretation, a person seeks clarity through knowledge: they are interested not just in a fact, but in seeing connections, causal systems, and ways to apply them. Learning can be enjoyable in itself. The tension is that a desire to understand more sometimes creates the impression that one understands someone better than they understand themselves."
+        },
+        "strength": {
+          "title": "Strength in expression",
+          "body": "Curiosity, analytical ability, the capacity to organise complexity, explain it clearly, and convert accumulated experience into teaching. The creative side shows when knowledge is combined into a new project; care shows when helping others expands their capabilities."
+        },
+        "shadow": {
+          "title": "Shadow and early warning signs",
+          "body": "Excessive analysis can postpone a decision. Confidence in knowledge can turn into lecturing, dismissing others' experience, and unsolicited assistance. Signs include correcting people before hearing them out, collecting more material instead of practising, and promising project outcomes without assessing resources. If enthusiasm makes stopping hard, pause and assess actual risks."
+        },
+        "relationships": {
+          "title": "Relationships and conflicts",
+          "body": "An explanation is not always what a loved one needs. Asking \"Do you want advice, or would you like me to listen?\" is a simple way to distinguish care from control. Even a valid argument does not solve everything; respecting another person's feelings and circumstances makes knowledge useful."
+        },
+        "realization": {
+          "title": "Fulfilment and material life",
+          "body": "Research, analysis, education, organising information, and creating learning materials reflect themes in the original text. Choose a field based on actual interests and skills. In projects, measure not the quantity of knowledge collected but a concrete result: which question was answered, what can be checked, and who could reproduce the work."
+        },
+        "growth": {
+          "title": "Transition to development",
+          "body": "The 3→6→9 cycle: knowledge becomes creative transmission, then a completed useful undertaking. Choose one idea, create a brief illustrative example, offer it when requested, and find out how helpful it was."
+        },
+        "situation": {
+          "title": "A life situation",
+          "body": "A friend faces the same problem for a third time. Do not rush to lecture them. Ask what they have already tried, suggest one option, then let them assess the outcome independently. If advice is unwanted, do not impose it."
+        },
+        "reflection": {
+          "title": "Questions for reflection",
+          "body": "What have I applied today from what I learned? When is it difficult for me to admit I do not know something? Does my advice help, or take away another person's right to choose?"
+        }
+      },
+      "visual": {
+        "strength": "Knowledge",
+        "shadow": "Lecturing",
+        "growth": "Share experience when requested",
+        "example_helpful": "I explain complex ideas",
+        "example_excess": "I give unsolicited advice",
+        "example_action": "Ask first"
+      }
+    }
+  },
+  {
+    "number": 4,
+    "locale": "en",
+    "revision": 2,
+    "title": "Systems Builder / Emperor",
+    "content": {
+      "theme": "Innovation • fairness • implementation",
+      "motto": "Bring the idea down to earth and turn it into a real result.",
+      "cycle": [
+        {
+          "number": 4,
+          "label": "Initial idea and state"
+        },
+        {
+          "number": 7,
+          "label": "Creating something new"
+        },
+        {
+          "number": 1,
+          "label": "Strategy and implementation"
+        }
+      ],
+      "sections": {
+        "inner": {
+          "title": "Inner structure",
+          "body": "At the core of this image is a need to create something new, see alternatives, and feel that events align with important principles. Ideas may arise faster than they can take shape. The tension between imagination and the need to act becomes a source of growth: innovation gains strength when thought takes form."
+        },
+        "strength": {
+          "title": "Strength in expression",
+          "body": "Creativity, the ability to see a familiar problem from a new angle, persistence in seeking solutions, and attention to fairness. Structure and discipline help ideas take shape rather than constrain them. Distinguish personal values from universal rules to which everyone must submit."
+        },
+        "shadow": {
+          "title": "Shadow and early warning signs",
+          "body": "Ideas remain stuck in the mind when attention turns to arguing about how other people should behave. Possible signs include dividing people into right and wrong, starting a new project as soon as the previous one encounters difficulty, and waiting for a perfect state before beginning. Sadness and fatigue do not in themselves indicate \"wrong energy.\""
+        },
+        "relationships": {
+          "title": "Relationships and conflicts",
+          "body": "Partnerships are easier to maintain when common goals are clearly stated and distinguished from personal ones. In disagreement, try discussing a specific action rather than judging the person as a whole. Your sense of fairness may be an important guide, but it does not remove the need to hear another perspective."
+        },
+        "realization": {
+          "title": "Fulfilment and material life",
+          "body": "Creative, project-based, and organisational tasks offer room to test an idea. A small prototype, clear deadline, and feedback are useful when developing a project. Stability is not the opposite of innovation: it can be the infrastructure that makes a bold idea achievable."
+        },
+        "growth": {
+          "title": "Transition to development",
+          "body": "The 4→7→1 cycle preserves the sequence in the original text. Choose an idea and describe it in one sentence, make a small prototype, then specify the goal, resources, and deadline. For recovery, choose comfortable activity and rest based on your actual condition rather than your birth number."
+        },
+        "situation": {
+          "title": "A life situation",
+          "body": "You notice an unfair or inefficient rule. Instead of arguing endlessly, define the specific problem, suggest a safe alternative process, and ask to test it on a small task."
+        },
+        "reflection": {
+          "title": "Questions for reflection",
+          "body": "Which of my ideas am I ready to test this week? Where does judging another person interfere with the work? What do I want to change, and which small step is already within my power?"
+        }
+      },
+      "visual": {
+        "strength": "Innovation",
+        "shadow": "Endless ideas",
+        "growth": "Implement and test",
+        "example_helpful": "I create a new approach",
+        "example_excess": "I argue instead of acting",
+        "example_action": "Make a prototype"
+      }
+    }
+  },
+  {
+    "number": 5,
+    "locale": "en",
+    "revision": 2,
+    "title": "Teacher / Traditionalist",
+    "content": {
+      "theme": "Logic • freedom • communication and expansion",
+      "motto": "Expand opportunities while maintaining focus and respecting differences.",
+      "cycle": [
+        {
+          "number": 5,
+          "label": "Expansion and understanding"
+        },
+        {
+          "number": 8,
+          "label": "Work and process control"
+        },
+        {
+          "number": 2,
+          "label": "Delegation and partnership"
+        }
+      ],
+      "sections": {
+        "inner": {
+          "title": "Inner structure",
+          "body": "This portrait centres on freedom of movement and a desire to make events clear, orderly, and understandable. Interest may increase when there are new connections, ideas, people, and opportunities to develop a project that is already working. Inner conflict arises when the wish to expand meets the need to stay in one direction over time."
+        },
+        "strength": {
+          "title": "Strength in expression",
+          "body": "Practicality, logic, the ability to explain complex matters to several parties, and building mutual understanding. This image is especially expressive as a connecting link: noticing new opportunities, reaching agreements, bringing people together, and helping an idea spread. Freedom becomes productive when grounded in accepted commitments."
+        },
+        "shadow": {
+          "title": "Shadow and early warning signs",
+          "body": "Clarity turns into dogmatism when one's division into \"right\" and \"wrong\" is the only acceptable one. Possible signs include reacting painfully to differences, changing a project before achieving results, jumping between contacts, and justifying promises on the grounds of freedom. Not every disagreement constitutes disrespect."
+        },
+        "relationships": {
+          "title": "Relationships and conflicts",
+          "body": "A need for independence does not rule out closeness. Clear agreements help each person distinguish their boundaries and shared commitments. When resentment arises, separate the observable fact from its interpretation: what did the person do, what meaning did I give it, and what do I want to clarify?"
+        },
+        "realization": {
+          "title": "Fulfilment and material life",
+          "body": "Communication, promotion, project development, and sales are themes in the original text. Explore these through experience, not promises of good fortune. Before expanding a project, check actual demand, costs, and your ability to complete existing commitments. Do not make financial decisions based on the symbolic interpretation."
+        },
+        "growth": {
+          "title": "Transition to development",
+          "body": "The 5→8→2 cycle: expansion is grounded in deeper understanding and control, then reinforced through partnership. Choose one project, define how you will complete the next stage, and check whether other participants understand the agreement in the same way."
+        },
+        "situation": {
+          "title": "A life situation",
+          "body": "An attractive opportunity appears, but your current task remains unfinished. Write down the idea, set a deadline for reviewing it, and complete one required stage today. Then decide whether switching is actually justified."
+        },
+        "reflection": {
+          "title": "Questions for reflection",
+          "body": "What do I call freedom: the ability to choose, or escape from obligations? Which differences can I accept? What do I want to finish before expanding?"
+        }
+      },
+      "visual": {
+        "strength": "Communication",
+        "shadow": "Dogmatism",
+        "growth": "Maintain focus",
+        "example_helpful": "I bring people together",
+        "example_excess": "I change plans too soon",
+        "example_action": "Finish one stage"
+      }
+    }
+  },
+  {
+    "number": 6,
+    "locale": "en",
+    "revision": 2,
+    "title": "Partner / Aesthete",
+    "content": {
+      "theme": "Comfort • love • wisdom and completion",
+      "motto": "Create beauty and care without postponing the completion of important work.",
+      "cycle": [
+        {
+          "number": 6,
+          "label": "Wisdom and results"
+        },
+        {
+          "number": 9,
+          "label": "Action and completion"
+        },
+        {
+          "number": 3,
+          "label": "New knowledge"
+        }
+      ],
+      "sections": {
+        "inner": {
+          "title": "Inner structure",
+          "body": "This image expresses a wish to live where there is warmth, beauty, quality, and intimacy. Enjoyment can inspire, and attention to others' well-being can create a harmonious atmosphere. A tension appears when the pursuit of pleasant experiences displaces unpleasant but necessary stages of work."
+        },
+        "strength": {
+          "title": "Strength in expression",
+          "body": "A sense of form, the ability to make surroundings more convenient, creative perspectives, attention to relationships, and sharing experience without pressure. Mature care is expressed not only in pleasant impressions but in reliability: agreements are fulfilled, and the result becomes useful and complete."
+        },
+        "shadow": {
+          "title": "Shadow and early warning signs",
+          "body": "Searching for harmony can turn into avoiding difficult conversations or choices. Seeking comfort can become a reason for constant delays. Signs include waiting for inspiration, collecting many beautiful alternatives, fearing completion because the work is imperfect, and taking on more contacts and tasks than one can realistically maintain."
+        },
+        "relationships": {
+          "title": "Relationships and conflicts",
+          "body": "The need for love and beauty in relationships matters but does not require abandoning independence. Distinguish love for a person from wishing to preserve an ideal image. Discuss unpleasant matters calmly and concretely; a request for personal space is not automatically a rejection."
+        },
+        "realization": {
+          "title": "Fulfilment and material life",
+          "body": "Creativity, designing convenient processes, mentoring, and improving the quality of an environment correspond to themes in the original text. Choose possible development paths based on actual interests. In a project, define the boundary between investing in quality and endlessly improving; consider budget, deadlines, and actual benefit."
+        },
+        "growth": {
+          "title": "Transition to development",
+          "body": "The 6→9→3 cycle: pursuit of an outcome is connected with action, and completion supplies material for new learning. Practise choosing one task you have started, defining \"good enough,\" finishing it, and recording one useful lesson."
+        },
+        "situation": {
+          "title": "A life situation",
+          "body": "The project is almost entirely satisfactory, but you want to redo some details yet again. Identify changes that genuinely affect quality, set a deadline, and finish the current version. Record further improvements for the next stage."
+        },
+        "reflection": {
+          "title": "Questions for reflection",
+          "body": "What brings me joy without undermining existing commitments? Where does pursuing perfection obstruct completion? What kind of support helps another person become more independent?"
+        }
+      },
+      "visual": {
+        "strength": "Harmony",
+        "shadow": "Postponement",
+        "growth": "Finish important work",
+        "example_helpful": "I create comfort",
+        "example_excess": "I avoid discomfort",
+        "example_action": "Define \"done\""
+      }
+    }
+  },
+  {
+    "number": 7,
+    "locale": "en",
+    "revision": 2,
+    "title": "Mover / Charioteer",
+    "content": {
+      "theme": "Speed • independence • discipline and clarity",
+      "motto": "Give movement direction and intensity a reasonable rhythm.",
+      "cycle": [
+        {
+          "number": 7,
+          "label": "Implementation and recognition"
+        },
+        {
+          "number": 1,
+          "label": "Strategy"
+        },
+        {
+          "number": 4,
+          "label": "Ideas and creativity"
+        }
+      ],
+      "sections": {
+        "inner": {
+          "title": "Inner structure",
+          "body": "Dynamics matter in this portrait: a wish to see an idea become a result rather than remain an intention. Independence can strengthen willingness to seek an unconventional path. Tension arises between speed and clarity: a powerful desire to move forward does not always mean a direction has already been chosen."
+        },
+        "strength": {
+          "title": "Strength in expression",
+          "body": "Courage to begin, energy for movement, quick adaptation, and the ability to unstick a stalled project. With discipline and a clear goal, initiative helps create something new instead of merely increasing activity. Recognition becomes a welcome consequence of purposeful work rather than the only criterion."
+        },
+        "shadow": {
+          "title": "Shadow and early warning signs",
+          "body": "Speed can turn into impulsiveness, independence into rejecting feedback, and striving for results into working without rest. Signs include doing several incompatible things at once, accepting commitments without a plan, and confusing busyness with progress. You do not need to test yourself by deliberately creating crises."
+        },
+        "relationships": {
+          "title": "Relationships and conflicts",
+          "body": "A fast pace need not be shared by the people around you. Instead of demanding an immediate response, agree on a deadline. When tension arises, pause and resume the conversation at an agreed time. This preserves both freedom and respect for the relationship."
+        },
+        "realization": {
+          "title": "Fulfilment and material life",
+          "body": "Project tasks, implementing solutions, and exploring new approaches can offer room for initiative. It helps to define direction, resource constraints, and review points in advance. For financial or work decisions, do not rely on a feeling of speed: compare alternatives and the actual cost of mistakes."
+        },
+        "growth": {
+          "title": "Transition to development",
+          "body": "The 7→1→4 cycle: movement and a quick result, followed by strategy and then creating something new. Pick one task, write down a success criterion, and reserve a realistic working interval and a break. Afterwards, consider which new approach might be worth trying."
+        },
+        "situation": {
+          "title": "A life situation",
+          "body": "Three interesting ideas appear at once, but there is only time for one. List criteria, choose a reversible first step for the most important idea, and schedule a time to evaluate results. Keep the others in reserve."
+        },
+        "reflection": {
+          "title": "Questions for reflection",
+          "body": "Where are my actions leading today? When does speed help, and when does it hide uncertainty? Where would rest preserve clarity instead of wasting time?"
+        }
+      },
+      "visual": {
+        "strength": "Movement",
+        "shadow": "Impulsiveness",
+        "growth": "Act according to a plan",
+        "example_helpful": "I start quickly",
+        "example_excess": "I do not choose a direction",
+        "example_action": "Choose a goal and pause"
+      }
+    }
+  },
+  {
+    "number": 8,
+    "locale": "en",
+    "revision": 2,
+    "title": "Fair-Minded / Expert",
+    "content": {
+      "theme": "Resources • control • results and trust",
+      "motto": "Manage the process so the outcome does not depend solely on you.",
+      "cycle": [
+        {
+          "number": 8,
+          "label": "Control and resources"
+        },
+        {
+          "number": 2,
+          "label": "Partnership and delegation"
+        },
+        {
+          "number": 5,
+          "label": "Communication and expansion"
+        }
+      ],
+      "sections": {
+        "inner": {
+          "title": "Inner structure",
+          "body": "At the centre of this portrait is a need to see cause-and-effect connections and manage what shapes outcomes. It involves understanding details, responsibilities, work quality, and available resources. Tension arises between control as a source of predictability and the fact that substantial results often depend on trust and others' involvement."
+        },
+        "strength": {
+          "title": "Strength in expression",
+          "body": "Persistence, responsibility for results, attention to detail, and a capacity for organisation and expertise. Control matures when it helps someone see the state of a process rather than intervene in every action. This creates transparent rules, detects errors earlier, and allows people to carry out their part independently."
+        },
+        "shadow": {
+          "title": "Shadow and early warning signs",
+          "body": "Under tension, control can become total: checking every detail, holding on to tasks, and reacting painfully to departures from the plan. Signs include working nonstop without asking why, redoing other people's work, and judging someone's worth solely by their results. Excessive self-criticism does not automatically improve quality either."
+        },
+        "relationships": {
+          "title": "Relationships and conflicts",
+          "body": "Financial matters and responsibilities are best discussed directly, but relationships are not just about management. Each person must retain personal choices and boundaries. Trust can grow gradually: make clear agreements, agree on permissible independence, and discuss mistakes without humiliation."
+        },
+        "realization": {
+          "title": "Fulfilment and material life",
+          "body": "The original text strongly emphasises work, resource management, and detailed understanding. Useful subjects for reflection include organising processes, analysis, and management tasks. In financial matters, actual accounting, ethics, legal obligations, and risk assessment matter. A number does not predict wealth or income."
+        },
+        "growth": {
+          "title": "Transition to development",
+          "body": "The 8→2→5 cycle: control and resources form a basis for partnership and delegation, and then for communication and expansion. Choose one task you can actually delegate, agree on an outcome and review point rather than each step, and note what succeeded and what needs clarification."
+        },
+        "situation": {
+          "title": "A life situation",
+          "body": "A colleague proposes doing a familiar task in their own way. Instead of intervening immediately, agree on the expected result, deadline, and constraints. Allow them to do the work, and assess the outcome using agreed criteria."
+        },
+        "reflection": {
+          "title": "Questions for reflection",
+          "body": "What do I control to achieve results, and what do I control for my own reassurance? Which task should be delegated? What would change if I assessed quality rather than quantity of effort?"
+        }
+      },
+      "visual": {
+        "strength": "Control and work",
+        "shadow": "Total control",
+        "growth": "Trust and delegate",
+        "example_helpful": "I manage the outcome",
+        "example_excess": "I keep every task for myself",
+        "example_action": "Delegate one task"
+      }
+    }
+  },
+  {
+    "number": 9,
+    "locale": "en",
+    "revision": 2,
+    "title": "Sage / Explorer",
+    "content": {
+      "theme": "Action • service • fairness and boundaries",
+      "motto": "Preserve your strength for constructive work, helping without self-sacrifice.",
+      "cycle": [
+        {
+          "number": 9,
+          "label": "Service and completion"
+        },
+        {
+          "number": 3,
+          "label": "Knowledge and analysis"
+        },
+        {
+          "number": 6,
+          "label": "Mentorship and wisdom"
+        }
+      ],
+      "sections": {
+        "inner": {
+          "title": "Inner structure",
+          "body": "At the core of this image is a wish to act for a meaningful result and defend what seems fair. It combines determination and readiness to help. Inner tension arises between a desire to intervene immediately and the need to understand whether help is wanted and what consequences it might have."
+        },
+        "strength": {
+          "title": "Strength in expression",
+          "body": "The ability to finish tasks, support people in difficult situations, act in accordance with principles, and share experience. Determination becomes constructive when combined with analysis and respect for others. An important sign of maturity may be how well commitments fit actual capacity rather than how many one accepts."
+        },
+        "shadow": {
+          "title": "Shadow and early warning signs",
+          "body": "Excessive assistance can turn into interference, and defending fairness can become a conflict without a clear goal. Signs include accepting tasks without being asked, promising more time than is available, expecting gratitude without discussing terms, and reacting sharply to others' choices. Strong emotions are a reason to pause and reflect, not proof of a numerical type."
+        },
+        "relationships": {
+          "title": "Relationships and conflicts",
+          "body": "Care should not deprive another person of choice. Before helping, ask what they need and whether they want your involvement. For shared work, discuss the terms in advance: who does what, where commitments end, and how disagreements are resolved. Boundaries can be stated openly without accumulating resentment."
+        },
+        "realization": {
+          "title": "Fulfilment and material life",
+          "body": "Themes of useful action, finishing projects, learning, and mentoring are present in the original. They can be explored in practice but do not guarantee a suitable career. Assess contribution, time, and resources before accepting a task; agree on terms for paid work."
+        },
+        "growth": {
+          "title": "Transition to development",
+          "body": "The 9→3→6 cycle: finish a useful undertaking, extract knowledge from it, and share the experience while respecting others' independence. Practise choosing one promise, checking what was agreed, completing it, and stating what you learned."
+        },
+        "situation": {
+          "title": "A life situation",
+          "body": "A friend encounters a difficulty, and you want to take everything upon yourself immediately. First ask what support they want. Offer a feasible action and state a boundary. This helps without imposing your own solution."
+        },
+        "reflection": {
+          "title": "Questions for reflection",
+          "body": "What is currently within my responsibility? Where has helping become a way to control? What can I complete today without making a new commitment?"
+        }
+      },
+      "visual": {
+        "strength": "Action and help",
+        "shadow": "Self-sacrifice",
+        "growth": "Keep boundaries",
+        "example_helpful": "I help when asked",
+        "example_excess": "I intervene without being asked",
+        "example_action": "Clarify the terms"
+      }
+    }
+  }
+]

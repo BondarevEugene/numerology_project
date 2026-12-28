@@ -289,7 +289,7 @@ class StarsPDF:
                                      reply_markup=self.support_keyboard(lang))
                 return
             try:
-                await message.answer_document(BufferedInputFile(data, filename="GENESIS-portrait.pdf"),
+                await message.answer_document(BufferedInputFile(data, filename="Numerology-portrait.pdf"),
                                               caption=caption, reply_markup=self.support_keyboard(lang))
             except Exception:
                 if self.metrics:

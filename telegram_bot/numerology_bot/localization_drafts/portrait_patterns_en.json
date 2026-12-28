@@ -1,0 +1,304 @@
+{
+  "days": {
+    "1": {
+      "number": 1,
+      "title": "The first step",
+      "body": "The symbolic theme of one is independent initiative. The first day of the month expresses it directly, without additional symbolic combinations. For example, in a new undertaking you might define a direction, be the first to suggest a solution, then ask how others see the task. This is not a prescription for character but a way to explore the balance between leadership and cooperation.",
+      "question": "In which recent situation did I start something independently and then share some responsibility with others?"
+    },
+    "2": {
+      "number": 2,
+      "title": "A voice in dialogue",
+      "body": "The symbolic theme of two is understanding and partnership. Explore this direct image through everyday conversation: listen to someone, reflect back what you heard, and only then state what you want. Sustaining relationships does not require agreement at any price. This practice helps examine whether your personal voice remains present in respectful dialogue.",
+      "question": "When did I manage to hear another person without giving up an important wish or decision of my own?"
+    },
+    "3": {
+      "number": 3,
+      "title": "Knowledge in action",
+      "body": "In this system, three suggests learning, analysis and sharing experience. The simple image invites you to examine not how much you know but how you apply it. After studying a new subject, for example, explain it to a colleague in your own words and propose one small experiment. The result will show what needs clarification, rather than prompting an endless search for information.",
+      "question": "What knowledge could I turn into a small action today and test its usefulness against an actual result?"
+    },
+    "4": {
+      "number": 4,
+      "title": "An idea and its foundations",
+      "body": "Four symbolises implementing ideas, order and fair rules. As an exercise, choose a plan and define its minimum useful outcome and a deadline for checking it. Innovation need not mean rejecting everything old: improving an existing system may be more sensible. The important dialogue here is between creative freedom and practical foundations.",
+      "question": "What idea am I postponing because I want to build a perfect system, and what minimal result is already possible?"
+    },
+    "5": {
+      "number": 5,
+      "title": "Freedom in words and actions",
+      "body": "Five suggests communication, reasoning and expanding opportunities. A practical example is discussing a new idea with several people: gather differing opinions, but then choose one testable hypothesis. Freedom becomes productive when it leaves room for commitments and focus. The point is not finding a universally correct answer, but comparing options honestly.",
+      "question": "Which of my many interests deserves attention now, and what sign will tell me that I have made progress?"
+    },
+    "6": {
+      "number": 6,
+      "title": "Care and completion",
+      "body": "Six invites you to explore comfort, creating beauty, love and completion. At home, for example, you might agree on an enjoyable shared ritual and set aside time for a task that has been postponed. Care should not become serving everyone around you, and a wish for comfort does not rule out difficult conversations. Find forms of closeness that preserve each person's choice.",
+      "question": "What unfinished task prevents me from enjoying rest, and can I calmly make time for it?"
+    },
+    "7": {
+      "number": 7,
+      "title": "A rhythm of movement",
+      "body": "Seven is associated with movement, independence and discipline. In a simple symbolic reading, examine your own pace: define a goal for the week, plan a manageable step and allow recovery time. Speed is useful when accompanied by a clear direction. Pausing or changing a plan when circumstances change can also be part of moving forward.",
+      "question": "Where am I rushing by habit, and what might change if I rechecked the goal, deadline and workload?"
+    },
+    "8": {
+      "number": 8,
+      "title": "Management without overload",
+      "body": "Eight suggests results, resources, responsibility and trust. Explore management through one real task: agree on a time budget, outcome criteria and responsible people beforehand. Checking at agreed points differs from constant oversight. The value of this example is noticing your habits, without drawing conclusions about innate abilities.",
+      "question": "Which responsibility am I carrying entirely myself, and how might I share it while keeping the collective result transparent?"
+    },
+    "9": {
+      "number": 9,
+      "title": "Help with boundaries",
+      "body": "In the author's system, nine represents action, fairness and helping without self-sacrifice. Before agreeing to extra work, for example, clarify its scope, deadline and the possibility of declining. This preserves willingness to help alongside one's own resources. Whether you actually have this habit is established through real situations, not the calendar date.",
+      "question": "When did my help for others turn into an obligation, and what agreement would have helped preserve balance?"
+    },
+    "10": {
+      "number": 1,
+      "title": "Initiative from a blank slate",
+      "body": "Arithmetically, 1 + 0 = 1; zero adds no personality type. Symbolically, explore one through starting from scratch: rather than trying to devise everything immediately, set a first testable goal. Then find out who voluntarily wants to participate. This scenario explores independence and creating room for other people's initiative.",
+      "question": "What could I begin with a small trial step instead of waiting for ideal conditions or complete control?"
+    },
+    "11": {
+      "number": 2,
+      "title": "Two initiatives in partnership",
+      "body": "1 + 1 = 2. Repeated ones may be used as a metaphor for two independent voices meeting; the resulting two remains the central theme of partnership. At work, this can mean seeking a shared task each can address in their own way rather than competing to be first. The number does not describe inevitable behaviour; the example offers material for conversation.",
+      "question": "When someone else and I have different initiatives, how can I agree on a common result without dismissing their contribution?"
+    },
+    "12": {
+      "number": 3,
+      "title": "Learning through cooperation",
+      "body": "1 + 2 = 3. Symbolically, initiative and dialogue open up the theme of three: discuss and apply acquired knowledge. An organiser might propose a learning project, involve a colleague with different experience and adjust the plan after a first meeting based on participants' feedback. Being an unquestioned expert is unnecessary; recognising the limits of one's knowledge is part of development.",
+      "question": "What idea might become clearer after speaking with someone whose experience differs from mine, and how will I test it?"
+    },
+    "13": {
+      "number": 4,
+      "title": "A practical idea",
+      "body": "1 + 3 = 4. Independence and the pursuit of knowledge provide a symbolic transition to four: giving something new a lasting form. Start a personal project, study others' experience and make a small prototype before investing substantial resources. This leaves room for creative initiative and sensible testing of assumptions. It does not mean success is guaranteed.",
+      "question": "What have I studied sufficiently to create a prototype and obtain honest feedback on it?"
+    },
+    "14": {
+      "number": 5,
+      "title": "Freedom with rules",
+      "body": "1 + 4 = 5. In this metaphor, initiative and structure lead to expansion and communication. For example, a team sets a few simple interaction rules, making it easier for everyone to propose an idea. Freedom lies not only in the absence of limits but also in clear shared agreements. Look for structure that supports experimentation rather than obstructing it.",
+      "question": "What agreements would give me more freedom at work or in relationships, and where have rules become unnecessarily rigid?"
+    },
+    "15": {
+      "number": 6,
+      "title": "Initiative in support of closeness",
+      "body": "1 + 5 = 6. Starting something and communicating symbolically reveal six's themes of care, comfort and bringing a plan to completion. For a family event, propose an option, ask loved ones about their preferences and agree on a manageable preparation workload. This distinguishes proactive care from deciding for everyone and a completed task from an attractive promise.",
+      "question": "What care am I willing to offer on my own initiative, and how can I establish in advance whether it is actually needed?"
+    },
+    "16": {
+      "number": 7,
+      "title": "Action and a constructive rhythm",
+      "body": "1 + 6 = 7. Initiative and the wish to finish tasks serve as additional symbols of seven: movement and discipline. Before an important project starts, define what counts as completion and break the path into short stages. This keeps intensity separate from effectiveness. Respecting recovery and adjusting pace sensibly preserves choice.",
+      "question": "What deadline and completion criterion should I clarify so progress towards a goal stays manageable rather than chaotic?"
+    },
+    "17": {
+      "number": 8,
+      "title": "Leadership through results",
+      "body": "1 + 7 = 8. Initiative and movement symbolically express eight's themes of resource management, responsibility and trust. Instead of personally accelerating every operation, give participants independent tasks and agree on review dates. This illustrates where management supports a team and where it becomes excessive control.",
+      "question": "Where does wanting a quick result lead me to do someone else's work, and what could I delegate by agreement?"
+    },
+    "18": {
+      "number": 9,
+      "title": "Responsibility towards people",
+      "body": "1 + 8 = 9. Initiative and management symbolically lead to nine: constructive action, fairness and help. In a community project, distribute resources transparently and define participation limits beforehand. A strong idea becomes more useful when participants choose how involved they wish to be. Respect for people is shown by actions, not a number.",
+      "question": "What shared result can I support without assuming boundless responsibility or depriving others of choice?"
+    },
+    "19": {
+      "number": 1,
+      "title": "Initiative after completion",
+      "body": "1 + 9 = 10, 1 + 0 = 1. One remains the theme; nine in the date merely suggests completion and reassessing experience. After a difficult stage, review what worked, what should not be repeated and which next step depends on you. Leadership here starts with honestly acknowledging lessons, not needing to appear infallible.",
+      "question": "What would I take from a completed undertaking into a new project, and which old habit would I rather leave behind?"
+    },
+    "20": {
+      "number": 2,
+      "title": "A pause in partnership",
+      "body": "2 + 0 = 2. Zero adds no archetype; two remains the theme of dialogue. Explore this date through a pause: if a dispute intensifies, propose returning to it later and agree on a time. Then calmly state your opinion and ask for the other's perspective. Distinguish voluntary compromise from silence out of fear of upsetting someone.",
+      "question": "How can I pause a difficult conversation without avoiding the subject, so both retain a voice?"
+    },
+    "21": {
+      "number": 3,
+      "title": "Dialogue that leads to knowledge",
+      "body": "2 + 1 = 3. Attention to another person and taking your own first step express the image of three: learning and sharing experience. A mentor might first listen to a student's questions, then help them test a solution independently. Advice is useful not for the number of words spoken but because someone could apply it themselves.",
+      "question": "In which conversation could I offer fewer ready-made conclusions and help the other person test their own ideas more?"
+    },
+    "22": {
+      "number": 4,
+      "title": "A shared structure",
+      "body": "2 + 2 = 4. Repeated twos represent cooperation; the result, four, represents practical implementation and clear rules. In a small project, jointly define finished work, who is responsible for what, and how to change the plan. This does not remove every disagreement, but makes differences discussable. There is no additional or superior personality number here.",
+      "question": "Where does a shared agreement exist only in words, and what concrete conditions would help make it real?"
+    },
+    "23": {
+      "number": 5,
+      "title": "Expansion through exchanging experience",
+      "body": "2 + 3 = 5. Partnership and learning provide a symbolic transition to five's communication and broader opportunities. When exploring a field, ask several specialists questions, compare approaches and select one to test. Communication matters not for the number of contacts but for the clarity of exchange. Differing opinions can refine a method without turning conversation into competition.",
+      "question": "What professional or everyday subject would benefit from exchanging experience, and what one conclusion would I then test?"
+    },
+    "24": {
+      "number": 6,
+      "title": "Comfort with foundations",
+      "body": "2 + 4 = 6. Dialogue and practical structure symbolically reveal care, lasting comfort and completion. For example, improve home life by discussing duties and rest time instead of guessing each other's wishes. Beauty and love do not replace discussing concrete obligations. Notice each person's contribution to the shared result.",
+      "question": "What household or family rule currently undermines mutual comfort, and how might we change it together?"
+    },
+    "25": {
+      "number": 7,
+      "title": "A confident step after dialogue",
+      "body": "2 + 5 = 7. Dialogue and exploring options symbolically express seven's movement, independence and discipline. Before changing direction, discuss the idea with affected people, then choose a small independent experiment. This preserves freedom and reduces impulsivity. Decide beforehand how to assess the experiment and when to stop.",
+      "question": "When many pieces of advice prevent me from choosing a direction, what limited experiment would help me make my own decision?"
+    },
+    "26": {
+      "number": 8,
+      "title": "Sharing resources with care",
+      "body": "2 + 6 = 8. In this symbolic combination, partnership and care reveal eight: responsibility, resources and trust. When discussing family expenses, listen beforehand to each person's goals and decide on a budget that works for both. Management must not become a monopoly over money and decisions. A clear agreement helps preserve independence and collective results.",
+      "question": "What shared resources do I manage, and how openly do we discuss the right to choose and responsibility?"
+    },
+    "27": {
+      "number": 9,
+      "title": "Helping while keeping a direction",
+      "body": "2 + 7 = 9. Partnership and movement symbolically lead to nine: help through deliberate action. When someone close encounters a difficulty, ask whether specific help is needed and agree on manageable limits. This is more useful than rushing to take on everything. Respect for one's own and others' boundaries is tested through behaviour, not a formula.",
+      "question": "How can I offer a loved one concrete support without imposing it or promising more than I can deliver?"
+    },
+    "28": {
+      "number": 1,
+      "title": "Independence through trust",
+      "body": "2 + 8 = 10, 1 + 0 = 1. One remains the result; partnership and management are additional metaphors for initiative. At work, take responsibility for an important choice while agreeing with participants on tasks, resources and the right to object. This demonstrates leadership without constant checking. The subject is observable ways of acting, not a prescribed role.",
+      "question": "What responsibility do I want to take on, and what would help me preserve others' trust and autonomy?"
+    },
+    "29": {
+      "number": 2,
+      "title": "Partnership without self-sacrifice",
+      "body": "2 + 9 = 11, 1 + 1 = 2. Two remains the main theme; nine can be read as a metaphor for help and fairness. If one partner habitually takes on extra duties, discuss what each is genuinely willing to do. Mutual support does not mean identical contributions every day, but should respect both people's capacities and consent. The formula does not establish relationship quality.",
+      "question": "In which relationships should I clarify boundaries around mutual help so support does not become a hidden demand or debt?"
+    },
+    "30": {
+      "number": 3,
+      "title": "A new approach to learning",
+      "body": "3 + 0 = 3. Zero does not create a separate characteristic; the symbolic centre is three, learning and systematic use of knowledge. Instead of looking for another course, choose a subject already studied, explain it in your own words and apply it to a small task. Feedback can identify gaps. Distinguish collecting information from changing your understanding.",
+      "question": "What subject have I studied for a long time without using, and to whom could I explain it simply to test my understanding?"
+    },
+    "31": {
+      "number": 4,
+      "title": "Structure through knowledge and initiative",
+      "body": "3 + 1 = 4. Knowledge and one's own first step become a metaphor for four: practically building a stable system. After studying ways to organise work, create a simple scheme, use it for a week and assess the result. Avoid both hasty implementation and endlessly searching for an ideal method. The approach remains a hypothesis to test.",
+      "question": "What working method could I test on one task to establish its value before introducing it into a larger system?"
+    }
+  },
+  "lines": [
+    {
+      "key": "r1",
+      "digits": [
+        1,
+        4,
+        7
+      ],
+      "title": "Independence in action",
+      "meaning": "Will, order and experience suggest exploring how personal intentions become manageable actions.",
+      "empty": "An empty line does not mean a lack of will: choose a small goal and devise a convenient way to start.",
+      "partial": "Compare marked and empty positions: which part of the path — choice, pace or learning — needs attention now?",
+      "full": "Consider all three themes together: describe how you choose a direction, plan a step and review it after experience.",
+      "question": "In which recent undertaking did I retain choice, organise the process and consider feedback?"
+    },
+    {
+      "key": "r2",
+      "digits": [
+        2,
+        5,
+        8
+      ],
+      "title": "Interaction and agreements",
+      "meaning": "Resources, choice and responsibility raise three questions about cooperation, commitments and clarity of decisions.",
+      "empty": "An empty line does not prevent agreement. Start with a brief conversation about both people's expectations.",
+      "partial": "Choose a real agreement: does it sufficiently address needs, arguments and limits of responsibility?",
+      "full": "Review an undertaking as a whole: what each wanted, which arguments were discussed and how obligations were shared.",
+      "question": "In which conversation can I state my need more clearly, hear the other's arguments and agree on a common step?"
+    },
+    {
+      "key": "r3",
+      "digits": [
+        3,
+        6,
+        9
+      ],
+      "title": "Knowledge, skill and meaning",
+      "meaning": "Learning, completion and reflection form a sequence from studying a subject to applying and reviewing it.",
+      "empty": "Missing digits do not mean missing knowledge. Choose one interesting skill and assess its usefulness after brief practice.",
+      "partial": "Identify which stage of the cycle gets less attention: learning, completing the task or reviewing the experience.",
+      "full": "Choose a completed task and describe three stages: what you learned, what you did and what you would change next time.",
+      "question": "What knowledge could I apply in the coming days, and how will I review the result after completing the task?"
+    },
+    {
+      "key": "c1",
+      "digits": [
+        1,
+        2,
+        3
+      ],
+      "title": "Voice, contact and understanding",
+      "meaning": "Personal will, interaction and systematic learning suggest exploring how you form and clarify your own position.",
+      "empty": "An empty line says nothing about communication ability. Try expressing your opinion and asking the other person a question.",
+      "partial": "Notice what helps you in a discussion: initiative, maintaining contact or checking information; what is missing now?",
+      "full": "Select a conversation and examine the balance: did you state your position, hear your partner and verify the arguments?",
+      "question": "What conversation could I conduct more deliberately by clarifying facts and needs instead of immediately persuading someone?"
+    },
+    {
+      "key": "c2",
+      "digits": [
+        4,
+        5,
+        6
+      ],
+      "title": "Order, choice and completion",
+      "meaning": "Everyday order, evaluating options and skill suggest observing how an intention becomes a result.",
+      "empty": "An empty line says nothing about work quality. Start with one task, name the first step and set a simple completion criterion.",
+      "partial": "Consider a current project: does it need clearer structure, a considered choice or a concrete final step?",
+      "full": "Describe how organising time, choosing an approach and making the effort needed to finish combined in one task.",
+      "question": "Which of these three parts of the process could I improve today so one concrete plan becomes a completed task?"
+    },
+    {
+      "key": "c3",
+      "digits": [
+        7,
+        8,
+        9
+      ],
+      "title": "Experience, management and reassessment",
+      "meaning": "Experience, commitments and reviewing conclusions invite inquiry into how decisions change with new circumstances.",
+      "empty": "An empty line is not a deficit of ability. Recall one situation from which you learned something useful.",
+      "partial": "Examine a recent choice: what opportunities did you notice, what commitments did you accept and what did you learn from the result?",
+      "full": "Compare experience, resource allocation and changing views: for example, what would you retain in the plan and what would you adjust?",
+      "question": "What past experience changed how I view responsibility, and what conclusions am I willing to test in a new task?"
+    },
+    {
+      "key": "d1",
+      "digits": [
+        1,
+        5,
+        9
+      ],
+      "title": "Choice and reassessment",
+      "meaning": "Initiative, logical comparison and memory create a theme for reflecting on choices, arguments and consequences.",
+      "empty": "An empty diagonal does not limit decision-making. Try listing options for one choice and their expected consequences.",
+      "partial": "For a difficult decision, clarify where you need your own voice, comparison of options or previous experience.",
+      "full": "Describe one deliberate choice: who initiated it, what arguments did you consider and how do you assess it now?",
+      "question": "In which choice can I test my arguments and compare them with previous results before acting?"
+    },
+    {
+      "key": "d2",
+      "digits": [
+        7,
+        5,
+        3
+      ],
+      "title": "Exploring opportunities",
+      "meaning": "Experience, choice and learning invite exploration of openness through testing hypotheses rather than jumping to conclusions.",
+      "empty": "An empty diagonal does not mean insufficient curiosity. Choose an interesting question and a practical way to investigate it.",
+      "partial": "If an idea remains unclear, decide whether you need more experience, comparison of options or missing information.",
+      "full": "Recall a learning or work experiment: what opportunity appeared, how did you choose an approach and what did you learn?",
+      "question": "What opportunity would I like to explore, and what small, reversible experiment would give useful feedback?"
+    }
+  ]
+}

@@ -31,3 +31,14 @@
 .np-matrix-reading .np-digit-grid{margin-top:0}
 .np-square a[aria-current="true"]{outline:2px solid #b7cda0;outline-offset:1px;background:#35483a}
 @media(max-width:640px){.np-matrix-reading{grid-template-columns:1fr;gap:.7rem}.np-square a{min-height:2.85rem;padding:.4rem .6rem}}
+
+.np-social-bars{display:grid;gap:.5rem;margin:1rem 0}.np-social-bar{display:grid;grid-template-columns:2rem minmax(0,1fr) 5rem;align-items:center;gap:.6rem}.np-social-bar meter{width:100%;max-width:100%;height:14px;accent-color:#a9c7bc}.np-social-bar span{font-variant-numeric:tabular-nums;text-align:right}.np-social-bar b{color:#ddbf91}#social-portrait li{margin:.45rem 0;line-height:1.55}#social-portrait small{display:block;margin-top:.75rem}#social-portrait a{overflow-wrap:anywhere}
+
+/* Editorial patterns: actual digit counts, no personality intensity score. */
+.np-pattern-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.np-pattern-card{border:1px solid rgba(155,192,187,.28);border-radius:12px;background:rgba(7,18,21,.25);padding:1rem;min-width:0}
+.np-pattern-card h3{color:var(--nm-accent,#9eddd0);margin:.7rem 0}
+.np-pattern-digits{display:flex;gap:.5rem;flex-wrap:wrap}
+.np-pattern-digits span{padding:.45rem .55rem;border-radius:5px;border:1px solid #506b70;color:#abded2;font-size:.85rem}
+.np-shadow{margin:1rem 0}.np-shadow dt{color:#e4c38b;font-weight:600}.np-shadow dd{margin:0 0 .7rem}
+@media(max-width:680px){.np-pattern-grid{grid-template-columns:1fr}}

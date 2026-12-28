@@ -23,9 +23,17 @@
     <form class="nm-reading np-form" method="post" action="{{ url_for('cabinet_reading') }}">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <label>Дата рождения<input type="date" name="birth" value="{{ birth }}" max="{{ today }}" min="1900-01-01" required></label>
+      {% if report and payment.allowed and report_locales %}<label>Язык личного PDF<select name="report_locale"><option value="ru">Русский</option>{% if "uk" in report_locales %}<option value="uk">Українська</option>{% endif %}{% if "en" in report_locales %}<option value="en">English</option>{% endif %}</select></label><small>Расширение о паре пока доступно только на русском.</small>{% endif %}
+      {% if report and payment.allowed and feature_flags.get("pair",true) %}<details class="np-pattern-card">
+      <summary>Добавить парный портрет · +4 страницы в стиле Modern</summary>
+      <p>Необязательная вторая дата только для этого PDF. Она не сохраняется в истории, заказе или профиле. Полная дата второго человека не попадёт в парный раздел.</p>
+      <label>Дата рождения второго человека<input type="date" name="partner_birth" min="1900-01-01" max="{{ today }}"></label>
+      <label class="nm-consent"><input type="checkbox" name="partner_consent" value="1">У меня есть согласие человека на этот расчёт и включение в мой PDF либо дата вымышлена.</label>
+      {% if email_available and email_verified %}<label class="nm-consent"><input type="checkbox" name="pair_email_consent" value="1">Также получено согласие на отправку парного раздела на мой подтверждённый e-mail.</label>{% endif %}
+      </details>{% endif %}
       <div class="nm-actions">
         <button class="nm-primary" name="action" value="preview">Рассчитать →</button>
-        {% if report and payment.allowed %}{% if payment.staff %}<p>Бесплатный доступ команды</p>{% elif payment.vip %}<p>VIP · полный PDF бесплатно</p>{% endif %}<button class="np-outline" name="action" value="pdf">Скачать портрет · 12 страниц PDF</button>{% endif %}
+        {% if report and payment.allowed %}{% if payment.staff %}<p>Бесплатный доступ команды</p>{% elif payment.vip %}<p>VIP · полный PDF бесплатно</p>{% endif %}<button class="np-outline" name="action" value="pdf">Скачать портрет · 22 или 26 страниц PDF</button>{% endif %}
       </div>
       {% if report and payment.allowed and email_available and email_verified %}
       <div class="np-chapter">
@@ -41,7 +49,7 @@
       {% endif %}
     </form>
     {% if payment and not payment.allowed %}
-    <article class="np-chapter"><p class="np-kicker">ПОЛНОЕ ИЗДАНИЕ / 12 СТРАНИЦ</p><h2>Личный PDF · Modern</h2><p>Трактовки и психоматрица остаются доступными на экране. Оплачивается только цифровое издание по выбранной дате; повторное скачивание оплаченного отчёта доступно в том же кабинете.</p>
+    <article class="np-chapter"><p class="np-kicker">ПОЛНОЕ ИЗДАНИЕ / 22 СТРАНИЦЫ</p><h2>Личный PDF · Modern</h2><p>Трактовки и психоматрица остаются доступными на экране. Оплачивается только цифровое издание по выбранной дате; повторное скачивание оплаченного отчёта доступно в том же кабинете.</p>
     {% if payment.ready %}<h3>{{ payment.price }} ₴{% if payment.mode=='sandbox' %} · только тест{% endif %}</h3>
     <form method="post" action="{{ url_for('cabinet_reading') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="birth" value="{{ birth }}"><input type="hidden" name="revision" value="{{ payment.revision }}"><label class="nm-consent"><input type="checkbox" name="purchase_consent" value="1" required> Сохранить дату в моём приватном заказе и подготовить счёт{% if payment.terms %}; ознакомиться с <a href="{{ payment.terms }}" rel="noopener noreferrer">условиями продажи</a>{% endif %}. Дата не передаётся платёжному сервису.</label><button class="nm-primary" name="action" value="buy">Оформить заказ →</button></form>
     {% else %}<p>Покупка временно недоступна. Ранее оплаченные отчёты сохраняются.</p>{% endif %}</article>
@@ -76,6 +84,8 @@
     {% if feature_flags.get("personality",true) %}<p><a class="nm-primary" href="{{ url_for('self_discovery',theme=portrait.number,_anchor='week') }}">Попробовать один шаг →</a></p><p class="np-caption">Проверь на своём опыте, подходит ли тебе эта символическая тема.</p>{% endif %}
     <div class="np-section-heading"><h2>Портрет в жизненных ситуациях</h2></div>
     <div class="np-chapters">{% for title, body in context_cases %}<article class="np-chapter np-context"><h3>{{ title }}</h3><p>{{ body }}</p></article>{% endfor %}</div>
+    {% if social %}{% include "social_portrait.html" %}{% endif %}
+    {% if patterns %}{% include "portrait_patterns.html" %}{% endif %}
     <details class="np-chapter"><summary>Исходная трактовка из библиотеки проекта</summary><p class="np-original">{{ portrait.original }}</p></details>
     <p class="np-caption">Редакция 2 · {{ 'актуальная база знаний Neon' if editorial_source == 'neon' else 'локальная база знаний' }}. Символическая интерпретация для самонаблюдения, не научное измерение личности.</p>
   </section>

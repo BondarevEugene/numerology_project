@@ -1,0 +1,762 @@
+[
+  {
+    "number": 1,
+    "social": "In the author's system, one represents the initiator. Its social role can be understood through leadership: creating common goals, distributing responsibility, and establishing rules for cooperation. A group needs not only the person who starts a project but also those who contribute ideas, expertise, and feedback. Real leadership capacity develops through experience, training, and team culture; birth dates do not measure it. A useful social benchmark is whether people join willingly and feel free to disagree.",
+    "plus": "Constructive expression: at the start of a difficult project, define a clear outcome and allow everyone to propose their own approach. A leader acknowledges the team's contributions and takes responsibility for personal mistakes. In family life, initiative can appear as organising time together and providing requested care. Mature leadership is apparent when the leader can step away temporarily without the team falling apart.",
+    "minus": "Unhelpful expression: after a team member objects, the leader takes over their task and makes all decisions personally. The project gains a day, but people stop taking initiative and the workload grows. Notice physical tension and the desire to prove yourself right; distinguish disagreement from the assumption that you are being disrespected. Instead of applying pressure, ask what approach the other person proposes. This is a possible scenario, not a diagnosis of one.",
+    "careers": [
+      "Project management: align goals, stages, and resources; develop planning, facilitation, and feedback skills.",
+      "Entrepreneurship and product management: test hypotheses, interview customers, estimate costs; do not risk money on the basis of a number.",
+      "Engineering and systems architecture: break down complex tasks and cooperate with experts; domain expertise is needed.",
+      "Education and mentoring: help people become independent; develop teaching skills."
+    ],
+    "practices": [
+      "Pause before responding: direct attention to your surroundings, exhale calmly several times, and return to the discussion when it is safe.",
+      "Practice delegation: agree on a small outcome and a deadline without prescribing every action; afterwards, ask about obstacles.",
+      "Feedback exercise: ask a willing colleague to name one strength of a decision and one risk; do not immediately argue back."
+    ],
+    "hobbies": [
+      "Team sport or accessible physical activity: practice coordination and respecting common rules, choosing a load appropriate to your condition.",
+      "Modelling, prototyping, or construction kits: find satisfaction in the first functioning outcome rather than power over people.",
+      "Volunteer to organise a small event: test whether you can guide a group through invitations and division of roles."
+    ],
+    "family_find": "When meeting someone, focus not on a \"matching number\" but on reciprocity, freedom, and the ability to disagree calmly. A suitable partner is someone with whom expectations, money, boundaries, and plans can be discussed without pressure. Try a small shared activity to see whether you can cooperate as equals.",
+    "family_build": "In the family, start conversations and propose agreements instead of issuing orders. Ask whether help is needed and accept a refusal. Divide responsibilities according to actual capacity and allow personal space. Each week, review what worked, what support is needed, and what both people want to change.",
+    "bios": [
+      {
+        "name": "Nikola Tesla",
+        "birth": "1856-07-10",
+        "fact": "In 1888, he presented technical colleagues with work on alternating-current motor and transformer systems. His contribution involved the development and dissemination of new technical solutions.",
+        "analogy": "The author’s interpretation of one is opening a new direction. Success is explained by engineering, research, and cooperation, not his birth date.",
+        "url": "https://www.teslasociety.com/biography.htm?cc=us&selLanguage=en",
+        "source_label": "Tesla Memorial Society"
+      },
+      {
+        "name": "Ada Lovelace",
+        "birth": "1815-12-10",
+        "fact": "Working with Charles Babbage, she developed detailed notes about the Analytical Engine, considering potential applications beyond simple calculation.",
+        "analogy": "This can illustrate the pioneer who opens a new direction in thought. It is a literary comparison with a biography, not psychological diagnosis.",
+        "url": "https://www.computerhistory.org/tdih/december/10/",
+        "source_label": "Computer History Museum"
+      }
+    ],
+    "social_stat": {
+      "label": "WHO, report on social connection, 2025",
+      "fact": "WHO estimates that loneliness affects around one in six people worldwide. This is a population estimate, not a characteristic of any particular number.",
+      "url": "https://www.who.int/news/item/30-06-2025-social-connection-linked-to-improved-heath-and-reduced-risk-of-early-death"
+    },
+    "population": {
+      "label": "Births in the United States, 1994–2003 · NCHS/CDC, published by FiveThirtyEight",
+      "source": "https://github.com/fivethirtyeight/data/blob/master/births/US_births_1994-2003_CDC_NCHS.csv",
+      "sha256": "2d0d0c2734468e22a7195f30bfee99885da2322ccf538dbad5d2125d4a06c011",
+      "days": 3652,
+      "total": 39722137,
+      "counts": [
+        5223733,
+        5151082,
+        5147928,
+        4629915,
+        3913396,
+        3911728,
+        3897767,
+        3922046,
+        3924542
+      ],
+      "method": "Sum of recorded births by digital root of the day of the month (d−1) mod 9 + 1; 3652 calendar dates. This is a frequency of birth, not a distribution of traits, professions, or compatibility."
+    },
+    "sources": [
+      {
+        "label": "Sociology · OpenStax: socialisation",
+        "url": "https://openstax.org/books/introduction-sociology-3e/pages/5-introduction"
+      },
+      {
+        "label": "Occupational interests · O*NET",
+        "url": "https://www.onetcenter.org/IP.html"
+      },
+      {
+        "label": "Self-help for stress · WHO",
+        "url": "https://www.who.int/publications/i/item/9789240003927"
+      },
+      {
+        "label": "Social connection · WHO",
+        "url": "https://www.who.int/news-room/questions-and-answers/item/social-connection"
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "social": "Two represents understanding connections and relationships. Its social interpretation is the mediator, diplomat, intermediary between groups, or someone able to listen and consider others’ expectations. Social competence depends on experience, environment, and communication practice. Reciprocity is more important than constant agreement: you can hear someone even when your viewpoints differ. Strong cooperation rests on clear expectations and personal boundaries.",
+    "plus": "Constructive expression: when two colleagues disagree, first find out what each wants to achieve, then help identify a shared interest and a possible compromise. In relationships, two can show attentiveness to another person's feelings without guessing: ask, listen, and clarify. A marker of maturity is being able to state your own position clearly as well.",
+    "minus": "Unhelpful expression: the wish to preserve peace leads to silent agreement even when the burden is already excessive. Irritation then builds, while the person waits for others to guess it. Notice when you say yes out of fear of conflict. Pause, clarify the terms, and state what genuinely works for you.",
+    "careers": [
+      "Mediation and HR: negotiation, interviewing, and aligning interests; study conflict resolution and ethics.",
+      "Service and customer relationships: identify needs, communicate clearly, and manage expectations.",
+      "User experience research: interviews, observation, and testing hypotheses rather than guessing motives.",
+      "Social and educational projects: coordinate participants; clinical and medical professions require relevant qualifications."
+    ],
+    "practices": [
+      "Boundary exercise: prepare the phrase \"I can help in this way, but I cannot...\" and use it in a safe conversation.",
+      "Active listening: briefly paraphrase what your partner said and ask whether you understood correctly.",
+      "Independent choice: make one reversible decision each day without a lengthy search for approval."
+    ],
+    "hobbies": [
+      "Two-player board games: practise agreeing on terms, accepting different approaches, and not confusing winning with relationship quality.",
+      "Choir or ensemble: hear your own part and the shared rhythm while maintaining your individual contribution.",
+      "Book club or language exchange: opportunities to practice expressing your own ideas and hearing other perspectives."
+    ],
+    "family_find": "Look not for someone who needs constant care but for a partner with mutual interest and respect. An important test is whether you can calmly express a different opinion and hear the response without punishment or threats. Initial agreement should not be purchased through self-denial.",
+    "family_build": "Talk about your needs directly rather than expecting mind-reading. Alternate time together and apart. In a conflict, make a specific request instead of an accusation; change agreements together. In unsafe relationships, safety is more important than preserving harmony.",
+    "bios": [
+      {
+        "name": "Mahatma Gandhi",
+        "birth": "1869-10-02",
+        "fact": "He became one of the leaders of India’s independence movement and advocated nonviolent resistance as a means of achieving social change.",
+        "analogy": "Through the image of two, this illustrates choosing interaction and coordinated collective action. The historical context and his own choices, not the number, account for this path.",
+        "url": "https://www.un.org/observances/non-violence-day",
+        "source_label": "UN"
+      },
+      {
+        "name": "Eleanor Roosevelt",
+        "birth": "1884-10-11",
+        "fact": "She represented the United States at the UN and chaired the Commission on Human Rights, which helped prepare the Universal Declaration of Human Rights.",
+        "analogy": "This is an example of public dialogue and bringing together different voices; it illustrates the theme of partnership but does not imply that her birth date determined her beliefs.",
+        "url": "https://www.fdrlibrary.org/er-biography",
+        "source_label": "FDR Presidential Library"
+      }
+    ],
+    "social_stat": {
+      "label": "WHO, report on social connection, 2025",
+      "fact": "WHO estimates that loneliness affects around one in six people worldwide. This is a population estimate, not a characteristic of any particular number.",
+      "url": "https://www.who.int/news/item/30-06-2025-social-connection-linked-to-improved-heath-and-reduced-risk-of-early-death"
+    },
+    "population": {
+      "label": "Births in the United States, 1994–2003 · NCHS/CDC, published by FiveThirtyEight",
+      "source": "https://github.com/fivethirtyeight/data/blob/master/births/US_births_1994-2003_CDC_NCHS.csv",
+      "sha256": "2d0d0c2734468e22a7195f30bfee99885da2322ccf538dbad5d2125d4a06c011",
+      "days": 3652,
+      "total": 39722137,
+      "counts": [
+        5223733,
+        5151082,
+        5147928,
+        4629915,
+        3913396,
+        3911728,
+        3897767,
+        3922046,
+        3924542
+      ],
+      "method": "Sum of recorded births by digital root of the day of the month (d−1) mod 9 + 1; 3652 calendar dates. This is a frequency of birth, not a distribution of traits, professions, or compatibility."
+    },
+    "sources": [
+      {
+        "label": "Sociology · OpenStax: socialisation",
+        "url": "https://openstax.org/books/introduction-sociology-3e/pages/5-introduction"
+      },
+      {
+        "label": "Occupational interests · O*NET",
+        "url": "https://www.onetcenter.org/IP.html"
+      },
+      {
+        "label": "Self-help for stress · WHO",
+        "url": "https://www.who.int/publications/i/item/9789240003927"
+      },
+      {
+        "label": "Social connection · WHO",
+        "url": "https://www.who.int/news-room/questions-and-answers/item/social-connection"
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "social": "Three represents knowledge, analysis, intellectual movement, and sharing experience. Socially, it is expressed through institutions of education, science, and information exchange. Society needs both people who generate ideas and those who test, organise, and explain them. The author's interpretation values breadth of knowledge; maturity appears when information serves real tasks rather than proving superiority.",
+    "plus": "Constructive expression: a specialist investigates a complex topic, compares sources, turns conclusions into a clear framework, and helps the group apply it. They welcome clarification and can show where evidence ends and assumption begins. In family life, they share experience through conversation and learning together instead of turning every argument into a lecture.",
+    "minus": "Unhelpful expression: instead of carrying out a task, someone continues collecting materials, constructs a new theory, and judges others by their knowledge. Doubt and the search for a perfect answer obstruct action. Define one verifiable question, limit information gathering, and choose a brief practical action. If there is no answer yet, record that honestly.",
+    "careers": [
+      "Science and analysis: gather observations, test hypotheses, and work with data; develop research methods and statistical literacy.",
+      "Education, methodology, and technical writing: explain complex ideas clearly and check the reader’s understanding.",
+      "Business and systems analysis: define requirements and compare processes; communication and modelling skills are needed.",
+      "Editing and designing educational programmes: organise knowledge into a useful structure."
+    ],
+    "practices": [
+      "Explain it in simple terms: retell one idea without jargon and note where you remain uncertain.",
+      "Test a hypothesis: state the expected result and gather one observable fact before drawing a conclusion.",
+      "Set a search limit: choose one question, two reliable sources, and a small action within a convenient period."
+    ],
+    "hobbies": [
+      "Popular science club or lectures: turn curiosity into discussion and learn to listen to questions.",
+      "Chess and logic puzzles: observe strategies and mistakes without claiming to measure intelligence.",
+      "Illustrated notes and data projects: combine knowledge, creativity, and a visible outcome."
+    ],
+    "family_find": "Notice whether you enjoy learning and talking together, but do not demand identical interests. Discuss important life decisions openly and make room for feelings. Intellectual conversation does not replace kindness, reliability, or responsibility.",
+    "family_build": "There is no need to constantly play the teacher in your family. Before explaining something, ask whether the other person wants advice or simply to be heard. Build shared traditions of reading, walking, and conversation; schedule time free from tasks. If an argument reaches a stalemate, return to the specific question rather than who is cleverer.",
+    "bios": [
+      {
+        "name": "Charles Darwin",
+        "birth": "1809-02-12",
+        "fact": "Over many years he collected observations and corresponded with researchers; in 1859 he published work on the origin of species and natural selection.",
+        "analogy": "The image of three can be seen in accumulating knowledge, working through it, and communicating a scientific idea. Scientific outcomes are explained by research methods, evidence, and context.",
+        "url": "https://www.darwinproject.ac.uk/about-darwin",
+        "source_label": "Darwin Correspondence Project"
+      },
+      {
+        "name": "Florence Nightingale",
+        "birth": "1820-05-12",
+        "fact": "She used statistics to study conditions of medical care and founded a nursing school in 1860.",
+        "analogy": "The theme of three is turning analysis into educational and socially beneficial practice. Skills, work, and institutional change played the actual role.",
+        "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Nightingale/",
+        "source_label": "University of St Andrews"
+      }
+    ],
+    "social_stat": {
+      "label": "WHO, report on social connection, 2025",
+      "fact": "WHO estimates that loneliness affects around one in six people worldwide. This is a population estimate, not a characteristic of any particular number.",
+      "url": "https://www.who.int/news/item/30-06-2025-social-connection-linked-to-improved-heath-and-reduced-risk-of-early-death"
+    },
+    "population": {
+      "label": "Births in the United States, 1994–2003 · NCHS/CDC, published by FiveThirtyEight",
+      "source": "https://github.com/fivethirtyeight/data/blob/master/births/US_births_1994-2003_CDC_NCHS.csv",
+      "sha256": "2d0d0c2734468e22a7195f30bfee99885da2322ccf538dbad5d2125d4a06c011",
+      "days": 3652,
+      "total": 39722137,
+      "counts": [
+        5223733,
+        5151082,
+        5147928,
+        4629915,
+        3913396,
+        3911728,
+        3897767,
+        3922046,
+        3924542
+      ],
+      "method": "Sum of recorded births by digital root of the day of the month (d−1) mod 9 + 1; 3652 calendar dates. This is a frequency of birth, not a distribution of traits, professions, or compatibility."
+    },
+    "sources": [
+      {
+        "label": "Sociology · OpenStax: socialisation",
+        "url": "https://openstax.org/books/introduction-sociology-3e/pages/5-introduction"
+      },
+      {
+        "label": "Occupational interests · O*NET",
+        "url": "https://www.onetcenter.org/IP.html"
+      },
+      {
+        "label": "Self-help for stress · WHO",
+        "url": "https://www.who.int/publications/i/item/9789240003927"
+      },
+      {
+        "label": "Social connection · WHO",
+        "url": "https://www.who.int/news-room/questions-and-answers/item/social-connection"
+      }
+    ]
+  },
+  {
+    "number": 4,
+    "social": "Four symbolises an idea, goal, new arrangement, and creativity that needs form. In social life it can be associated with a reformer, rule designer, or someone who exposes shortcomings in an established order. Institutions change through collective effort, resources, and circumstances, not special numerical vibrations. Distinguish constructive transformation from demanding that the whole world match your own ideal.",
+    "plus": "Constructive expression: notice an inconvenient process and propose a measurable improvement. Instead of arguing about blame, gather observations, make a prototype, and let people test the solution. At home, develop a comfortable routine after discussing it with everyone involved.",
+    "minus": "Unhelpful expression: conviction in the rightness of your ideal leads to confrontation, a desire to change everything at once, and intolerance of other people's pace. A project remains an idea because there is no clear first step. Identify one part that can be changed without pressure, state the expected result, and test it in reality.",
+    "careers": [
+      "Engineering and product development: turn ideas into testable results; study requirements and testing.",
+      "Design, architecture, and urban projects: combine form and function; verify needs and constraints.",
+      "Change management: explain the goals of reforms, consider resistance, and agree on reversible steps.",
+      "Research into social institutions: analyse rules, accessibility, and consequences; develop sociological methods."
+    ],
+    "practices": [
+      "One prototype: within a limited time create a simple version of an idea and request feedback.",
+      "Record three ways to support a goal, including retaining part of the previous arrangement; compare consequences.",
+      "Before an argument, separate the demand from the value: what is the actual interest, and what can be discussed?"
+    ],
+    "hobbies": [
+      "Applied creativity and modelling: practise expressing new ideas in concrete form.",
+      "Gardening or handicrafts: observe gradual progress and become more tolerant of uncertainty.",
+      "Discussion club: practise reasoning and hearing a position with which you disagree."
+    ],
+    "family_find": "Look for an opportunity to create shared space, but do not treat a partner as a project. Discuss interests, attitudes to change, lifestyle, and boundaries. Nobody has to meet a predetermined ideal.",
+    "family_build": "Establish family rules together: duties, recreation, finances, privacy, and discussing conflicts. Let each other change your minds. In a difficult period, agree on the smallest safe change instead of completely reshaping habits.",
+    "bios": [
+      {
+        "name": "Rosa Parks",
+        "birth": "1913-02-04",
+        "fact": "Her refusal to give up her seat on a segregated bus and subsequent arrest helped spark the collective Montgomery bus boycott. She also participated in civic organisations.",
+        "analogy": "Four's theme is reconsidering an unjust order. The civil rights context, her personal choice, and the collective actions of many people were decisive.",
+        "url": "https://www.nps.gov/people/rosa-parks.htm",
+        "source_label": "National Park Service"
+      },
+      {
+        "name": "René Descartes",
+        "birth": "1596-03-31",
+        "fact": "He developed a method of philosophical and scientific inquiry; in 1637 his Discourse on the Method was published with scientific essays including geometry.",
+        "analogy": "This example can be linked to the author's theme of a new order and a method; the number does not explain the origin of his ideas.",
+        "url": "https://plato.stanford.edu/entries/descartes-works/index.html",
+        "source_label": "Stanford Encyclopedia of Philosophy"
+      }
+    ],
+    "social_stat": {
+      "label": "WHO, report on social connection, 2025",
+      "fact": "WHO estimates that loneliness affects around one in six people worldwide. This is a population estimate, not a characteristic of any particular number.",
+      "url": "https://www.who.int/news/item/30-06-2025-social-connection-linked-to-improved-heath-and-reduced-risk-of-early-death"
+    },
+    "population": {
+      "label": "Births in the United States, 1994–2003 · NCHS/CDC, published by FiveThirtyEight",
+      "source": "https://github.com/fivethirtyeight/data/blob/master/births/US_births_1994-2003_CDC_NCHS.csv",
+      "sha256": "2d0d0c2734468e22a7195f30bfee99885da2322ccf538dbad5d2125d4a06c011",
+      "days": 3652,
+      "total": 39722137,
+      "counts": [
+        5223733,
+        5151082,
+        5147928,
+        4629915,
+        3913396,
+        3911728,
+        3897767,
+        3922046,
+        3924542
+      ],
+      "method": "Sum of recorded births by digital root of the day of the month (d−1) mod 9 + 1; 3652 calendar dates. This is a frequency of birth, not a distribution of traits, professions, or compatibility."
+    },
+    "sources": [
+      {
+        "label": "Sociology · OpenStax: socialisation",
+        "url": "https://openstax.org/books/introduction-sociology-3e/pages/5-introduction"
+      },
+      {
+        "label": "Occupational interests · O*NET",
+        "url": "https://www.onetcenter.org/IP.html"
+      },
+      {
+        "label": "Self-help for stress · WHO",
+        "url": "https://www.who.int/publications/i/item/9789240003927"
+      },
+      {
+        "label": "Social connection · WHO",
+        "url": "https://www.who.int/news-room/questions-and-answers/item/social-connection"
+      }
+    ]
+  },
+  {
+    "number": 5,
+    "social": "Five in the original system represents logic, freedom, connection between people, and expansion of opportunities. Its social side evokes the exchange of resources and information: entrepreneurs connect supply and demand; researchers share knowledge; communicators help groups reach agreements. Freedom does not remove obligations. Trust grows through consistency, transparent terms, and respect for different perspectives.",
+    "plus": "Constructive expression: in a negotiation, a person helps articulate a common goal, clear rules, options, and constraints. They follow through on the agreement rather than abandoning it when a new opportunity arises. In close relationships, they maintain independence and interest in their partner through honest discussion.",
+    "minus": "Unhelpful expression: striving for freedom becomes constant switching; another person's apparent illogical behaviour is taken personally. Promises go unfulfilled, or attempts are made to establish the only correct rules. Notice the trigger, clarify what was actually agreed, choose one project, and finish a small stage.",
+    "careers": [
+      "Marketing and communications: audience research, testing messages, and statistics; avoid manipulation.",
+      "Logistics and business development: optimise flows, arrange partnerships, and calculate costs and benefits.",
+      "Programming and systems analysis: formalise rules, verify algorithms, and remain open to corrections.",
+      "Sales and negotiation: establish interests, offer honest terms, and fulfil promises."
+    ],
+    "practices": [
+      "Maintain one focus until a small result: choose a specific stage and eliminate unnecessary switching for a manageable period.",
+      "Check resentment: what did the person actually say or do, what agreement was in force, and what did I merely assume?",
+      "Change a rule through discussion: propose two possible approaches and first listen to the other person's position."
+    ],
+    "hobbies": [
+      "Board strategy games or programming: learn to build and test rules and accept exceptions.",
+      "Languages and cultural clubs: broaden your horizon while recognising different perspectives and ways of communicating.",
+      "Affordable travel and walking tours: practise freedom and planning without chasing novelty."
+    ],
+    "family_find": "Look for a person with whom there is space for individual interests and mutual reliability. Discuss attitudes to time, money, fidelity, and obligations; promise no more than is available. Compatibility of actual values matters more than numbers.",
+    "family_build": "Keep agreements even when your interests shift. Plan time for shared adventures and private space. In disagreement, do not divide people into right and wrong; discuss the specific action. Respect everyone's freedom to decline and right to safety.",
+    "bios": [
+      {
+        "name": "Albert Einstein",
+        "birth": "1879-03-14",
+        "fact": "In 1905, he proposed an explanation of the photoelectric effect through light quanta; this work was associated with the 1921 Nobel Prize in Physics.",
+        "analogy": "The image of five may illustrate logically reconsidering a familiar system and spreading a new idea. It does not demonstrate that intellectual abilities depend on a number.",
+        "url": "https://library.ethz.ch/en/collections-and-archives/platforms/einstein-online/jugend-1879-1896.html",
+        "source_label": "ETH Zurich; scientific context — Nobel Prize"
+      },
+      {
+        "name": "Alan Turing",
+        "birth": "1912-06-23",
+        "fact": "His work on computability and a theoretical model of computation laid important foundations for computer science; he later worked on electronic computing machines.",
+        "analogy": "The symbolic interpretation is logic and transforming an abstract rule into new possibilities. Mathematical education and scientific work explain his achievements.",
+        "url": "https://turingarchive.kings.cam.ac.uk/about-alan-turing",
+        "source_label": "King’s College Cambridge, Turing Digital Archive"
+      }
+    ],
+    "social_stat": {
+      "label": "WHO, report on social connection, 2025",
+      "fact": "WHO estimates that loneliness affects around one in six people worldwide. This is a population estimate, not a characteristic of any particular number.",
+      "url": "https://www.who.int/news/item/30-06-2025-social-connection-linked-to-improved-heath-and-reduced-risk-of-early-death"
+    },
+    "population": {
+      "label": "Births in the United States, 1994–2003 · NCHS/CDC, published by FiveThirtyEight",
+      "source": "https://github.com/fivethirtyeight/data/blob/master/births/US_births_1994-2003_CDC_NCHS.csv",
+      "sha256": "2d0d0c2734468e22a7195f30bfee99885da2322ccf538dbad5d2125d4a06c011",
+      "days": 3652,
+      "total": 39722137,
+      "counts": [
+        5223733,
+        5151082,
+        5147928,
+        4629915,
+        3913396,
+        3911728,
+        3897767,
+        3922046,
+        3924542
+      ],
+      "method": "Sum of recorded births by digital root of the day of the month (d−1) mod 9 + 1; 3652 calendar dates. This is a frequency of birth, not a distribution of traits, professions, or compatibility."
+    },
+    "sources": [
+      {
+        "label": "Sociology · OpenStax: socialisation",
+        "url": "https://openstax.org/books/introduction-sociology-3e/pages/5-introduction"
+      },
+      {
+        "label": "Occupational interests · O*NET",
+        "url": "https://www.onetcenter.org/IP.html"
+      },
+      {
+        "label": "Self-help for stress · WHO",
+        "url": "https://www.who.int/publications/i/item/9789240003927"
+      },
+      {
+        "label": "Social connection · WHO",
+        "url": "https://www.who.int/news-room/questions-and-answers/item/social-connection"
+      },
+      {
+        "label": "Nobel Prize · photoelectric effect and Einstein’s contribution",
+        "url": "https://www.nobelprize.org/uploads/2018/06/popular-physicsprize2005-2.pdf"
+      }
+    ]
+  },
+  {
+    "number": 6,
+    "social": "Six represents comfort, love, wisdom, and creative construction. Socially, it evokes care, the quality of surroundings, mentorship, and convenient shared living. A thriving group is not one where one person provides comfort to everyone, but one where workload and resources are reasonably distributed. Distinguish aesthetic impressions from relationship quality and enjoyment from completing useful tasks.",
+    "plus": "Constructive expression: create convenient surroundings that take others' needs into account, finish one project, and share experience. In family life, attention is expressed through reliable actions, listening, and time resting together, not just gifts. A person can support others while still remembering their own needs.",
+    "minus": "Unhelpful expression: comfort and attractiveness become the only guides; unpleasant obligations are postponed, and attention is divided among tasks and relationships. Notice what has already been promised and which smallest step can be taken without overload. Discuss support without blaming yourself or rewarding yourself for abandoning obligations.",
+    "careers": [
+      "Interior design and architecture: convenience, aesthetics, and accessibility; technical and design training is needed.",
+      "Creative and cultural projects: concept development, production, and completion; discipline matters.",
+      "Service and quality management: improve the customer experience using actual needs and measurable results.",
+      "Mentoring, education, and social work: help people develop independence; professional qualifications are required."
+    ],
+    "practices": [
+      "Finish something small: select one task, reach the agreed completion criterion, then rest calmly.",
+      "Feedback on care: ask a loved one what help they actually need, and do not do everything for them.",
+      "Balance: make time for enjoyment and a manageable commitment without tying your self-worth to the result."
+    ],
+    "hobbies": [
+      "Drawing, music, and photography: express preferences and learn to finish small creative works.",
+      "Cooking or organising your home: practise care, a useful routine, and dividing responsibilities.",
+      "Dance or gentle movement: combine expressiveness, awareness of the body, and an appropriate activity level."
+    ],
+    "family_find": "When looking for a relationship, assess not only charisma and physical attractiveness, but reliability and emotional safety. Find out how a partner handles difficulties, shares responsibility, and respects others' boundaries.",
+    "family_build": "Love does not require constantly creating comfort for someone else. Share household work and rest, respect individual tastes, and agree on money and plans. In difficult times, stay in contact and support each other instead of denying conflict or replacing it with gifts.",
+    "bios": [
+      {
+        "name": "Leonardo da Vinci",
+        "birth": "1452-04-15",
+        "fact": "He combined visual art with the study of nature and technology; his legacy includes paintings and research drawings.",
+        "analogy": "This illustrates combining aesthetics, creativity, and knowledge. The historical date is taken from a published museum biography; it does not prove a link between number and talent.",
+        "url": "https://www.nga.gov/artists/1479-leonardo-da-vinci",
+        "source_label": "National Gallery of Art"
+      },
+      {
+        "name": "Steve Jobs",
+        "birth": "1955-02-24",
+        "fact": "He founded Apple with Steve Wozniak and participated in creating products and systems combining technical solutions with user experience.",
+        "analogy": "The theme of six can be seen in attention to usability and expressiveness. This is an editorial analogy, not a conclusion about his character or personal relationships.",
+        "url": "https://computerhistory.org/blog/steve-jobs/",
+        "source_label": "Computer History Museum"
+      }
+    ],
+    "social_stat": {
+      "label": "ILO, unpaid care estimate, 2018",
+      "fact": "The ILO estimates that women performed 76.2% of all time spent on unpaid care. This reflects social inequality, not a property of a number or of any individual’s gender.",
+      "url": "https://www.ilo.org/media/534421/download"
+    },
+    "population": {
+      "label": "Births in the United States, 1994–2003 · NCHS/CDC, published by FiveThirtyEight",
+      "source": "https://github.com/fivethirtyeight/data/blob/master/births/US_births_1994-2003_CDC_NCHS.csv",
+      "sha256": "2d0d0c2734468e22a7195f30bfee99885da2322ccf538dbad5d2125d4a06c011",
+      "days": 3652,
+      "total": 39722137,
+      "counts": [
+        5223733,
+        5151082,
+        5147928,
+        4629915,
+        3913396,
+        3911728,
+        3897767,
+        3922046,
+        3924542
+      ],
+      "method": "Sum of recorded births by digital root of the day of the month (d−1) mod 9 + 1; 3652 calendar dates. This is a frequency of birth, not a distribution of traits, professions, or compatibility."
+    },
+    "sources": [
+      {
+        "label": "Sociology · OpenStax: socialisation",
+        "url": "https://openstax.org/books/introduction-sociology-3e/pages/5-introduction"
+      },
+      {
+        "label": "Occupational interests · O*NET",
+        "url": "https://www.onetcenter.org/IP.html"
+      },
+      {
+        "label": "Self-help for stress · WHO",
+        "url": "https://www.who.int/publications/i/item/9789240003927"
+      },
+      {
+        "label": "Social connection · WHO",
+        "url": "https://www.who.int/news-room/questions-and-answers/item/social-connection"
+      }
+    ]
+  },
+  {
+    "number": 7,
+    "social": "In the original interpretation, seven represents the energy of action, discipline, quickly implementing ideas, and navigating crises. Society benefits from people who can implement a complex idea and organise themselves in uncertain circumstances. But outcomes depend on skills, conditions, resources, and safety. A sustainable rhythm is more useful than a constant race; resting and adjusting plans are not defeat.",
+    "plus": "Constructive expression: someone breaks a complex task into stages, checks risks, works at a manageable pace, and adjusts direction after initial results. In a group, they do not demand the same speed from everyone and notice the team's resources. In family life, strength is shown through reliability, responsibility, and respect.",
+    "minus": "Unhelpful expression: energy becomes impatience and working to exhaustion, unfinished tasks multiply, and decisions are made in irritation. Do not manufacture crises for yourself. Stop, identify what is essential, choose one small step, and leave time for recovery. If tension persists and interferes with life, seek help from a qualified professional.",
+    "careers": [
+      "Project management and operations: stages, risks, and coordination; develop planning and workload management.",
+      "Research and engineering: experimentation, systematic verification of results, and safety discipline.",
+      "Sport and organisation: goals, regularity, and cooperation; coaching requires professional qualifications.",
+      "Logistics and event projects: routes, schedules, and coordination; actual skills and available resources matter."
+    ],
+    "practices": [
+      "Plan the day: one required outcome, one small step, and time for recovery.",
+      "Safe pause before deciding: write down the goal, risk, and alternative; the action need not be irreversible.",
+      "Regular accessible movement: start at a manageable level, and note how you feel rather than aiming for a record."
+    ],
+    "hobbies": [
+      "Walking, swimming, or accessible exercises: observe regularity without exhausting yourself.",
+      "Hiking with a prepared route and safe cycling: practice goal-setting, planning, and flexibility.",
+      "A creative project with completion: choose a small object, make it, and show what was achieved."
+    ],
+    "family_find": "Focus on respect for personal pace, safety, and shared plans. Do not substitute intense emotions or outward strength for compatibility. Agree on the pace of your relationship in advance so both can pause and discuss the next step calmly.",
+    "family_build": "Do not turn family life into a speed contest. Agree on tasks and rest time and make room for spontaneity and individual interests. Be reliable without emotional pressure; in a conflict, give yourself and the other person time to settle down.",
+    "bios": [
+      {
+        "name": "Maria Skłodowska-Curie",
+        "birth": "1867-11-07",
+        "fact": "Her experimental work involved research into radioactivity and the discoveries of polonium and radium; she led complex scientific projects.",
+        "analogy": "This relates the theme of seven to sustained research work. Scientific discipline should not romanticise dangerous workloads or risks to health.",
+        "url": "https://www.mariecurie.org.uk/about-us/our-history/marie-curie-the-scientist",
+        "source_label": "Marie Curie"
+      },
+      {
+        "name": "Jane Austen",
+        "birth": "1775-12-16",
+        "fact": "For many years she wrote and revised novels including Pride and Prejudice; her works have enjoyed a long literary life.",
+        "analogy": "The author's interpretation is sustained work and turning a creative idea into a result. Social conditions and effort explain creativity, not a birth date.",
+        "url": "https://commonslibrary.parliament.uk/research-briefings/CDP-2025-0240/",
+        "source_label": "UK House of Commons Library"
+      }
+    ],
+    "social_stat": {
+      "label": "WHO, physical activity, 2022 estimate",
+      "fact": "In 2022, 31% of adults worldwide did not meet the recommended level of physical activity. This is a general statistic, not a feature of people with this number.",
+      "url": "https://www.who.int/news/item/26-06-2024-nearly-1.8-billion-adults-at-risk-of-disease-from-not-doing-enough-physical-activity"
+    },
+    "population": {
+      "label": "Births in the United States, 1994–2003 · NCHS/CDC, published by FiveThirtyEight",
+      "source": "https://github.com/fivethirtyeight/data/blob/master/births/US_births_1994-2003_CDC_NCHS.csv",
+      "sha256": "2d0d0c2734468e22a7195f30bfee99885da2322ccf538dbad5d2125d4a06c011",
+      "days": 3652,
+      "total": 39722137,
+      "counts": [
+        5223733,
+        5151082,
+        5147928,
+        4629915,
+        3913396,
+        3911728,
+        3897767,
+        3922046,
+        3924542
+      ],
+      "method": "Sum of recorded births by digital root of the day of the month (d−1) mod 9 + 1; 3652 calendar dates. This is a frequency of birth, not a distribution of traits, professions, or compatibility."
+    },
+    "sources": [
+      {
+        "label": "Sociology · OpenStax: socialisation",
+        "url": "https://openstax.org/books/introduction-sociology-3e/pages/5-introduction"
+      },
+      {
+        "label": "Occupational interests · O*NET",
+        "url": "https://www.onetcenter.org/IP.html"
+      },
+      {
+        "label": "Self-help for stress · WHO",
+        "url": "https://www.who.int/publications/i/item/9789240003927"
+      },
+      {
+        "label": "Social connection · WHO",
+        "url": "https://www.who.int/news-room/questions-and-answers/item/social-connection"
+      }
+    ]
+  },
+  {
+    "number": 8,
+    "social": "Eight symbolises the material world, resource control, labour, expertise, and outcomes. Socially, it evokes management, organisation, rules, distribution of authority, and fairness. Institutions work not just because of control but because people trust procedures, can verify data, and can participate in decisions. Authority is meaningful when it helps the system rather than replacing others' freedom.",
+    "plus": "Constructive expression: define an expected result, choose clear indicators, establish transparent accounting, and distribute tasks. Examining details can expose errors and improve quality. In family life, a mature eight discusses budgets and obligations as equals, accepts help, and does not judge loved ones by earnings.",
+    "minus": "Unhelpful expression: the desire to guarantee a result turns into constant checking, self-criticism, and purposeless work. Any divergence triggers an impulse to increase control instead of seeking its cause. Separate actual risks from imagined ones, agree on a checkpoint, assign some responsibility elsewhere, and make time to rest. Financial decisions require facts and qualifications.",
+    "careers": [
+      "Operations and project management: budgets, schedules, quality, and task distribution; develop delegation skills.",
+      "Engineering, auditing, and quality management: precision, cause and effect, and process verification; relevant expertise is needed.",
+      "Financial analysis and accounting: calculation, transparency, and compliance; do not treat a number as an investment forecast.",
+      "Data research and systems administration: measurable results, documentation, and risk management."
+    ],
+    "practices": [
+      "Delegate one reversible task: agree on the criterion, let the person choose their method, and do not intervene before the checkpoint.",
+      "Check the usefulness of work: which of today's actions advance the chosen goal, and which could be removed?",
+      "Recovery break: set a small limit to working time in advance and observe changes to concentration and mood."
+    ],
+    "hobbies": [
+      "Strategy games or project construction kits: try different approaches to allocating resources without actual financial risks.",
+      "Workshop, repairs, or modelling under safe conditions: observe the relationship between planning, labour, and outcomes.",
+      "Team activities, walking, or board game clubs: practise trust, cooperation, and rest without controlling others."
+    ],
+    "family_find": "When meeting someone, look past status and income to reliability, mutual respect, clear expectations, and the ability to negotiate resources. Discuss attitudes to independence, work, and help. There is no need to seek someone who submits to your rules.",
+    "family_build": "In shared life, discuss the budget, personal money, labour division, and rest. Instead of checking each action, agree on common goals and limits of financial independence. Recognise your partner's contribution without reducing their worth to productivity. When coercion or financial control appears, prioritise safety and support.",
+    "bios": [
+      {
+        "name": "Benjamin Franklin",
+        "birth": "1706-01-17",
+        "fact": "He helped establish civic institutions, worked in science, printing, and diplomacy, and was among the founders of the American Philosophical Society.",
+        "analogy": "Eight’s context is transforming resources, organisational ability, and labour into socially useful structures. It is not a claim about a \"money number.\"",
+        "url": "https://fi.edu/en/science-and-education/benjamin-franklin/faq",
+        "source_label": "The Franklin Institute"
+      },
+      {
+        "name": "Katherine Johnson",
+        "birth": "1918-08-26",
+        "fact": "She performed mathematical calculations for NASA's space programmes; at John Glenn’s request, she checked the electronic system's calculations before his orbital flight in 1962.",
+        "analogy": "The image of eight can be seen in careful verification, expertise, and responsibility for actual outcomes. Education, professionalism, and opportunities despite barriers explain these achievements.",
+        "url": "https://science.nasa.gov/people/katherine-johnson/",
+        "source_label": "NASA"
+      }
+    ],
+    "social_stat": {
+      "label": "ILO, unpaid care estimate, 2018",
+      "fact": "The ILO estimates that women performed 76.2% of all time spent on unpaid care. This reflects social inequality, not a property of a number or of any individual’s gender.",
+      "url": "https://www.ilo.org/media/534421/download"
+    },
+    "population": {
+      "label": "Births in the United States, 1994–2003 · NCHS/CDC, published by FiveThirtyEight",
+      "source": "https://github.com/fivethirtyeight/data/blob/master/births/US_births_1994-2003_CDC_NCHS.csv",
+      "sha256": "2d0d0c2734468e22a7195f30bfee99885da2322ccf538dbad5d2125d4a06c011",
+      "days": 3652,
+      "total": 39722137,
+      "counts": [
+        5223733,
+        5151082,
+        5147928,
+        4629915,
+        3913396,
+        3911728,
+        3897767,
+        3922046,
+        3924542
+      ],
+      "method": "Sum of recorded births by digital root of the day of the month (d−1) mod 9 + 1; 3652 calendar dates. This is a frequency of birth, not a distribution of traits, professions, or compatibility."
+    },
+    "sources": [
+      {
+        "label": "Sociology · OpenStax: socialisation",
+        "url": "https://openstax.org/books/introduction-sociology-3e/pages/5-introduction"
+      },
+      {
+        "label": "Occupational interests · O*NET",
+        "url": "https://www.onetcenter.org/IP.html"
+      },
+      {
+        "label": "Self-help for stress · WHO",
+        "url": "https://www.who.int/publications/i/item/9789240003927"
+      },
+      {
+        "label": "Social connection · WHO",
+        "url": "https://www.who.int/news-room/questions-and-answers/item/social-connection"
+      }
+    ]
+  },
+  {
+    "number": 9,
+    "social": "Nine represents action, completion, fairness, and helping people. Its social interpretation is public service, defending principles, research, and contributing to collective goals. In the author's system, knowledge and wisdom matter so effort is not channelled into destructive confrontation. Social change requires cooperation, respect for rights, and agreed decisions, not the wish to fix every person.",
+    "plus": "Constructive expression: in a difficult project, a person helps complete a clear task and agrees on their role and boundaries in advance. In conflict they defend a principle without dismissing the opponent. In close relationships, they offer support and acknowledge a partner's contribution without turning help into an obligation to return the favour.",
+    "minus": "Unhelpful expression: disagreement is perceived as injustice, leading to anger, a desire to intervene immediately, or taking on others' work. End a conversation if it becomes unsafe; pause and identify the specific fact that prompted your reaction. Do not respond out of a desire to hurt others. Return to discussing terms when calm.",
+    "careers": [
+      "Education and applied research projects: learn, verify knowledge, and pass it on.",
+      "Coordination of humanitarian and social assistance: work when requested and within your competence; maintain boundaries and safety.",
+      "Research into social issues, law, and mediation: rely on facts, ethics, and applicable rules; professional qualifications are needed.",
+      "Project and research work: carry tasks through to outcomes and establish clear cooperation terms."
+    ],
+    "practices": [
+      "Before assisting: ask what specifically is needed and agree on a manageable contribution.",
+      "Pause during a strong reaction: direct attention to the current surroundings, step away from the argument, and return when safe.",
+      "Completion: name one unfinished task, agree on boundaries, and identify a specific outcome criterion."
+    ],
+    "hobbies": [
+      "Accessible sporting activities: channel activity into a safe regular practice rather than conflict.",
+      "Creativity, writing, and photography: express strong experiences safely without blaming others.",
+      "Volunteer in response to a clear request: combine the wish to help with respect for boundaries and your own workload."
+    ],
+    "family_find": "Choose relationships where help is mutual and not based on sacrifice or debt. Notice whether you can say no, discuss expectations, and disagree without punishment. Look for a person who respects your values and has interests of their own.",
+    "family_build": "Do not become a rescuer when assistance was not requested. Discuss duties, decisions about children, finances, and rest. Distinguish conflicts of values from threats to safety. If anger or resentment appears, postpone the conversation until calmer and articulate a request. Help should be voluntary.",
+    "bios": [
+      {
+        "name": "Nelson Mandela",
+        "birth": "1918-07-18",
+        "fact": "He took part in the long struggle against apartheid and later in negotiations to end racial segregation and transition to a democratic system.",
+        "analogy": "The author's theme of nine is defending principles and arriving at a public outcome. This is a complex historical biography that cannot be reduced to a single numerical characteristic.",
+        "url": "https://www.nelsonmandela.org/biography",
+        "source_label": "Nelson Mandela Foundation"
+      },
+      {
+        "name": "Louis Pasteur",
+        "birth": "1822-12-27",
+        "fact": "His research into microorganisms and practical developments influenced microbiology, public health, and the development of scientific institutions.",
+        "analogy": "The image of nine relates to carrying knowledge through to a socially useful application. Sharing a number does not prove an influence on professional success.",
+        "url": "https://www.sciencehistory.org/education/scientific-biographies/louis-pasteur/",
+        "source_label": "Science History Institute"
+      }
+    ],
+    "social_stat": {
+      "label": "WHO, physical activity, 2022 estimate",
+      "fact": "In 2022, 31% of adults worldwide did not meet the recommended level of physical activity. This is a general statistic, not a feature of people with this number.",
+      "url": "https://www.who.int/news/item/26-06-2024-nearly-1.8-billion-adults-at-risk-of-disease-from-not-doing-enough-physical-activity"
+    },
+    "population": {
+      "label": "Births in the United States, 1994–2003 · NCHS/CDC, published by FiveThirtyEight",
+      "source": "https://github.com/fivethirtyeight/data/blob/master/births/US_births_1994-2003_CDC_NCHS.csv",
+      "sha256": "2d0d0c2734468e22a7195f30bfee99885da2322ccf538dbad5d2125d4a06c011",
+      "days": 3652,
+      "total": 39722137,
+      "counts": [
+        5223733,
+        5151082,
+        5147928,
+        4629915,
+        3913396,
+        3911728,
+        3897767,
+        3922046,
+        3924542
+      ],
+      "method": "Sum of recorded births by digital root of the day of the month (d−1) mod 9 + 1; 3652 calendar dates. This is a frequency of birth, not a distribution of traits, professions, or compatibility."
+    },
+    "sources": [
+      {
+        "label": "Sociology · OpenStax: socialisation",
+        "url": "https://openstax.org/books/introduction-sociology-3e/pages/5-introduction"
+      },
+      {
+        "label": "Occupational interests · O*NET",
+        "url": "https://www.onetcenter.org/IP.html"
+      },
+      {
+        "label": "Self-help for stress · WHO",
+        "url": "https://www.who.int/publications/i/item/9789240003927"
+      },
+      {
+        "label": "Social connection · WHO",
+        "url": "https://www.who.int/news-room/questions-and-answers/item/social-connection"
+      }
+    ]
+  }
+]
