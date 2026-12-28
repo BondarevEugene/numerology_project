@@ -13,3 +13,7 @@
 !numerology_bot/portrait_patterns_ru.json
 !numerology_bot/portrait_roles_ru.json
 !numerology_bot/portrait_pairs_ru.json
+
+!numerology_bot/portrait_pair_depth_ru.json
+!numerology_bot/localization_drafts/
+!numerology_bot/localization_drafts/*.json

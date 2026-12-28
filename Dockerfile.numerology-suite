@@ -1,14 +1,17 @@
 FROM python:3.12-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates fonts-dejavu-core tzdata && rm -rf /var/lib/apt/lists/*
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 NUMEROLOGY_LOCALIZED_READY=uk,en
 COPY development_portal/requirements.txt /tmp/portal-requirements.txt
 COPY numerology_project/requirements-hr-v82.txt /tmp/calculator-requirements.txt
 RUN pip install --no-cache-dir -r /tmp/portal-requirements.txt -r /tmp/calculator-requirements.txt
 COPY numerology_suite.py ./
 COPY development_portal/app.py development_portal/tracks.py development_portal/telegram_bridge.py development_portal/numerology_portrait.py development_portal/numerology_pair.py development_portal/numerology_atlas.py development_portal/numerology_cycles.py development_portal/lila_portal.py development_portal/lila_portal_data.py development_portal/personality_lab.py development_portal/reflection_point.py development_portal/scientific_profile.py development_portal/situation_library.py development_portal/situation_cases.py development_portal/decision_lenses.py development_portal/development_book.py development_portal/personality_map.py development_portal/change_route.py development_portal/development_vector.py development_portal/personality_verify.py ./development_portal/
 COPY telegram_bot/numerology_bot/__init__.py telegram_bot/numerology_bot/engine.py telegram_bot/numerology_bot/cycle.py telegram_bot/numerology_bot/editorial.py telegram_bot/numerology_bot/personality_v2.py telegram_bot/numerology_bot/personality_v2_ru.json telegram_bot/numerology_bot/personality_practice_ru.json telegram_bot/numerology_bot/personality_depth_ru.json telegram_bot/numerology_bot/matrix_knowledge_ru.json telegram_bot/numerology_bot/knowledge_store.py telegram_bot/numerology_bot/social_knowledge.py telegram_bot/numerology_bot/social_knowledge_ru.json telegram_bot/numerology_bot/extended_pdf.py telegram_bot/numerology_bot/daily_advice.py telegram_bot/numerology_bot/daily_advice_v1_ru.json ./telegram_bot/numerology_bot/
+COPY telegram_bot/numerology_bot/paired_report.py telegram_bot/numerology_bot/pair_depth.py telegram_bot/numerology_bot/portrait_pair_depth_ru.json ./telegram_bot/numerology_bot/
+COPY telegram_bot/numerology_bot/localized_catalog.py telegram_bot/numerology_bot/report_locale.py ./telegram_bot/numerology_bot/
 COPY telegram_bot/numerology_bot/portrait_report.py telegram_bot/numerology_bot/portrait_patterns.py telegram_bot/numerology_bot/portrait_patterns_ru.json telegram_bot/numerology_bot/portrait_roles_ru.json telegram_bot/numerology_bot/portrait_pairs_ru.json ./telegram_bot/numerology_bot/
+COPY telegram_bot/numerology_bot/localization_drafts/ ./telegram_bot/numerology_bot/localization_drafts/
 COPY development_portal/portrait_catalog_admin.py ./development_portal/
 COPY development_portal/daily_focus.py development_portal/numerology_admin.py development_portal/knowledge_admin.py development_portal/public_encyclopedia.py development_portal/public_articles.py development_portal/library_workspace.py development_portal/email_delivery.py development_portal/self_discovery.py development_portal/commerce.py development_portal/account_security.py development_portal/technical_api.py development_portal/footer_cms.py development_portal/editorial_cms.py development_portal/backup_guard.py development_portal/knowledge_health.py development_portal/advice_preview.py development_portal/advice_delivery.py development_portal/advice_open_sources.py ./development_portal/
 COPY development_portal/templates/ ./development_portal/templates/
@@ -19,5 +22,6 @@ COPY numerology_project/templates/hr_v82.html numerology_project/templates/numer
 COPY numerology_project/static/hr_v82.css ./numerology_project/static/
 COPY numerology_project/static/fonts/DejaVuSans.ttf ./numerology_project/static/fonts/
 COPY numerology_project/static/images/vitruvian.png ./numerology_project/static/images/
+RUN PYTHONPATH=/app/telegram_bot python -c "from numerology_bot.localized_catalog import DRAFT_ROOT, ROOT, _approved; [_approved(DRAFT_ROOT, locale, ROOT) for locale in ('uk','en')]"
 USER 65534:65534
 CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 2 --bind 0.0.0.0:${PORT:-8080} 'numerology_suite:create_app()'"]

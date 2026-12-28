@@ -71,6 +71,8 @@ def create_app(settings=None):
         KNOWLEDGE_CATALOG=None,
         SOCIAL_CATALOG=None,
         PATTERNS_CATALOG=None,
+        PAIR_DEPTH_CATALOG=None,
+        LOCALIZED_CATALOG=None,
         NUMEROLOGY_ATLAS_ENABLED=False,
         EMAIL_DELIVERY_ENABLED=os.getenv("NUMEROLOGY_EMAIL_ENABLED") == "1",
         EMAIL_API_KEY=os.getenv("NUMEROLOGY_BREVO_API_KEY", ""),
@@ -131,6 +133,14 @@ def create_app(settings=None):
         from numerology_bot.portrait_patterns import PatternsCatalog
         path = Path(app.config["DATABASE"]).with_name("numerology-patterns-v1.sqlite3")
         app.config["PATTERNS_CATALOG"] = PatternsCatalog.from_env(path)
+    if app.config["SUITE_ENABLED"] and app.config["PAIR_DEPTH_CATALOG"] is None:
+        from numerology_bot.pair_depth import PairDepthCatalog
+        path = Path(app.config["DATABASE"]).with_name("numerology-pair-depth-v1.sqlite3")
+        app.config["PAIR_DEPTH_CATALOG"] = PairDepthCatalog.from_env(path)
+    if app.config["SUITE_ENABLED"] and app.config["LOCALIZED_CATALOG"] is None:
+        from numerology_bot.localized_catalog import LocalizedCatalog
+        path=Path(app.config["DATABASE"]).with_name("numerology-localized-v1.sqlite3")
+        app.config["LOCALIZED_CATALOG"]=LocalizedCatalog.from_env(path)
     dummy_hash = generate_password_hash(secrets.token_urlsafe(32))
 
     @app.teardown_appcontext
@@ -316,10 +326,10 @@ def create_app(settings=None):
         from numerology_bot.portrait_patterns import line_reading
         from numerology_bot.portrait_report import load_report
 
-        async def load_editorial(birth_date):
+        async def load_editorial(birth_date, locale="ru"):
             return await load_report(
                 birth_date,app.config["KNOWLEDGE_CATALOG"],app.config["SOCIAL_CATALOG"],
-                patterns_catalog=app.config["PATTERNS_CATALOG"],
+                patterns_catalog=app.config["PATTERNS_CATALOG"],locale=locale,localized_catalog=app.config["LOCALIZED_CATALOG"],
             )
 
         uid = g.user["id"]
@@ -390,11 +400,36 @@ def create_app(settings=None):
                         return redirect(url_for("cabinet_email", result="required" if ready else "disabled"), code=303)
                 from io import BytesIO
 
-                publication=asyncio.run(load_editorial(report.birth))
+                from numerology_bot.localized_catalog import LocalizationUnavailable
+                locale=request.form.get("report_locale","ru")
                 try:
-                    pdf=publication.render()
+                    if locale not in {"ru","uk","en"}:
+                        raise ValueError("unsupported locale")
+                    publication=asyncio.run(load_editorial(report.birth,locale))
+                    pair=None
+                    partner_raw=request.form.get("partner_birth","").strip()
+                    if partner_raw:
+                        from numerology_admin import feature_enabled
+                        if not feature_enabled(db,"pair"):
+                            abort(403)
+                        if locale!="ru":
+                            raise LocalizationUnavailable("Full expanded pair section is only available in Russian")
+                        if request.form.get("partner_consent")!="1":
+                            raise ValueError("partner consent required")
+                        if action=="email" and request.form.get("pair_email_consent")!="1":
+                            raise ValueError("pair email consent required")
+                        partner=parse_birth(partner_raw)
+                        from numerology_bot.paired_report import calculate_comparison
+                        depth,_=asyncio.run(app.config["PAIR_DEPTH_CATALOG"].get())
+                        pair=calculate_comparison(report.birth,partner,publication.rows,
+                                                   publication.patterns["pairs"],depth)
+                    pdf=publication.render(pair=pair)
+                except LocalizationUnavailable:
+                    publication=None
+                    error="Полный отчёт на выбранном языке либо парный раздел ещё не опубликован. Выбери доступную редакцию."
                 except ValueError:
-                    error = "Не удалось сформировать PDF. Полный текст доступен ниже."
+                    publication=None
+                    error = "Проверь даты и согласие на парный раздел (при отправке — также согласие на почту). Полный текст доступен ниже."
                 else:
                     if action == "email":
                         from email_delivery import send_report
@@ -473,6 +508,7 @@ def create_app(settings=None):
             knowledge_source=knowledge_source,
             social=social,social_source=social_source,
             patterns=patterns, lines=line_reading(report.counts,patterns) if patterns else (),
+            report_locales=app.config["LOCALIZED_CATALOG"].ready,
             today=datetime.now(UTC).date().isoformat(),
         ), 400 if error else 200
 

@@ -11,6 +11,7 @@ from unicodedata import category
 
 from flask import Response, abort, g, redirect, render_template, request, url_for
 from numerology_bot.knowledge_store import CASE_TITLES, MATRIX_KEYS, _valid_rows
+from numerology_bot.pair_depth import validate as validate_pair_depth
 from numerology_bot.personality_v2 import KEYS
 from numerology_bot.portrait_patterns import LINE_DIGITS
 from numerology_bot.portrait_patterns import validate as validate_patterns
@@ -23,6 +24,7 @@ GROUPS = {
     "lines": ("Линии психоматрицы", tuple(LINE_DIGITS)),
     "roles": ("Роли и выход из минуса", tuple(map(str, range(1, 10)))),
     "pairs": ("Парные портреты", tuple(f"{a}-{b}" for a in range(1, 10) for b in range(a, 10))),
+    "pair_depth": ("Парные портреты · примеры и вопросы", tuple(f"{a}-{b}" for a in range(1, 10) for b in range(a, 10))),
 }
 SOCIAL_LABELS = {
     "social": "Социальная роль",
@@ -116,6 +118,8 @@ def fields_for(kind, row):
         return fields
     if kind == "pairs":
         return [_field(key, label, 100 if key == "title" else 400) for key, label in PAIR_LABELS.items()]
+    if kind == "pair_depth":
+        return [_field(key,label,480,"examples") for key,label in PAIR_LABELS.items() if key!="title"]+[_field(i,f"Вопрос {i+1}",200,"questions") for i in range(3)]
     raise ValueError("unknown editorial group")
 
 
@@ -150,6 +154,8 @@ def _replace(group, key, data, item):
     result = deepcopy(data)
     if group == "knowledge" or group == "social":
         result[int(key)] = item
+    elif group == "pair_depth":
+        result[key] = item
     elif group == "lines":
         index = list(LINE_DIGITS).index(key)
         result[group][index] = item
@@ -171,6 +177,8 @@ def _validate(group, key, original, item, data):
         _valid_rows(candidate)
     elif group == "social":
         validate_social(candidate)
+    elif group == "pair_depth":
+        validate_pair_depth(candidate)
     else:
         validate_patterns(candidate)
 
@@ -182,7 +190,7 @@ class Sources:
         self.cache = {}
 
     def source(self, kind, key):
-        slot = kind if kind in {"knowledge", "social"} else "patterns"
+        slot = kind if kind in {"knowledge", "social", "pair_depth"} else "patterns"
         if slot not in self.cache:
             if slot == "knowledge":
                 self.cache[slot] = asyncio.run(self.app.config["KNOWLEDGE_CATALOG"].get())
@@ -194,11 +202,15 @@ class Sources:
                         sources.add(source)
                     return rows, ", ".join(sorted(sources))
                 self.cache[slot] = asyncio.run(all_social())
+            elif slot == "pair_depth":
+                self.cache[slot] = asyncio.run(self.app.config["PAIR_DEPTH_CATALOG"].get())
             else:
                 self.cache[slot] = asyncio.run(self.app.config["PATTERNS_CATALOG"].get())
         data, source = self.cache[slot]
         if kind in {"knowledge", "social"}:
             row = data[int(key)]
+        elif kind == "pair_depth":
+            row = data[key]
         elif kind == "lines":
             row = next(x for x in data["lines"] if x["key"] == key)
         else:

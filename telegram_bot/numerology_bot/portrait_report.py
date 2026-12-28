@@ -34,18 +34,23 @@ class PortraitReport:
     social_source: str
     patterns: dict | None = None
     patterns_source: str | None = None
+    locale: str = "ru"
+    localized: object | None = None
 
-    def render(self, *, sample=False, portal_url=None, observations=(), first_step=()) -> bytes:
+    def render(self, *, sample=False, portal_url=None, observations=(), first_step=(), pair=None) -> bytes:
         # The publication is identical across channels; optional self-reported
         # observations and portal link are explicitly separate from its content.
         kwargs = {
-            "context_cases": cases_from_rows(self.facts.number, self.rows),
-            "matrix_detail": matrix_reading(self.facts.counts, self.rows),
+            "context_cases": self.localized.cases(self.facts.number) if self.localized else cases_from_rows(self.facts.number, self.rows),
+            "matrix_detail": self.localized.matrix(self.facts.counts) if self.localized else matrix_reading(self.facts.counts, self.rows),
             "social": self.social,
             "sample": sample,
+            "locale": self.locale,
         }
         if self.patterns is not None:
             kwargs["patterns"] = self.patterns
+        if pair is not None:
+            kwargs["pair"] = pair
         if portal_url:
             kwargs["portal_url"] = portal_url
         if observations:
@@ -55,8 +60,15 @@ class PortraitReport:
         return render_deep(self.facts, self.editorial, **kwargs)
 
 
-async def load_report(birth: date, knowledge_catalog, social_catalog, *, patterns_catalog=None) -> PortraitReport:
+async def load_report(birth: date, knowledge_catalog, social_catalog, *, patterns_catalog=None, locale="ru", localized_catalog=None) -> PortraitReport:
     facts = ReportFacts.day(birth)
+    if locale!="ru":
+        from numerology_bot.localized_catalog import LocalizationUnavailable
+        if localized_catalog is None:
+            raise LocalizationUnavailable("No reviewed translation")
+        pub=await localized_catalog.get(locale)
+        return PortraitReport(facts,pub.personality(facts.number),pub.source,pub.rows,pub.source,
+                              pub.social[facts.number],pub.source,pub.patterns,pub.source,locale,pub)
     try:
         rows, source = await knowledge_catalog.get()
         editorial = enrich_from_rows(facts.number, rows)

@@ -1,6 +1,7 @@
 """Shared Russian Modern personality publication; only approved editorial JSON."""
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
@@ -19,6 +20,7 @@ from reportlab.platypus import Paragraph
 
 from numerology_bot.engine import calculate, digit_root
 from numerology_bot.personality_v2 import Personality
+from numerology_bot.report_locale import translate
 
 W, H = A4
 X = 44
@@ -31,6 +33,7 @@ LINE = "#4e626b"
 COLORS = ("#e3bf85", "#9eddd0", "#c4b5e3", "#99c5e3", "#e5a28e",
           "#dea5c0", "#9fb5e9", "#efc68a", "#b5c4df")
 NOTICE = "Символическая интерпретация. Не психологическая диагностика, прогноз или оценка здоровья."
+_LOCALE = ContextVar("numerology_report_locale",default="ru")
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,7 +78,7 @@ def _fonts():
 
 def _p(c, value, x, y, width=CW, *, size=12, leading=19, font="NumBody", color=INK, bottom=70):
     style = ParagraphStyle("num", fontName=font, fontSize=size, leading=leading, textColor=HexColor(color))
-    para = Paragraph(escape(str(value)).replace("\n\n", "<br/><br/>"), style)
+    para = Paragraph(escape(translate(str(value),_LOCALE.get())).replace("\n\n", "<br/><br/>"), style)
     _, height = para.wrap(width, H)
     if y - height < bottom:
         raise ValueError("Extended page does not fit")
@@ -561,7 +564,19 @@ def _voluntary_recap(c, facts, accent, page, total, observations, first_step, po
     c.showPage()
 
 
-def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(), sample=False, matrix_detail=(), social=None, patterns=None, observations=(), first_step=(), portal_url=None) -> bytes:
+def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(), sample=False, matrix_detail=(), social=None, patterns=None, observations=(), first_step=(), portal_url=None, pair=None, locale="ru") -> bytes:
+    if locale not in {"ru","uk","en"}:
+        raise ValueError("unsupported report language")
+    token=_LOCALE.set(locale)
+    try:
+        return _render_deep(facts,editorial,context_cases=context_cases,sample=sample,
+                            matrix_detail=matrix_detail,social=social,patterns=patterns,
+                            observations=observations,first_step=first_step,portal_url=portal_url,pair=pair)
+    finally:
+        _LOCALE.reset(token)
+
+
+def _render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(), sample=False, matrix_detail=(), social=None, patterns=None, observations=(), first_step=(), portal_url=None, pair=None) -> bytes:
     """Text-rich folios; one full chapter per section, with visible arithmetic."""
     if facts.method != "day" or facts.number != editorial.number:
         raise ValueError("Birth-day report mismatch")
@@ -570,7 +585,7 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
     if len(facts.counts) != 9 or any(type(n) is not int or not 0 <= n <= 32 for n in facts.counts):
         raise ValueError("Invalid digit frequency")
     base_total = 12 if matrix_detail else 10
-    total = base_total + (5 if social else 0) + (5 if patterns else 0) + bool(observations or first_step or portal_url)
+    total = base_total + (5 if social else 0) + (5 if patterns else 0) + (4 if pair else 0) + bool(observations or first_step or portal_url)
     if matrix_detail and (len(matrix_detail) != 9 or tuple(x["count"] for x in matrix_detail) != facts.counts):
         raise ValueError("Matrix detail mismatch")
     _fonts()
@@ -579,7 +594,7 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
     c = Canvas(out, pagesize=A4, pageCompression=1)
     c.setTitle("Numerology · Codex Personae")
     c.setAuthor("Yevhenii Bondariev · OmniFactory")
-    c.setSubject("Расширенный символический портрет — число дня рождения")
+    c.setSubject(translate("Расширенный символический портрет — число дня рождения",_LOCALE.get()))
 
     _header(c, 1, editorial.number, accent, "Обзор", total)
     _box(c, X, 528, CW, 218, DARK, radius=16)
@@ -629,7 +644,7 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
             cycle = "  →  ".join(f"{n} · {label}" for n,label in editorial.cycle)
             y = _p(c, cycle, X, y, font="NumBold", size=11.2, leading=16, color=accent)-14
         title, body = editorial.sections[index]
-        if title != heading:
+        if title != translate(heading,_LOCALE.get()):
             y = _p(c,title,X,y,font="NumBold",size=12.5,leading=18,color=accent)-9
         # Text stays readable and complete; paragraph boundaries are preserved.
         y = _p(c,body,X,y,size=12,leading=18.2,bottom=64)-18
@@ -712,6 +727,11 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
         _social_appendix(c, social, editorial.number, accent, base_total+1, total)
     if patterns:
         _patterns_appendix(c,facts,patterns,accent,base_total+1+(5 if social else 0),total)
+    if pair:
+        from numerology_bot.paired_report import render_pair_pages
+        if pair["first"]["number"] != facts.number:
+            raise ValueError("pair appendix primary archetype mismatch")
+        render_pair_pages(c,pair,start=base_total+1+(5 if social else 0)+(5 if patterns else 0),total=total,accent=accent)
     if observations or first_step or portal_url:
         _voluntary_recap(c,facts,accent,total,total,observations,first_step,portal_url)
     c.save()

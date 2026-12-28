@@ -114,3 +114,12 @@
 !telegram_bot/numerology_bot/portrait_report.py
 
 !development_portal/portrait_catalog_admin.py
+
+!telegram_bot/numerology_bot/paired_report.py
+!telegram_bot/numerology_bot/pair_depth.py
+!telegram_bot/numerology_bot/portrait_pair_depth_ru.json
+
+!telegram_bot/numerology_bot/localized_catalog.py
+!telegram_bot/numerology_bot/report_locale.py
+!telegram_bot/numerology_bot/localization_drafts/
+!telegram_bot/numerology_bot/localization_drafts/*.json

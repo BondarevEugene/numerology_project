@@ -112,16 +112,17 @@
         <article class="np-context-card">
           <p class="np-eyebrow">0{{ loop.index }}</p>
           <h3>{{ label }}</h3>
-          <p>{{ result.pair_text[field] }}</p>
+          <p>{{ result.pair_text[field] }}</p>{% if result.pair_depth %}<p><b>Пример из жизни:</b> {{ result.pair_depth.examples[field] }}</p>{% endif %}
         </article>
         {% endfor %}
       </div>
+      {% if result.pair_depth %}<h3>Вопросы именно для этого сочетания</h3><ol>{% for question in result.pair_depth.questions %}<li>{{ question }}</li>{% endfor %}</ol>{% endif %}
       <p class="np-notice">Редакционная база: {{ 'Neon' if pair_source == 'neon' else 'локальная проверенная редакция' }}.</p>
     {% else %}
       <p>Комментарий для этой пары пока недоступен. Ниже остаются числовые подсчёты и общие вопросы.</p>
     {% endif %}
     <div class="np-actions">
-      <button form="np-pair-form" type="submit" class="np-primary" name="action" value="pdf">Скачать PDF пары ↗</button>
+      <button form="np-pair-form" type="submit" class="np-primary" name="action" value="pdf">Скачать PDF Modern · 4 страницы пары ↗</button>
       <span class="np-notice">В PDF нет полных дат: только числа, матрицы и темы для диалога.</span>
     </div>
   </section>

@@ -46,15 +46,18 @@ from numerology_bot.first_step import FirstStep
 from numerology_bot.guide_catalog import Guide, GuideCatalog
 from numerology_bot.i18n import LANGUAGES, ui
 from numerology_bot.knowledge_store import KnowledgeCatalog
+from numerology_bot.localized_catalog import LocalizationUnavailable, LocalizedCatalog
 from numerology_bot.magazine import COPY as JOURNAL
 from numerology_bot.monitoring import Metrics
 from numerology_bot.observations import LABELS
+from numerology_bot.pair_depth import PairDepthCatalog
+from numerology_bot.paired_report import calculate_comparison, render_pair_pdf
 from numerology_bot.pdf_report import render_pdf
 from numerology_bot.personality_v2 import PersonalityCatalog
 from numerology_bot.portal_bridge import WORDS as BRIDGE_WORDS
 from numerology_bot.portal_bridge import PortalBridge
 from numerology_bot.portrait_patterns import PatternsCatalog
-from numerology_bot.portrait_report import load_report
+from numerology_bot.portrait_report import PortraitReport, load_report
 from numerology_bot.report import details, summary
 from numerology_bot.social_knowledge import SocialCatalog
 from numerology_bot.stars_flow import MESSAGES, StarsPDF
@@ -63,6 +66,18 @@ WELCOME = "◇ NUMEROLOGY\n\nОбери мову · Выбери язык · Cho
 CLOSED = "Пілот закритий · Пилот закрыт · Private pilot"
 EXAMPLE = date(1992, 9, 14)
 _DEFAULT_PATTERNS = object()
+_DEFAULT_PAIR_DEPTH = object()
+_DEFAULT_LOCALIZED = object()
+SHORT_NOTICE = {
+    "uk": "Це коротка версія українською; повний переклад ще не доступний.",
+    "en": "This is the shorter English edition; the complete translation is not yet available.",
+}
+PAIR_CONSENT = (
+    "Получено согласие на использование второй даты либо это вымышленный пример? "
+    "После расчёта полная вторая дата не сохраняется в памяти бота и не входит в PDF. "
+    "Парный PDF содержит только числа, матрицы и темы для разговора. "
+    "В полном личном PDF по твоему выбору выводится первая дата; парный раздел добавляется только по отдельной кнопке."
+)
 
 NAV_ACTIONS = ("start", "home", "create", "example", "pdf", "help", "language", "pair")
 LEGACY_NAV = {
@@ -144,6 +159,9 @@ class Visit:
     sample: bool = False
     pair_mode: bool = False
     pair_dates: tuple[date, ...] = ()
+    pair_consent: bool = False
+    pair_result: dict | None = None
+    pair_publication: PortraitReport | None = None
     editorial: Editorial | None = None
     journal: Journal = field(default_factory=Journal)
     flow_keyboard: bool = False
@@ -225,8 +243,16 @@ def portal_row(lang: str, url: str | None) -> list:
 def pair_keys(visit: Visit, url: str | None, *, result=False) -> InlineKeyboardMarkup:
     local = COPY[visit.lang]
     marker = f"pair:{visit.nonce}:"
+    pdf_actions = (
+        [
+            [_button("📄 Парный PDF · бесплатно", marker + "pdf")],
+            [_button("📘 Личный PDF + парный раздел", marker + "fullpdf")],
+        ]
+        if visit.lang == "ru" and visit.pair_consent and visit.pair_result is not None else []
+    )
     if result:
         return _keyboard([
+            *pdf_actions,
             [_button("🗂 " + local["choose"], marker + "choose")],
             [_button("🔄 " + local["restart"], "menu:pair")],
             *portal_row(visit.lang, url),
@@ -234,6 +260,7 @@ def pair_keys(visit: Visit, url: str | None, *, result=False) -> InlineKeyboardM
     return _keyboard([
         *[[_button(f"{icon} {label}", marker + str(i))]
           for i, (icon, label) in enumerate(zip(PAIR_ICONS, local["focuses"], strict=True))],
+        *pdf_actions,
     ])
 
 
@@ -381,6 +408,8 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                  knowledge_catalog: KnowledgeCatalog | None = None,
                  social_catalog: SocialCatalog | None = None,
                  patterns_catalog=_DEFAULT_PATTERNS,
+                 pair_depth_catalog=_DEFAULT_PAIR_DEPTH,
+                 localized_catalog=_DEFAULT_LOCALIZED,
                  daily: advice_client.AdviceClient | None = None) -> Router:
     url = portal_link(portal_url)
     router = Router(name="numerology")
@@ -399,6 +428,23 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         patterns_catalog = PatternsCatalog.from_env(
             Path(gettempdir()) / "numerology-patterns-v1.sqlite3"
         )
+    if pair_depth_catalog is _DEFAULT_PAIR_DEPTH:
+        pair_depth_catalog = PairDepthCatalog.from_env(
+            Path(gettempdir()) / "numerology-pair-depth-v1.sqlite3"
+        )
+    if localized_catalog is _DEFAULT_LOCALIZED:
+        localized_catalog = LocalizedCatalog.from_env(
+            Path(gettempdir()) / "numerology-localized-v1.sqlite3"
+        )
+
+    def modern_pair(visit):
+        return visit.lang == "ru" and patterns_catalog is not None
+
+    def pair_consent_keys(visit):
+        return _keyboard([
+            [_button("✓ Есть согласие / вымышленная дата", f"pair:{visit.nonce}:consent")],
+            [_button("↩️ Отменить", "menu:home")],
+        ])
 
     def journal_keys(visit, rows=(), *, portal=False):
         lang = visit.lang
@@ -482,7 +528,8 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         if editorial is not None:
             visit.editorial = editorial
 
-    async def send_pdf(message: Message, user_id: int, visit: Visit):
+    async def send_pdf(message: Message, user_id: int, visit: Visit, *, pair=None, birth=None,
+                       publication: PortraitReport | None = None):
         paid, amount = await payments.mode()
         if paid is None:
             await message.answer(MESSAGES[visit.lang]["unavailable"],
@@ -493,21 +540,37 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             if visits.get(user_id) is not visit:
                 return
         first_step = visit.journal.first_step() if not paid and not visit.sample else None
+        short_notice = None
         try:
-            if visit.lang == "ru":
-                report = await load_report(
-                    visit.profile.birth, knowledge_catalog, social_catalog,
-                    patterns_catalog=patterns_catalog,
+            report = publication
+            if report is None and (
+                visit.lang == "ru" or (
+                    localized_catalog is not None and visit.lang in localized_catalog.ready
                 )
+            ):
+                try:
+                    report = await load_report(
+                        birth if birth is not None else visit.profile.birth,
+                        knowledge_catalog, social_catalog, patterns_catalog=patterns_catalog,
+                        locale=visit.lang, localized_catalog=localized_catalog,
+                    )
+                except LocalizationUnavailable:
+                    # Only the same-language standard edition is allowed; no
+                    # partially translated report or Russian text substitution.
+                    if visit.lang == "ru":
+                        raise
                 if visits.get(user_id) is not visit:
                     return
+            if report is not None:
                 observations = tuple(zip(LABELS[visit.lang]["short"], visit.scores, strict=True)) if len(visit.scores) == 3 else ()
                 data = await asyncio.to_thread(
                     report.render, portal_url=url, sample=visit.sample,
                     observations=observations,
                     first_step=first_step.cards(visit.lang) if first_step else (),
+                    pair=pair,
                 )
             else:
+                short_notice = SHORT_NOTICE[visit.lang]
                 data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores,
                                                sample=visit.sample, portal_url=url, editorial=visit.editorial,
                                                first_step=first_step)
@@ -518,12 +581,18 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         if visits.get(user_id) is not visit:
             return
         if paid:
+            if short_notice:
+                await message.answer(short_notice)
             await payments.offer(message, visit, amount, data)
         else:
             try:
+                caption = "\n\n".join(part for part in (
+                    short_notice, cta.INVITE[visit.lang] if url else None,
+                    cta.SEPARATE[visit.lang] if url else None,
+                ) if part)
                 await message.answer_document(
                     BufferedInputFile(data, filename="Numerology-portrait.pdf"),
-                    caption=cta.INVITE[visit.lang] + "\n\n" + cta.SEPARATE[visit.lang] if url else None,
+                    caption=caption or None,
                     reply_markup=_keyboard(portal_row(visit.lang, url)) if url else None,
                 )
             except Exception:
@@ -774,35 +843,69 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
     async def pair_navigation(query: CallbackQuery):
         if not await accessible_query(query):
             return
-        visit = visits.get(query.from_user.id)
+        user_id = query.from_user.id
+        visit = visits.get(user_id)
         _, marker, action = query.data.split(":", 2) if query.data.count(":") == 2 else ("", "", "")
-        if not visit or not visit.pair_mode or len(visit.pair_dates) != 2 or marker != visit.nonce:
+        if not visit or not visit.pair_mode or marker != visit.nonce:
+            await show_recovery(query, visit, pair=True)
+            return
+        if modern_pair(visit):
+            if action == "consent" and len(visit.pair_dates) == 1 and visit.pair_result is None:
+                await query.answer()
+                visit.pair_consent = True
+                await query.message.edit_text(COPY["ru"]["second"])
+                return
+            if not visit.pair_consent or visit.pair_result is None:
+                await show_recovery(query, visit, pair=True)
+                return
+        elif len(visit.pair_dates) != 2:
             await show_recovery(query, visit, pair=True)
             return
         await query.answer()
         await enter_flow(query.message, visit)
         if action == "choose":
             await query.message.edit_text(COPY[visit.lang]["focus"], reply_markup=pair_keys(visit, url))
+        elif action in {"pdf", "fullpdf"} and modern_pair(visit):
+            # Only the first date belongs to the personal portrait. The second
+            # date was already discarded after transient calculation and is
+            # never included in either downloaded or paid artifact.
+            if action == "fullpdf":
+                await send_pdf(query.message, user_id, visit, pair=visit.pair_result,
+                               birth=visit.pair_dates[0], publication=visit.pair_publication)
+            else:
+                data = await asyncio.to_thread(render_pair_pdf, visit.pair_result)
+                if visits.get(user_id) is visit:
+                    await query.message.answer_document(
+                        BufferedInputFile(data, filename="Numerology-pair.pdf"),
+                        caption="Символические темы для разговора, не прогноз или оценка отношений.",
+                    )
         elif action in {"0", "1", "2"}:
-            first, second = map(calculate, visit.pair_dates)
-            if visit.lang == "ru" and patterns_catalog is not None:
-                data, _source = await patterns_catalog.get()
-                if visits.get(query.from_user.id) is not visit:
-                    return
-                a, b = sorted((first.archetype, second.archetype))
-                row = data["pairs"][f"{a}-{b}"]
+            if modern_pair(visit):
+                comparison = visit.pair_result
+                row = comparison["pair_text"]
+                deep = comparison.get("pair_depth")
                 fields = (
                     (("Повод для разногласий", "conflict"), ("О чём договориться", "agreement")),
                     (("Семья", "family"), ("Дружба", "friendship")),
                     (("Деловое партнёрство", "work"), ("О чём договориться", "agreement")),
                 )[int(action)]
-                paragraphs = "\n\n".join(f"{heading}\n{row[key]}" for heading, key in fields)
+                paragraphs = []
+                for heading, key in fields:
+                    block = f"{heading}\n{row[key]}"
+                    if deep:
+                        block += f"\nПример: {deep['examples'][key]}"
+                    paragraphs.append(block)
+                if deep:
+                    paragraphs.append(f"Вопрос для разговора\n{deep['questions'][int(action)]}")
+                details_text = "\n\n".join(paragraphs)
+                a, b = comparison["first"]["number"], comparison["second"]["number"]
                 text = (
                     f"{PAIR_ICONS[int(action)]} {COPY['ru']['focuses'][int(action)]}\n\n"
-                    f"Числа {first.archetype} и {second.archetype} · {row['title']}\n\n"
-                    f"{paragraphs}\n\n{COPY['ru']['pair_notice']}"
+                    f"Числа {a} и {b} · {row['title']}\n\n"
+                    f"{details_text}\n\n{COPY['ru']['pair_notice']}"
                 )
             else:
+                first, second = map(calculate, visit.pair_dates)
                 text = pair_card(first, second, visit.lang, int(action))
             await query.message.edit_text(text, reply_markup=pair_keys(visit, url, result=True))
 
@@ -1024,7 +1127,33 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             local = COPY[current.lang]
             if len(current.pair_dates) == 0:
                 current.pair_dates = (birth,)
-                await message.answer(local["second"], reply_markup=bottom_keys(current.lang))
+                if modern_pair(current):
+                    await message.answer(PAIR_CONSENT, reply_markup=pair_consent_keys(current))
+                else:
+                    await message.answer(local["second"], reply_markup=bottom_keys(current.lang))
+            elif modern_pair(current):
+                if not current.pair_consent:
+                    await message.answer(PAIR_CONSENT, reply_markup=pair_consent_keys(current))
+                    return
+                if current.pair_result is None:
+                    publication = await load_report(
+                        current.pair_dates[0], knowledge_catalog, social_catalog,
+                        patterns_catalog=patterns_catalog,
+                    )
+                    depth, _ = await pair_depth_catalog.get() if pair_depth_catalog else (None, None)
+                    if visits.get(user_id) is not current:
+                        return
+                    comparison = calculate_comparison(
+                        current.pair_dates[0], birth, publication.rows,
+                        publication.patterns["pairs"], depth,
+                    )
+                    # Preserve only derived, number-keyed data in the session;
+                    # the parsed second date is never retained on Visit or disk.
+                    for person in ("first", "second"):
+                        comparison[person].pop("birth", None)
+                    current.pair_result = comparison
+                    current.pair_publication = publication
+                await message.answer(local["focus"], reply_markup=pair_keys(current, url))
             else:
                 if len(current.pair_dates) == 1:
                     current.pair_dates += (birth,)
