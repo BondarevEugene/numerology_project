@@ -71,6 +71,8 @@
 !development_portal/numerology_admin.py
 !development_portal/knowledge_admin.py
 !development_portal/public_encyclopedia.py
+!development_portal/learning_collections.py
+!development_portal/learning_collections_v1.json
 !development_portal/public_articles.py
 !development_portal/library_workspace.py
 !numerology_project/templates/numerology_signature.html
@@ -129,3 +131,6 @@
 !development_portal/news_publication.py
 
 !development_portal/notification_preferences.py
+
+!development_portal/legal_center.py
+!development_portal/legal_content.py

@@ -9,7 +9,7 @@
 <main class="nm-shell pe-main nl-main">
 {% if view=='search' %}
 <p class="pe-label">ОТКРЫТАЯ ЭНЦИКЛОПЕДИЯ / ЕДИНЫЙ ПОИСК</p>
-<h1>Найди то, что важно.</h1><p class="pe-lead">Четыре раздела в одном каталоге. Поиск по заголовкам, пояснениям и вопросам. Вводи только общие слова, не личные истории.</p>
+<h1>Найди то, что важно.</h1><p class="pe-lead">Пять разделов в одном каталоге. Поиск по заголовкам, пояснениям и вопросам. Вводи только общие слова, не личные истории.</p>
 <form class="nl-filter" method="get" action="{{ url_for('library_search') }}">
 <label>Ключевые слова<input type="search" name="q" maxlength="120" placeholder="например: доверие, выбор, работа" value="{{ query }}"></label>
 <label>Раздел<select name="kind"><option value="">Вся библиотека</option>{% for k,label in kinds.items() %}<option value="{{k}}" {% if kind==k %}selected{% endif %}>{{label}} ({{counts[k]}})</option>{% endfor %}</select></label>

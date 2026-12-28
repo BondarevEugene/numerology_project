@@ -1,0 +1,33 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Редакция знаний · Numerology</title><link rel="stylesheet" href="{{url_for('static',filename='numerology-admin.css')}}"><link rel="stylesheet" href="{{url_for('static',filename='editorial-cms.css')}}">
+</head><body class="na-body"><main class="ec-shell">
+<header class="ec-head"><a href="{{url_for('editorial_index')}}">← Редакционная студия</a><span>NUMEROLOGY / STUDY EDITORIAL</span><h1>Библиотека знаний</h1><p>Контент на украинском, русском и английском. Базовая редакция {{edition}} хранится в репозитории, а подтверждённые изменения — в локальной БД. Черновики не видны посетителям.</p><nav><a href="{{url_for('admin_learning_catalog')}}">Коллекции</a><a href="{{url_for('learning_home')}}">Публичная библиотека ↗</a><a href="{{url_for('learning_export')}}">Скачать опубликованный JSON ↓</a></nav></header>
+{% if view=='index' %}
+<section class="ec-metrics"><article><small>КОЛЛЕКЦИИ</small><strong>{{catalog|length}}</strong></article><article><small>СТАТЬИ</small><strong>100</strong></article><article><small>ЧЕРНОВИКИ</small><strong>{{drafts|length}}</strong></article><article><small>ЛОКАЛЬНЫЕ ПУБЛИКАЦИИ</small><strong>{{live|length}}</strong></article></section>
+{% for domain in catalog %}
+<section class="ec-card"><h2>{{domain.title.ru}}</h2><p>{{domain.summary.ru}}</p><div class="ec-table"><table><thead><tr><th>Статья</th><th>Статус</th></tr></thead><tbody>
+{% for item in domain.articles %}<tr><td><a href="{{url_for('learning_editor',domain_id=domain.id,article_id=item.id)}}">{{item.title.ru}} ↗</a></td><td>{{'Черновик' if (domain.id,item.id) in drafts else 'Опубликованное изменение' if (domain.id,item.id) in live else 'Базовая редакция'}}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endfor %}
+{% else %}
+<section class="ec-card">
+<div class="ec-title"><h2>{{article.title[locale]}}</h2><a href="{{url_for('learning_article',domain_id=domain.id,article_id=article.id,lang=locale)}}">Текущая публикация ↗</a></div>
+<p>Коллекция: {{domain.title.ru}} · {{'Черновик' if draft else 'Опубликованное изменение' if live else 'Базовая редакция'}}.</p>
+<nav class="ec-category-grid">{% for l,label in (('ru','Русский'),('uk','Українська'),('en','English')) %}<a href="{{url_for('learning_editor',domain_id=domain.id,article_id=article.id,lang=l)}}"{% if l==locale %} aria-current="page"{% endif %}>{{label}}</a>{% endfor %}</nav>
+{% set labels={'title':'Название','explanation':'Что это','example':'Пример','exercise':'Упражнение','caution':'Границы и нюансы'} %}
+<form method="post" class="ec-form"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="revision" value="{{revision}}">
+{% for field in fields %}<label>{{labels[field]}} · {{locale|upper}}{% if field=='title' %}<input name="title" maxlength="{{limits[field]}}" value="{{article[field][locale]}}" required>{% else %}<textarea name="{{field}}" maxlength="{{limits[field]}}" rows="5" required>{{article[field][locale]}}</textarea>{% endif %}</label>{% endfor %}
+<label>Первоисточники (общие для трёх языков). По одному на строку: название | https://...<textarea name="sources" rows="4" maxlength="4200" required>{{sources}}</textarea></label>
+<button name="action" value="save" type="submit">Сохранить черновик</button></form>
+</section>
+<section class="ec-card"><h2>Предпросмотр и публикация</h2><p>Проверь все три языка и источники. Кнопка публикации применяет только сохранённый черновик; несохранённые поля не публикуются.</p>
+{% for l in locales %}<details><summary>{{l|upper}} · {{article.title[l]}}</summary>{% for field in fields[1:] %}<p><strong>{{labels[field]}}:</strong> {{article[field][l]}}</p>{% endfor %}</details>{% endfor %}
+{% if draft %}<form method="post" class="ec-form"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="revision" value="{{revision}}"><label class="ec-check"><input type="checkbox" name="confirm" value="1" required> Я проверил три языка и первоисточники, подтверждаю действие</label><button name="action" value="publish">Опубликовать черновик</button><button name="action" value="discard">Отменить черновик</button></form>
+{% elif live %}<form method="post" class="ec-form"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="revision" value="{{revision}}"><label class="ec-check"><input type="checkbox" name="confirm" value="1" required> Подтверждаю возврат к базовой редакции</label><button name="action" value="reset">Вернуть базовую статью</button></form>{% else %}<p>Нет сохранённых изменений.</p>{% endif %}
+</section>
+<section class="ec-card"><h2>Импорт отдельной статьи</h2><p>Можно перенести полный JSON этой статьи из редакторского файла. Идентификатор и все три языка сохраняются. Импорт только создаёт черновик, не публикацию.</p>
+<form method="post" class="ec-form"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="revision" value="{{revision}}"><label>JSON статьи<textarea name="article_json" maxlength="18000" rows="12" required>{{article_json}}</textarea></label><button name="action" value="import">Проверить и сохранить черновик</button></form>
+</section>
+<section class="ec-card"><h2>Последние редакционные события</h2><ul>{% for item in history %}<li>{{item.updated[:19]}} · {{ {'draft':'Черновик','publish':'Публикация','discard':'Отмена','reset':'Базовая редакция'}.get(item.event,item.event) }}</li>{% else %}<li>Изменений нет.</li>{% endfor %}</ul></section>
+{% endif %}
+</main></body></html>

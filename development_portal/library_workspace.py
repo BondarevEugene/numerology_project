@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from flask import abort, g, redirect, render_template, request, url_for
+from learning_collections import FIELDS, effective_catalog
 from numerology_admin import feature_enabled, published_articles
 from public_encyclopedia import _cards, _get_rows
 from situation_cases import CASES
@@ -20,6 +21,7 @@ KINDS = {
     "case": "Жизненные ситуации",
     "practice": "Практики",
     "article": "Журнал",
+    "study": "Учебные статьи",
 }
 LIMIT = 400
 PAGE_SIZE = 16
@@ -76,6 +78,14 @@ def catalog(app, db):
         key = f"article:{article['slug']}"
         entries[key] = Entry(key, "article", article["title"], article["summary"],
                              article["body"], url_for("public_article", slug=article["slug"]))
+    for domain in effective_catalog(db):
+        for article in domain["articles"]:
+            key = f"study:{domain['id']}.{article['id']}"
+            body = " ".join(article[field][locale] for field in FIELDS for locale in ("ru", "uk", "en"))
+            entries[key] = Entry(key, "study", article["title"]["ru"],
+                                 domain["title"]["ru"] + " · " + article["explanation"]["ru"], body,
+                                 url_for("learning_article", domain_id=domain["id"],
+                                         article_id=article["id"]))
     return entries
 
 
@@ -116,6 +126,7 @@ def register(app, db):
         if not g.user or request.endpoint not in {
             "public_encyclopedia_number", "public_encyclopedia_case",
             "public_encyclopedia_practice", "public_article", "library_search", "my_library",
+            "learning_article",
         }:
             return {"library_states": {}}
         return {"library_states": {row["item"]: row["state"]
@@ -177,9 +188,11 @@ def register(app, db):
         key = _single(request.form, "item")
         action = _single(request.form, "action")
         destination = _single(request.form, "destination", "shelf")
+        locale = _single(request.form, "lang", "ru")
         if (action not in {"save", "done", "reopen", "remove"} or
                 destination not in {"shelf", "source"} or len(key) > 112 or
-                ":" not in key or key.split(":", 1)[0] not in KINDS):
+                ":" not in key or key.split(":", 1)[0] not in KINDS or
+                (key.startswith("study:") and locale not in {"ru", "uk", "en"})):
             abort(400)
         uid = g.user["id"]
         # One transaction for quota and owner-scoped write, preventing races.
@@ -216,4 +229,9 @@ def register(app, db):
                     (uid, key, state, stamp, stamp),
                 )
         # Never redirect to a user-supplied URL.
-        return redirect(entry.url if destination == "source" and entry else url_for("my_library"), code=303)
+        target = entry.url if destination == "source" and entry else url_for("my_library")
+        # The localized study detail is the only extra redirect suffix allowed.
+        if entry and entry.kind == "study" and destination == "source":
+            if locale in {"uk", "en"}:
+                target += "?lang=" + locale
+        return redirect(target, code=303)

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ page_title }} · Numerology</title><meta name="description" content="{{ description }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='public-encyclopedia.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='numerology-signature.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='learning-collections.css') }}">
+</head>
+<body class="pe-body num-brand learning-body">
+<a class="pe-skip" href="#learning-content">{{ copy.skip }}</a>
+<header class="nm-shell nm-header">
+  <a class="nm-logo" href="/"><span aria-hidden="true">◇</span> NUMEROLOGY</a>
+  <nav aria-label="{{ copy.encyclopedia }}">
+    <a href="/learn">{{ copy.encyclopedia }}</a><a href="{{url_for('learning_home',lang=lang)}}" aria-current="page">{{copy.title}}</a>
+    <a href="/articles">{{ copy.journal }}</a><a href="/learn/search">{{copy.search_all}}</a>
+    {% if g.user %}<a href="/cabinet">{{copy.cabinet}}</a>{% endif %}
+  </nav>
+</header>
+<main id="learning-content" class="nm-shell pe-main lc-main">
+  <nav class="lc-bar" aria-label="{{ copy.overview }}">
+    <a class="pe-back" href="{{url_for('learning_home',lang=lang)}}">↖ {{copy.all_collections}}</a>
+    <div class="lc-languages" aria-label="{{copy.languages}}">
+      {% for l,label in (('ru','RU'),('uk','UA'),('en','EN')) %}
+      {% if view=='article' %}{% set href=url_for('learning_article',domain_id=domain.id,article_id=article.id,lang=l) %}
+      {% elif view=='collection' %}{% set href=url_for('learning_collection',domain_id=domain.id,lang=l) %}
+      {% else %}{% set href=url_for('learning_home',lang=l,number=number or '',subject=subject) %}{% endif %}
+      <a hreflang="{{l}}" href="{{href}}"{% if l==lang %} aria-current="page"{% endif %}>{{label}}</a>
+      {% endfor %}
+    </div>
+  </nav>
+  {% if view=='index' %}
+  <section class="lc-hero pe-page-title">
+    <div><p class="pe-label">NUMEROLOGY / STUDY</p><h1>{{copy.title}}</h1><p class="pe-lead">{{copy.intro}}</p>
+      <p class="pe-small">{{copy.edition}} {{edition}}</p>
+    </div>
+    <div class="lc-orbit" aria-hidden="true"><div class="lc-ring lc-ring-one"></div><div class="lc-ring lc-ring-two"></div><div class="lc-ring lc-ring-three"></div><div class="lc-orbit-core"><strong>100</strong><small>{{copy.articles}}</small></div><span class="lc-orbit-star">✦</span></div>
+  </section>
+  <section class="lc-metrics" aria-label="{{copy.overview}}">
+    <div><b>10</b><span>{{copy.collections}}</span></div><div><b>100</b><span>{{copy.articles}}</span></div><div><b>03</b><span>{{copy.languages}}</span></div>
+  </section>
+  <aside class="pe-notice"><span aria-hidden="true">ⓘ</span><div><strong>{{copy.notice_title}}</strong><p>{{copy.notice}}</p></div></aside>
+  <section class="lc-filter-box">
+    <h2>{{copy.route}}</h2>
+    <nav class="lc-numbers" aria-label="{{copy.route}}">
+      <a href="{{url_for('learning_home',lang=lang,subject=subject,q=query)}}" {% if not number %}aria-current="page"{% endif %}>{{copy.all_numbers}}</a>
+      {% for n in digits %}<a href="{{url_for('learning_home',lang=lang,number=n,q=query)}}" aria-label="{{copy.number}} {{n}}"{% if number==n %} aria-current="page"{% endif %}>{{n}}</a>{% endfor %}
+    </nav>
+    <form method="get" action="{{url_for('learning_home')}}" class="lc-filter">
+      <input type="hidden" name="lang" value="{{lang}}">
+      {% if number %}<input type="hidden" name="number" value="{{number}}">{% endif %}
+      <label>{{copy.search}}<input type="search" name="q" value="{{query}}" maxlength="120" placeholder="{{copy.placeholder}}"></label>
+      <label>{{copy.subject}}<select name="subject"><option value="">{{copy.all_subjects}}</option>{% for item in catalog %}<option value="{{item.id}}" {% if subject==item.id %}selected{% endif %}>{{item.title[lang]}}</option>{% endfor %}</select></label>
+      <button class="nm-primary" type="submit">{{copy.find}} ↗</button><a href="{{url_for('learning_home',lang=lang)}}">{{copy.clear}}</a>
+    </form>
+  </section>
+  {% if filtered %}
+  <section class="pe-section" id="reading-results">
+    <header class="pe-section-title"><p class="pe-label">{{copy.found}} / {{count}}</p><h2>{% if number %}{{copy.selected}} · {{number}}{% else %}{{copy.found}}: {{count}}{% endif %}</h2></header>
+    <div class="lc-results">{% for topic,item in results %}
+      <article class="pe-reading lc-result"><span class="pe-label">{{topic.title[lang]}}</span><h3><a href="{{url_for('learning_article',domain_id=topic.id,article_id=item.id,lang=lang)}}">{{item.title[lang]}}</a></h3><p>{{item.explanation[lang]}}</p><a class="lc-read" href="{{url_for('learning_article',domain_id=topic.id,article_id=item.id,lang=lang)}}">{{copy.read}} →</a></article>
+      {% else %}<article class="pe-reading"><p>{{copy.empty}}</p><a href="{{url_for('learning_home',lang=lang)}}">{{copy.all_collections}} →</a></article>{% endfor %}
+    </div>
+    {% if pages>1 %}<nav class="pe-pagination" aria-label="{{copy.overview}}">
+      {% if page>1 %}<a href="{{url_for('learning_home',lang=lang,number=number or '',subject=subject,q=query,page=page-1)}}">← {{copy.prev}}</a>{% endif %}
+      <b>{{page}} / {{pages}}</b>{% if page<pages %}<a href="{{url_for('learning_home',lang=lang,number=number or '',subject=subject,q=query,page=page+1)}}">{{copy.next}} →</a>{% endif %}
+    </nav>{% endif %}
+  </section>
+  {% endif %}
+  <section class="pe-section" id="collections">
+    <header class="pe-section-title"><p class="pe-label">01—10 / STUDY</p><h2>{{copy.catalog}}</h2><p>{{copy.catalog_intro}}</p></header>
+    <div class="lc-collection-grid">
+      {% for item in catalog %}<a class="lc-collection-card{% if item.id in recommended %} lc-recommended{% endif %}" href="{{url_for('learning_collection',domain_id=item.id,lang=lang)}}">
+        <span class="lc-symbol" aria-hidden="true">{{symbols[item.id]}}</span><span class="pe-label">{{"%02d"|format(loop.index)}} / 10</span>
+        {% if item.id in recommended %}<span class="lc-rec-tag">{{copy.recommended}}</span>{% endif %}
+        <h3>{{item.title[lang]}}</h3><p>{{item.summary[lang]}}</p>
+        <span class="lc-card-end"><b>{{item.articles|length}} / {{copy.articles}}</b><span>{{copy.open}} ↗</span></span>
+      </a>{% endfor %}
+    </div>
+  </section>
+  {% elif view=='collection' %}
+  <section class="lc-collection-hero pe-page-title">
+    <div><p class="pe-label">NUMEROLOGY / STUDY · 10</p><h1>{{domain.title[lang]}}</h1><p class="pe-lead">{{domain.summary[lang]}}</p><small>{{copy.edition}} {{edition}}</small></div>
+    <span class="lc-hero-symbol" aria-hidden="true">{{symbols[domain.id]}}</span>
+  </section>
+  <aside class="pe-notice"><span aria-hidden="true">ⓘ</span><div><strong>{{copy.notice_title}}</strong><p>{{copy.notice}}</p></div></aside>
+  <section class="pe-section"><header class="pe-section-title"><p class="pe-label">01—10 / {{copy.articles}}</p><h2>{{copy.all_readings}}</h2></header>
+    <div class="lc-chapter-list">{% for item in domain.articles %}
+      <a class="lc-chapter" href="{{url_for('learning_article',domain_id=domain.id,article_id=item.id,lang=lang)}}"><b class="lc-chapter-no">{{"%02d"|format(loop.index)}}</b><div><h3>{{item.title[lang]}}</h3><p>{{item.explanation[lang]}}</p></div><span aria-hidden="true">↗</span></a>
+    {% endfor %}</div>
+  </section>
+  <section class="pe-section"><h2>{{copy.all_collections}}</h2><div class="lc-links">{% for item in catalog if item.id != domain.id %}<a href="{{url_for('learning_collection',domain_id=item.id,lang=lang)}}">{{item.title[lang]}} ↗</a>{% endfor %}</div></section>
+  {% else %}
+  <a class="pe-back" href="{{url_for('learning_collection',domain_id=domain.id,lang=lang)}}">← {{copy.back_collection}} · {{domain.title[lang]}}</a>
+  <section class="lc-collection-hero pe-page-title"><div><p class="pe-label">NUMEROLOGY / STUDY · {{domain.title[lang]}}</p><h1>{{article.title[lang]}}</h1><small>{{copy.edition}} {{edition}}</small></div><span class="lc-hero-symbol" aria-hidden="true">{{symbols[domain.id]}}</span></section>
+  <nav class="pe-tabs lc-article-nav" aria-label="{{copy.overview}}"><a href="#what">{{copy.what}}</a><a href="#example">{{copy.example}}</a><a href="#exercise">{{copy.exercise}}</a><a href="#limits">{{copy.limits}}</a><a href="#sources">{{copy.sources}}</a></nav>
+  <div class="lc-article-flow">
+    <article id="what" class="pe-reading lc-lesson"><span class="pe-label">01 / {{copy.what}}</span><h2>{{copy.what}}</h2><p class="pe-editorial-copy">{{article.explanation[lang]}}</p></article>
+    <article id="example" class="pe-reading lc-lesson"><span class="pe-label">02 / {{copy.example}}</span><h2>{{copy.example}}</h2><p class="pe-editorial-copy">{{article.example[lang]}}</p></article>
+    <article id="exercise" class="pe-reading lc-lesson lc-exercise"><span class="pe-label">03 / PRACTICE</span><h2>{{copy.exercise}}</h2><p class="pe-editorial-copy">{{article.exercise[lang]}}</p></article>
+    <article id="limits" class="pe-reading lc-lesson"><span class="pe-label">04 / {{copy.limits}}</span><h2>{{copy.limits}}</h2><p class="pe-editorial-copy">{{article.caution[lang]}}</p></article>
+    <section id="sources" class="pe-reading lc-lesson"><span class="pe-label">05 / SOURCES</span><h2>{{copy.sources}}</h2><p>{{copy.sources_note}}</p><ul class="lc-source-list">{% for source in article.sources %}<li><a href="{{source.url}}" rel="noopener noreferrer" target="_blank">{{source.title}} ↗</a></li>{% endfor %}</ul></section>
+  </div>
+  <div class="lc-save-row">
+  {% if g.user %}
+    {% set state=library_states.get(save_key) %}
+    <form class="nl-actions" method="post" action="{{url_for('library_item')}}">
+      <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="item" value="{{save_key}}"><input type="hidden" name="lang" value="{{lang}}"><input type="hidden" name="destination" value="source">
+      {% if state=='done' %}<span class="nl-status">✓ {{copy.read_label}}</span><button name="action" value="reopen">{{copy.reopen}}</button>
+      {% elif state=='saved' %}<span class="nl-status">◇ {{copy.saved}}</span><button name="action" value="done">{{copy.done}}</button>
+      {% else %}<button class="nl-save" name="action" value="save">＋ {{copy.save}}</button>{% endif %}
+      {% if state %}<button name="action" value="remove">{{copy.remove}}</button>{% endif %}
+    </form><a href="{{url_for('my_library')}}">{{copy.my_library}} →</a>
+  {% else %}<a href="{{url_for('login')}}">{{copy.login_save}} →</a>{% endif %}
+  </div>
+  <section class="pe-section"><h2>{{copy.related}}</h2><div class="lc-links">{% for item in related %}<a href="{{url_for('learning_article',domain_id=domain.id,article_id=item.id,lang=lang)}}">{{item.title[lang]}} ↗</a>{% endfor %}</div></section>
+  <aside class="pe-notice"><span aria-hidden="true">ⓘ</span><div><strong>{{copy.notice_title}}</strong><p>{{copy.notice}}</p></div></aside>
+  {% endif %}
+</main>
+{% include "numerology_signature.html" %}
+</body></html>

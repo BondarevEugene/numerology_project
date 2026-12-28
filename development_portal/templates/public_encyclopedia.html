@@ -28,6 +28,7 @@
     <a href="{{ url_for('public_encyclopedia_matrix') }}"{% if view == 'matrix' %} aria-current="page"{% endif %}><span aria-hidden="true">▦</span> Матрица</a>
     <a href="{{ url_for('public_encyclopedia_cases') }}"{% if view in ('cases','case') %} aria-current="page"{% endif %}><span aria-hidden="true">◎</span> Ситуации</a>
     <a href="{{ url_for('public_encyclopedia_practice') }}"{% if view == 'practice' %} aria-current="page"{% endif %}><span aria-hidden="true">◇</span> Практикум</a>
+    <a href="{{ url_for('learning_home') }}"><span aria-hidden="true">✦</span> Знания</a>
     <a href="{{ url_for('public_encyclopedia_evidence') }}"{% if view == 'evidence' %} aria-current="page"{% endif %}><span aria-hidden="true">ⓘ</span> Источники</a>
   </nav>
 
@@ -51,7 +52,7 @@
   {% endmacro %}
 
   {% if view == "home" %}
-  <section class="nl-bridge"><div><h2>Один каталог, четыре направления</h2><p>Найди образ, ситуацию, упражнение или статью по одному запросу. Сохрани нужное в личную библиотеку.</p></div><a class="nm-primary" href="{{ url_for('library_search') }}">Поиск по всем материалам ↗</a></section>
+  <section class="nl-bridge"><div><h2>Один каталог, пять направлений</h2><p>Найди образ, ситуацию, упражнение, учебный материал или статью по одному запросу. Сохрани нужное в личную библиотеку.</p></div><a class="nm-primary" href="{{ url_for('library_search') }}">Поиск по всем материалам ↗</a></section>
   <section class="pe-hero pe-home-hero">
     <div class="pe-hero-copy">
       <p class="pe-label">NUMEROLOGY / ОТКРЫТАЯ ЭНЦИКЛОПЕДИЯ</p>
@@ -77,6 +78,7 @@
     <div><b>09</b><span>глубоких статей</span></div><div><b>{{ total_practices }}</b><span>редакционных практик</span></div><div><b>{{ total }}</b><span>вымышленных ситуаций</span></div><div><b>08</b><span>жизненных тем</span></div>
   </section>
   {{ symbolic_notice() }}
+  <section class="pe-reading pe-article-resources"><p class="pe-label">STUDY / 10 × 10</p><h2>Библиотека знаний</h2><p>Сто оригинальных учебных статей о мышлении, обучении, технологиях, отношениях, экономике и других направлениях на трёх языках. Это самостоятельные знания, а не характеристика по дате рождения.</p><div class="pe-actions"><a class="nm-primary" href="{{url_for('learning_home')}}">Открыть учебные коллекции ↗</a></div></section>
   <section id="numbers" class="pe-section">
     <header class="pe-section-title"><p class="pe-label">01 / ЧИСЛА</p><h2>Девять самостоятельных образов</h2><p>Каждая статья включает восемь тем, расширенные пояснения, практические вопросы и редакционные примеры. Выбирай любой образ.</p></header>
     <div class="pe-number-grid">
@@ -114,6 +116,7 @@
   {{ symbolic_notice() }}
   {{ number_nav('public_encyclopedia_number', card.number) }}
   {{ actions('number:' ~ card.number,'number') }}
+  <section class="pe-reading pe-article-resources"><p class="pe-label">STUDY / ЧИСЛО {{card.number}}</p><h2>Подборка для изучения</h2><p>Редакционные рекомендации для чтения, а не оценка личности. Все десять направлений можно изучать независимо от выбранного числа.</p><div class="pe-actions"><a class="nm-primary" href="{{url_for('learning_home',number=card.number)}}">Выбрать темы для чтения ↗</a><a href="{{url_for('learning_home')}}">Все направления →</a></div></section>
   <section class="pe-section">
     <header class="pe-section-title"><p class="pe-label">КАРТА СЮЖЕТА</p><h2>Три ракурса образа</h2><p>Редакционные метафоры для поиска подходящих вопросов; не результаты оценки человека.</p></header>
     <div class="pe-visual-grid">
