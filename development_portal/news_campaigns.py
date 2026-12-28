@@ -140,7 +140,8 @@ def audience(conn,channel,topic,lang,cipher,pepper):
              WHERE c.channel=? AND c.topic=? AND c.locale=? AND c.state='active' AND c.version=?
              AND COALESCE(access.suspended,0)=0 ORDER BY a.id LIMIT ?""",
              (channel,topic,lang,VERSION,10_001)).fetchall()
-    result=[]; seen=set()
+    result=[]
+    seen=set()
     for row in rows:
         destination=unpack_endpoint(cipher,pepper,row) if channel=="telegram" else (row["address"] or "").casefold()
         if not destination:
@@ -228,7 +229,8 @@ def register(app,db,*,bridge_enabled,pepper,api_bridge):
                     conn.execute("UPDATE num_news_campaign_control SET enabled=? WHERE id=1",(int(value),))
                     _audit(conn,g.user["id"],"news-campaign.control",value)
                 elif action=="prepare":
-                    channel=request.form.get("channel"); topic=request.form.get("topic")
+                    channel=request.form.get("channel")
+                    topic=request.form.get("topic")
                     parts=request.form.get("publication_ref","").split("|")
                     if len(parts)!=2:
                         abort(400)
@@ -307,7 +309,8 @@ def register(app,db,*,bridge_enabled,pepper,api_bridge):
             item["counts"]={x["state"]:x["total"] for x in counts}
             if row["state"]=="draft":
                 people,total=audience(conn,row["channel"],row["topic"],row["locale"],cipher,pepper)
-                item["current_count"]=len(people);item["active_count"]=total
+                item["current_count"]=len(people)
+                item["active_count"]=total
             item["preview"]=delivery_text(row)
             item["preview_label"]=COPY[row["locale"]]["open"]
             item["publication_current"]=bool(publication(conn,row["channel"],row["slug"],row["publication"]))
