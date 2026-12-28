@@ -419,7 +419,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                  pair_depth_catalog=_DEFAULT_PAIR_DEPTH,
                  localized_catalog=_DEFAULT_LOCALIZED,
                  daily: advice_client.AdviceClient | None = None,
-                 news: news_client.NewsClient | None = None) -> Router:
+                 news: news_client.NewsClient | None = None, campaign_delivery: bool = False) -> Router:
     url = portal_link(portal_url)
     router = Router(name="numerology")
     payments = stars or StarsPDF(metrics=metrics)
@@ -789,7 +789,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
     @router.message(F.chat.type=="private",F.text.in_(notification_preferences.LABELS.values()))
     async def notifications_intro(message: Message):
         if await access(message):
-            await notification_preferences.show(message,portal_bridge,message.from_user.id,bridge_locale(message))
+            await notification_preferences.show(message,portal_bridge,message.from_user.id,bridge_locale(message),delivery=campaign_delivery)
 
     @router.callback_query(F.data.startswith("notifications:off:"))
     async def notifications_off(query: CallbackQuery):
@@ -802,7 +802,21 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         visit=visits.get(query.from_user.id)
         lang=visit.lang if visit else (query.from_user.language_code or "en").lower().split("-",1)[0]
         await notification_preferences.show(query.message,portal_bridge,query.from_user.id,
-                                            lang if lang in notification_preferences.COPY else "en",topic)
+                                            lang if lang in notification_preferences.COPY else "en",topic,delivery=campaign_delivery)
+
+    @router.callback_query(F.data.startswith("notifications:delivery:"))
+    async def notifications_delivery(query: CallbackQuery):
+        if not await accessible_query(query):
+            return
+        await query.answer()
+        action=query.data.removeprefix("notifications:delivery:")
+        if action not in ("connect","disconnect") or not campaign_delivery:
+            return
+        visit=visits.get(query.from_user.id)
+        lang=visit.lang if visit else (query.from_user.language_code or "en").lower().split("-",1)[0]
+        await notification_preferences.show(query.message,portal_bridge,query.from_user.id,
+                                            lang if lang in notification_preferences.COPY else "en",
+                                            delivery=True,delivery_action=action)
 
     @router.message(Command("news"), F.chat.type == "private")
     @router.message(F.chat.type == "private", F.text.in_(news_client.LABELS.values()))

@@ -212,7 +212,7 @@ def create_app(settings=None):
             require_editor(db)
         if request.method == "POST" and request.endpoint not in {
             "telegram_claim",
-            "telegram_issue", "advice_service", "notification_preferences_bridge",
+            "telegram_issue", "advice_service", "notification_preferences_bridge", "news_delivery_endpoint", "news_campaign_worker", "news_email_unsubscribe",
             "numerology_admin_api_features",
             "commerce_api_update", "commerce_webhook", "commerce_return",
         }:
@@ -860,6 +860,7 @@ def create_app(settings=None):
         from knowledge_health import register as register_knowledge_health
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
+        from news_campaigns import register as register_news_campaigns
         from notification_preferences import register as register_notifications
         from numerology_admin import register as register_admin
         from numerology_atlas import register as register_atlas
@@ -902,6 +903,7 @@ def create_app(settings=None):
         register_focus(app, db)
         register_articles(app, db)
         register_editorial(app, db)
+        register_news_campaigns(app, db, bridge_enabled=enabled, pepper=pepper, api_bridge=api_bridge)
         register_encyclopedia(app, db)
         register_library(app, db)
         register_discovery(app, db)

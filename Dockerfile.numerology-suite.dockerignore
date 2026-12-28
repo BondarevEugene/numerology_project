@@ -87,6 +87,7 @@
 !development_portal/footer_cms.py
 
 !development_portal/editorial_cms.py
+!development_portal/news_campaigns.py
 
 !development_portal/backup_guard.py
 !development_portal/knowledge_health.py
