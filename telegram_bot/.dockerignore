@@ -2,3 +2,5 @@
 !requirements.txt
 !numerology_bot/
 !numerology_bot/*.py
+
+!numerology_bot/social_knowledge_ru.json

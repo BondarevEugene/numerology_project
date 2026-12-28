@@ -35,7 +35,7 @@ def test_extended_pdf_from_real_bot_handler_and_ru_only():
                               "from": user, "text": "fixture"}}
             await dp.feed_update(bot, Update.model_validate({"update_id": seq, "callback_query": cb}, context={"bot": bot}))
             result = next(call for call in reversed(session.calls) if isinstance(call, SendDocument))
-            assert len(PdfReader(BytesIO(result.document.data)).pages) == (10 if locale == "ru" else 4)
+            assert len(PdfReader(BytesIO(result.document.data)).pages) == (15 if locale == "ru" else 4)
         assert seen == [(8, "ru")]
         await bot.session.close()
     asyncio.run(scenario())

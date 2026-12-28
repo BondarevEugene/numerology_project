@@ -69,6 +69,7 @@ def create_app(settings=None):
         PERSONALITY_V2_ENABLED=os.getenv("NUMEROLOGY_PERSONALITY_V2_ENABLED") == "1",
         PERSONALITY_V2_CATALOG=None,
         KNOWLEDGE_CATALOG=None,
+        SOCIAL_CATALOG=None,
         NUMEROLOGY_ATLAS_ENABLED=False,
         EMAIL_DELIVERY_ENABLED=os.getenv("NUMEROLOGY_EMAIL_ENABLED") == "1",
         EMAIL_API_KEY=os.getenv("NUMEROLOGY_BREVO_API_KEY", ""),
@@ -121,6 +122,10 @@ def create_app(settings=None):
         if not app.config.get("TESTING") and os.getenv("NUMEROLOGY_EDITORIAL_DATABASE_URL") and knowledge_path.is_absolute() and knowledge_path.resolve().is_relative_to(Path("/data")):
             from knowledge_health import startup as check_catalog
             check_catalog(app.config["KNOWLEDGE_CATALOG"])
+    if app.config["SUITE_ENABLED"] and app.config["SOCIAL_CATALOG"] is None:
+        from numerology_bot.social_knowledge import SocialCatalog
+        path=Path(app.config["DATABASE"]).with_name("numerology-social-v1.sqlite3")
+        app.config["SOCIAL_CATALOG"]=SocialCatalog.from_env(path)
     dummy_hash = generate_password_hash(secrets.token_urlsafe(32))
 
     @app.teardown_appcontext
@@ -318,6 +323,7 @@ def create_app(settings=None):
         uid = g.user["id"]
         report = error = None
         editorial = source = rows = knowledge_source = None
+        social = social_source = None
         birth = ""
         reading_id = request.args.get("id", type=int)
         if reading_id is not None:
@@ -382,9 +388,10 @@ def create_app(settings=None):
                 from io import BytesIO
 
                 editorial, source, rows, knowledge_source = asyncio.run(load_editorial(report.number))
+                social,social_source=asyncio.run(app.config["SOCIAL_CATALOG"].get(report.number))
                 try:
                     pdf = render_deep(report, editorial, context_cases=cases_from_rows(editorial.number, rows),
-                                      matrix_detail=matrix_reading(report.counts, rows))
+                                      matrix_detail=matrix_reading(report.counts, rows), social=social)
                 except ValueError:
                     error = "Не удалось сформировать PDF. Полный текст доступен ниже."
                 else:
@@ -447,6 +454,8 @@ def create_app(settings=None):
             visual_portrait = portrait(parse_birth(birth))
             if editorial is None:
                 editorial, source, rows, knowledge_source = asyncio.run(load_editorial(report.number))
+            if social is None:
+                social,social_source=asyncio.run(app.config["SOCIAL_CATALOG"].get(report.number))
         from commerce import access as commerce_access
         return render_template(
             "numerology_reading.html",
@@ -461,6 +470,7 @@ def create_app(settings=None):
             context_cases=cases_from_rows(editorial.number, rows) if editorial else (),
             matrix_detail=matrix_reading(report.counts, rows) if editorial else (),
             knowledge_source=knowledge_source,
+            social=social,social_source=social_source,
             today=datetime.now(UTC).date().isoformat(),
         ), 400 if error else 200
 

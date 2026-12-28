@@ -9,6 +9,8 @@ from collections import OrderedDict
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from pathlib import Path
+from tempfile import gettempdir
 from zoneinfo import ZoneInfo
 
 from aiogram import F, Router
@@ -52,6 +54,7 @@ from numerology_bot.personality_v2 import PersonalityCatalog
 from numerology_bot.portal_bridge import WORDS as BRIDGE_WORDS
 from numerology_bot.portal_bridge import PortalBridge
 from numerology_bot.report import details, report_content, summary
+from numerology_bot.social_knowledge import SocialCatalog
 from numerology_bot.stars_flow import MESSAGES, StarsPDF
 
 WELCOME = "◇ NUMEROLOGY\n\nОбери мову · Выбери язык · Choose a language"
@@ -379,6 +382,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
     catalog = editorial_catalog or EditorialCatalog()
     guides = guide_catalog or GuideCatalog()
     personalities = personality_catalog or PersonalityCatalog()
+    social_catalog = SocialCatalog.from_env(Path(gettempdir()) / "numerology-social-v1.sqlite3")
 
     def journal_keys(visit, rows=(), *, portal=False):
         lang = visit.lang
@@ -482,11 +486,15 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                 doc = report_content(visit.profile, visit.lang, editorial=visit.editorial)
                 observations = tuple(zip(LABELS[visit.lang]["short"], visit.scores, strict=True)) if len(visit.scores) == 3 else ()
                 try:
+                    social = (await social_catalog.get(visit.profile.archetype))[0] if visit.lang == "ru" else None
+                    if visits.get(user_id) is not visit:
+                        return
                     data = await asyncio.to_thread(
                         render_extended, ReportFacts.day(visit.profile.birth), extended,
                         observations=observations, first_step=first_step.cards(visit.lang) if first_step else (),
                         portal_url=url, sample=visit.sample, short_description=doc["describing"],
                         extra_sections=tuple((ui(visit.lang, key), value) for key, value in doc["sections"]),
+                        social=social,
                     )
                 except ValueError:
                     logging.getLogger("numerology.personality").warning("Extended layout unavailable; retaining standard PDF")

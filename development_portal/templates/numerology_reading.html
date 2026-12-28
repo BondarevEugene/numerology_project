@@ -25,7 +25,7 @@
       <label>Дата рождения<input type="date" name="birth" value="{{ birth }}" max="{{ today }}" min="1900-01-01" required></label>
       <div class="nm-actions">
         <button class="nm-primary" name="action" value="preview">Рассчитать →</button>
-        {% if report and payment.allowed %}{% if payment.staff %}<p>Бесплатный доступ команды</p>{% elif payment.vip %}<p>VIP · полный PDF бесплатно</p>{% endif %}<button class="np-outline" name="action" value="pdf">Скачать портрет · 12 страниц PDF</button>{% endif %}
+        {% if report and payment.allowed %}{% if payment.staff %}<p>Бесплатный доступ команды</p>{% elif payment.vip %}<p>VIP · полный PDF бесплатно</p>{% endif %}<button class="np-outline" name="action" value="pdf">Скачать портрет · 17 страниц PDF</button>{% endif %}
       </div>
       {% if report and payment.allowed and email_available and email_verified %}
       <div class="np-chapter">
@@ -76,6 +76,7 @@
     {% if feature_flags.get("personality",true) %}<p><a class="nm-primary" href="{{ url_for('self_discovery',theme=portrait.number,_anchor='week') }}">Попробовать один шаг →</a></p><p class="np-caption">Проверь на своём опыте, подходит ли тебе эта символическая тема.</p>{% endif %}
     <div class="np-section-heading"><h2>Портрет в жизненных ситуациях</h2></div>
     <div class="np-chapters">{% for title, body in context_cases %}<article class="np-chapter np-context"><h3>{{ title }}</h3><p>{{ body }}</p></article>{% endfor %}</div>
+    {% if social %}{% include "social_portrait.html" %}{% endif %}
     <details class="np-chapter"><summary>Исходная трактовка из библиотеки проекта</summary><p class="np-original">{{ portrait.original }}</p></details>
     <p class="np-caption">Редакция 2 · {{ 'актуальная база знаний Neon' if editorial_source == 'neon' else 'локальная база знаний' }}. Символическая интерпретация для самонаблюдения, не научное измерение личности.</p>
   </section>

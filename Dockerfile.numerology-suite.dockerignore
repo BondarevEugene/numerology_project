@@ -104,3 +104,6 @@
 !development_portal/personality_verify.py
 
 !development_portal/advice_delivery.py
+
+!telegram_bot/numerology_bot/social_knowledge.py
+!telegram_bot/numerology_bot/social_knowledge_ru.json
