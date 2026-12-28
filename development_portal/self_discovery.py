@@ -162,6 +162,8 @@ def register(app, db):
         review = review_snapshot(conn,uid,start,end)
         # Counts only: no situation text or AI output fetched by this page.
         reflections = conn.execute("SELECT COUNT(*) FROM reflection_entry WHERE user_id=? AND status='ready'", (uid,)).fetchone()[0] if enabled["reflection"] else None
+        from decision_workshop import due_summary
+        decision_counts = due_summary(conn, uid) if enabled["reflection"] else None
         focus = conn.execute("SELECT question,step,status FROM daily_focus_entry WHERE user_id=? AND day=?", (uid,now.isoformat())).fetchone() if enabled["daily_focus"] else None
         return render_template(
             "self_discovery.html", now=now,day=day,month=month,start=start,end=end,
@@ -169,5 +171,6 @@ def register(app, db):
             selection=selected,symbol=symbol,suggestion=suggestion,experiments=experiments,
             calendar=calendar,week_start=week_start,week_end=week_end,max_plan=now+timedelta(days=6),
             summary=summary,review=review,reflections=reflections,focus=focus,enabled=enabled,
+            decision_counts=decision_counts,
             min_day=now-timedelta(days=365),
         )

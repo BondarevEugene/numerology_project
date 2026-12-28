@@ -304,7 +304,15 @@ def register(app, db):
         from commerce import policy
         from email_delivery import configured, paused
 
+        workshop_counts = None
+        if role == "owner":
+            # Only operational totals; never select a situation, choice, or note.
+            workshop_counts = connection.execute(
+                "SELECT COUNT(*) AS total,COALESCE(SUM(chosen IS NOT NULL),0) AS chosen,"
+                "COALESCE(SUM(reviewed_at IS NOT NULL),0) AS reviewed FROM decision_worksheet"
+            ).fetchone()
         return render_template("numerology_admin.html", role=role, counts=_counts(db),
+                               workshop_counts=workshop_counts,
                                mail_configured=configured(), mail_paused=paused(db),
                                members=members, articles=articles, audit=audit, features=FEATURES,
                                feature_states={key: feature_enabled(db,key) for key in FEATURES},

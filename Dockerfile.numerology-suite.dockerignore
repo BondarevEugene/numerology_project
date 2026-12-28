@@ -104,3 +104,5 @@
 !development_portal/personality_verify.py
 
 !development_portal/advice_delivery.py
+
+!development_portal/decision_workshop.py
