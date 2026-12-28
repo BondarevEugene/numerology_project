@@ -28,7 +28,7 @@ from aiogram.types import (
     ReplyKeyboardMarkup,
 )
 
-from numerology_bot import advice_client, cta, cycle
+from numerology_bot import advice_client, cta, cycle, news_client
 from numerology_bot.cycle_image import preview as cycle_preview
 from numerology_bot.daily_advice import DOMAINS as ADVICE_DOMAINS
 from numerology_bot.editorial import Editorial, EditorialCatalog
@@ -212,11 +212,12 @@ def languages():
     return _bottom([[KeyboardButton(text=label) for label in LANGUAGES.values()]])
 
 
-def menu_keys(lang, *, advice=False):
+def menu_keys(lang, *, advice=False, news=False):
     primary_style = {"style": "success"} if "style" in KeyboardButton.model_fields else {}
     return _bottom([[KeyboardButton(text=label, **(primary_style if i == j == 0 else {}))
                      for j, label in enumerate(row)] for i, row in enumerate(MAIN_CHOICES[lang])]
-                    + ([[KeyboardButton(text=advice_client.LABELS[lang])]] if advice else []))
+                    + ([[KeyboardButton(text=advice_client.LABELS[lang])]] if advice else [])
+                    + ([[KeyboardButton(text=news_client.LABELS[lang])]] if news else []))
 
 
 def bottom_keys(lang: str) -> ReplyKeyboardMarkup:
@@ -410,7 +411,8 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                  patterns_catalog=_DEFAULT_PATTERNS,
                  pair_depth_catalog=_DEFAULT_PAIR_DEPTH,
                  localized_catalog=_DEFAULT_LOCALIZED,
-                 daily: advice_client.AdviceClient | None = None) -> Router:
+                 daily: advice_client.AdviceClient | None = None,
+                 news: news_client.NewsClient | None = None) -> Router:
     url = portal_link(portal_url)
     router = Router(name="numerology")
     payments = stars or StarsPDF(metrics=metrics)
@@ -605,7 +607,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
     async def show_home(message: Message, lang: str, visit: Visit | None):
         if visit is not None:
             visit.flow_keyboard = False
-        await message.answer(menu_text(lang), reply_markup=menu_keys(lang, advice=daily is not None))
+        await message.answer(menu_text(lang), reply_markup=menu_keys(lang, advice=daily is not None, news=news is not None))
 
     async def enter_flow(message: Message, visit: Visit):
         if not visit.flow_keyboard:
@@ -775,6 +777,55 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             await query.message.answer(WELCOME, reply_markup=languages())
             return
         await run_menu(query.message, query.from_user.id, lang, "home" if name == "back" else name)
+
+    @router.message(Command("news"), F.chat.type == "private")
+    @router.message(F.chat.type == "private", F.text.in_(news_client.LABELS.values()))
+    async def news_intro(message: Message):
+        if await access(message):
+            await news_client.show_list(message,news,bridge_locale(message))
+
+    @router.callback_query(F.data.startswith("news:"))
+    async def news_callback(query: CallbackQuery):
+        if not await accessible_query(query):
+            return
+        await query.answer()
+        lang=bridge_locale(query.message) if query.message.from_user and query.message.from_user.id==query.from_user.id else (
+            visits.get(query.from_user.id).lang if visits.get(query.from_user.id) else
+            (query.from_user.language_code or "en").lower().split("-",1)[0]
+        )
+        lang=lang if lang in news_client.LANGS else "en"
+        parts=query.data.split(":")
+        action=parts[1]
+        if action=="list" and len(parts)==3 and parts[2] in news_client.LANGS:
+            await news_client.show_list(query.message,news,parts[2])
+            return
+        if not news or len(parts)<3 or not news_client.ID.fullmatch(parts[2]):
+            await query.message.answer(news_client.COPY[lang]["unavailable"],parse_mode=None)
+            return
+        # All ids are bounded; no URL or path may be supplied by the callback.
+        if not (action=="item" and len(parts)==3 or action=="media" and len(parts)==4
+                or action in ("page","file","album") and len(parts)==5):
+            return
+        item=await news.detail(int(parts[2]))
+        if item is None:
+            await query.message.answer(news_client.COPY[lang]["unavailable"],parse_mode=None)
+            return
+        if action!="item" and (not news_client.REV.fullmatch(parts[3]) or parts[3]!=item["revision"]):
+            await query.message.answer(news_client.COPY[lang]["changed"],parse_mode=None)
+            return
+        if action=="item":
+            await news_client.show_page(query.message,news,item,lang)
+        elif action=="media":
+            await query.message.answer(news_client.COPY[lang]["media"],reply_markup=news_client.media_keyboard(item,lang),parse_mode=None)
+        elif action=="file" and news_client.ID.fullmatch(parts[4]):
+            media=next((x for x in item["media"] if x["id"]==int(parts[4])),None)
+            if media:
+                await news_client.send_file(query.message,news,item,media,lang)
+        elif action in ("page","album") and len(parts[4])<=2 and parts[4].isascii() and parts[4].isdigit():
+            if action=="page":
+                await news_client.show_page(query.message,news,item,lang,int(parts[4]))
+            else:
+                await news_client.send_album(query.message,news,item,int(parts[4]),lang)
 
     @router.message(Command("daily"), F.chat.type == "private")
     @router.message(F.chat.type == "private", F.text.in_(advice_client.LABELS.values()))

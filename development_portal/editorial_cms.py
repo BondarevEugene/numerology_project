@@ -1,18 +1,36 @@
-"""Isolated editorial CMS: immutable live snapshots, bounded local images, versioned drafts."""
+"""Editorial CMS: bounded multimedia and independent immutable website/bot snapshots."""
 import hashlib
 import io
 import json
 import re
+import shutil
 from datetime import UTC, datetime
+from pathlib import Path
 
-from flask import abort, g, redirect, render_template, request, send_file, url_for
-from PIL import Image, ImageOps, UnidentifiedImageError
-
+from editorial_media import (
+    BY_MIME,
+    KINDS,
+    MEDIA_LIMIT,
+    asset_row,
+    expected,
+    marker,
+    sanitize,
+)
+from flask import (
+    abort,
+    current_app,
+    g,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    url_for,
+)
+from news_publication import LOCALES, bot_snapshot, publish_bot, unpublish_bot
 from numerology_admin import _audit, _write, admin_role, feature_enabled
 
 ROLES = {"owner", "admin", "editor"}
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-IMAGE = re.compile(r"^\[image:([1-9][0-9]{0,9})\]$")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS num_editorial_category (
  slug TEXT PRIMARY KEY, title TEXT NOT NULL
@@ -39,7 +57,7 @@ CREATE TABLE IF NOT EXISTS num_editorial_live_media (
 """
 CATEGORIES = (
     ("self-reflection", "Самопознание"), ("practice", "Практика"),
-    ("psychology", "Психология"), ("methods", "Методы и источники"),
+    ("psychology", "Психология"), ("methods", "Методы и источники"), ("news", "Новости"),
 )
 
 
@@ -70,7 +88,7 @@ def snapshot(conn, slug):
 
 def revision(conn, slug):
     row = conn.execute("SELECT published_at FROM num_admin_article WHERE slug=?", (slug,)).fetchone()
-    value = [snapshot(conn, slug), row[0] if row else None, meta(conn, slug, True)]
+    value = [snapshot(conn, slug), row[0] if row else None, meta(conn, slug, True), bot_snapshot(conn,slug)]
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
@@ -87,19 +105,31 @@ def ensure_baseline(conn, slug, actor):
         save_version(conn,slug,actor,"baseline")
 
 
-def media_ids(body, metadata):
-    result = {int(match[1]) for line in body.splitlines() if (match := IMAGE.fullmatch(line.strip()))}
+def media_ids(body, metadata, *, strict=False):
+    result = set()
+    for line in body.splitlines():
+        if value:=marker(line,strict=strict):
+            result.update(value[1])
     if metadata.get("cover"):
         result.add(metadata["cover"])
-    if len(result) > 12:
-        abort(400, "Не более 12 изображений в публикации.")
+    if strict and len(result)>12:
+        abort(400,"Не более 12 медиафайлов в публикации.")
     return result
 
 
 def validate_media(conn, body, metadata):
-    ids = media_ids(body, metadata)
-    if any(not conn.execute("SELECT 1 FROM num_editorial_media WHERE id=?", (mid,)).fetchone() for mid in ids):
-        abort(400, "Изображение не найдено.")
+    ids=media_ids(body,metadata,strict=True)
+    for line in body.splitlines():
+        if value:=marker(line):
+            kind,mids=value
+            for mid in mids:
+                item=asset_row(conn,mid)
+                if not item or not expected(kind,item["mime"]):
+                    abort(400,"Медиафайл не найден или не соответствует маркеру.")
+    if cover:=metadata.get("cover"):
+        item=asset_row(conn,cover)
+        if not item or not expected("cover",item["mime"]):
+            abort(400,"Обложка должна быть изображением.")
     return ids
 
 
@@ -114,6 +144,9 @@ def publish(conn, slug, actor):
     live = dict(value["meta"])
     category = conn.execute("SELECT title FROM num_editorial_category WHERE slug=?", (live.get("category"),)).fetchone()
     live["category_title"] = category[0] if category else ""
+    # Old materials lacked locale; only explicit new drafts contain the field.
+    if "locale" in live and live["locale"] not in LOCALES:
+        abort(400)
     conn.execute("INSERT INTO num_editorial_article(slug,live) VALUES(?,?) ON CONFLICT(slug) DO UPDATE SET live=excluded.live",
                  (slug, json.dumps(live, ensure_ascii=False)))
     conn.execute("DELETE FROM num_editorial_live_media WHERE slug=?", (slug,))
@@ -141,12 +174,15 @@ def article_blocks(conn, body):
 
     for line in body.splitlines():
         line = line.strip()
-        match = IMAGE.fullmatch(line)
-        if match:
+        value=marker(line,strict=False)
+        if value:
             flush()
-            row = conn.execute("SELECT id,alt,title FROM num_editorial_media WHERE id=?", (int(match[1]),)).fetchone()
-            if row:
-                blocks.append(("image", dict(row)))
+            kind,ids=value
+            rows=[item for mid in ids if (item:=asset_row(conn,mid)) and expected(kind,item["mime"])]
+            if kind=="album" and len(rows)==len(ids):
+                blocks.append(("album",rows))
+            elif kind!="album" and rows:
+                blocks.append((kind,rows[0]))
         elif line.startswith(("## ", "### ", "> ", "- ")):
             flush()
             prefix = next(p for p in ("### ", "## ", "> ", "- ") if line.startswith(p))
@@ -162,8 +198,11 @@ def article_blocks(conn, body):
 def decorated(conn, article, *, live=True):
     result = dict(article)
     result["metadata"] = meta(conn, article["slug"], live)
+    result["locale"] = result["metadata"].get("locale","ru")
     cover = result["metadata"].get("cover")
-    result["cover"] = conn.execute("SELECT id,alt,title FROM num_editorial_media WHERE id=?", (cover,)).fetchone() if cover else None
+    result["cover"] = asset_row(conn,cover) if cover else None
+    if result["cover"] and not expected("cover",result["cover"]["mime"]):
+        result["cover"]=None
     return result
 
 
@@ -188,8 +227,11 @@ def new_metadata(conn):
     cover = field("cover", 10)
     if cover and not re.fullmatch(r"[1-9][0-9]{0,9}",cover):
         abort(400)
+    locale=field("locale",4) or "ru"
+    if locale not in LOCALES:
+        abort(400)
     return {"category":category, "seo_title":field("seo_title", 100), "seo_description":field("seo_description", 200),
-            "cover":int(cover) if cover else None}
+            "cover":int(cover) if cover else None,"locale":locale}
 
 
 def require_editor(db):
@@ -198,27 +240,41 @@ def require_editor(db):
 
 
 def asset_metadata(conn):
-    return conn.execute("SELECT id,title,alt,width,height,bytes FROM num_editorial_media ORDER BY id DESC LIMIT 200").fetchall()
+    return [dict(row)|{"kind":BY_MIME.get(row["mime"],"unknown")} for row in conn.execute("SELECT id,title,alt,mime,width,height,bytes FROM num_editorial_media ORDER BY id DESC LIMIT 200")]
+
+
+def asset_response(conn,mid):
+    row=conn.execute("SELECT data,mime FROM num_editorial_media WHERE id=?",(mid,)).fetchone()
+    if not row or row["mime"] not in BY_MIME:
+        abort(404)
+    kind=BY_MIME[row["mime"]]
+    return send_file(io.BytesIO(row["data"]),mimetype=row["mime"],
+                     download_name=f"editorial-{mid}{KINDS[kind][1]}",
+                     as_attachment=kind in ("pdf","text"),conditional=True,
+                     etag=hashlib.sha256(row["data"]).hexdigest())
 
 
 def register(app, db):
+    from news_publication import register as register_news
     with app.app_context(), db() as conn:
         conn.executescript(SCHEMA)
         conn.executemany("INSERT OR IGNORE INTO num_editorial_category VALUES(?,?)", CATEGORIES)
+    register_news(app,db)
 
     @app.get("/admin/editorial")
     def editorial_index():
         require_editor(db)
         conn = db()
         articles = conn.execute("SELECT * FROM num_admin_article ORDER BY updated_at DESC,id DESC LIMIT 500").fetchall()
-        rows = [dict(row) | {"archived":archive_state(conn,row["slug"]), "metadata":meta(conn,row["slug"]),
+        rows = [dict(row) | {"archived":archive_state(conn,row["slug"]), "metadata":meta(conn,row["slug"]), "bot":conn.execute("SELECT published_at FROM num_editorial_bot_publication WHERE slug=?",(row["slug"],)).fetchone(),
                              "changed":bool(row["published_at"] and (row["title"] != row["live_title"] or row["summary"] != row["live_summary"] or row["body"] != row["live_body"] or meta(conn,row["slug"]) != {k:v for k,v in meta(conn,row["slug"],True).items() if k!="category_title"}))}
                 for row in articles]
         query = request.args.get("q","").strip()[:120]
         selected_status = request.args.get("status","all")
         if selected_status not in {"all","draft","published","changed","archived"}:
             abort(400)
-        totals = {"articles":len(rows), "published":sum(bool(row["published_at"]) for row in rows)}
+        totals = {"articles":len(rows), "published":sum(bool(row["published_at"]) for row in rows),
+                  "bot":sum(bool(row["bot"]) for row in rows)}
         for row in rows:
             row["state"] = "archived" if row["archived"] else "changed" if row["changed"] else "published" if row["published_at"] else "draft"
         rows = [row for row in rows if (selected_status=="all" or row["state"]==selected_status) and
@@ -242,33 +298,19 @@ def register(app, db):
     def editorial_upload():
         require_editor(db)
         title, alt = field("title",120,True), field("alt",200,True)
-        upload = request.files.get("image")
-        if not upload:
+        kind = field("kind",12) or "image"
+        uploads=request.files.getlist("image")
+        if len(uploads)!=1:
             abort(400)
-        payload = upload.stream.read(2_000_001)
-        if len(payload) > 2_000_000:
-            abort(413)
-        try:
-            with Image.open(io.BytesIO(payload)) as img:
-                if img.format not in {"JPEG","PNG","WEBP"} or getattr(img,"n_frames",1) != 1 or img.width*img.height > 8_000_000:
-                    abort(400)
-                img.load()
-                img = ImageOps.exif_transpose(img).convert("RGB")
-                img.thumbnail((1600,1600))
-                out = io.BytesIO()
-                img.save(out,format="JPEG",quality=84,optimize=True)
-                width,height = img.size
-                safe = out.getvalue()
-        except (UnidentifiedImageError,OSError,ValueError,Image.DecompressionBombError):
-            abort(400)
-        if len(safe) > 1_500_000:
-            abort(413)
+        mime,safe,width,height=sanitize(kind,uploads[0].stream)
+        if shutil.disk_usage(Path(current_app.config["DATABASE"]).parent).free < 2*len(safe)+16*1024*1024:
+            abort(409,"Недостаточно свободного места.")
         with _write(db, ROLES) as conn:
             count,total = conn.execute("SELECT COUNT(*),COALESCE(SUM(bytes),0) FROM num_editorial_media").fetchone()
-            if count>=200 or total+len(safe)>48_000_000:
-                abort(409,"Хранилище редакционных изображений заполнено.")
-            mid = conn.execute("INSERT INTO num_editorial_media(title,alt,mime,data,bytes,width,height,created_at) VALUES(?,?,?,?,?,?,?,?)",
-                               (title,alt,"image/jpeg",safe,len(safe),width,height,now())).lastrowid
+            if count>=200 or total+len(safe)>MEDIA_LIMIT:
+                abort(409,"Медиатека заполнена (200 файлов / 48 МБ).")
+            mid=conn.execute("INSERT INTO num_editorial_media(title,alt,mime,data,bytes,width,height,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                             (title,alt,mime,safe,len(safe),width,height,now())).lastrowid
             _audit(conn,g.user["id"],"editorial.media",mid)
         return redirect(url_for("editorial_index")+"#media",303)
 
@@ -280,7 +322,8 @@ def register(app, db):
         with _write(db, ROLES) as conn:
             if not conn.execute("SELECT 1 FROM num_editorial_media WHERE id=?", (mid,)).fetchone():
                 abort(404)
-            if conn.execute("SELECT 1 FROM num_editorial_live_media WHERE media_id=?", (mid,)).fetchone():
+            if (conn.execute("SELECT 1 FROM num_editorial_live_media WHERE media_id=?", (mid,)).fetchone()
+                    or conn.execute("SELECT 1 FROM num_editorial_bot_media WHERE media_id=?", (mid,)).fetchone()):
                 abort(409)
             for row in conn.execute("SELECT slug,body FROM num_admin_article"):
                 if mid in media_ids(row["body"],meta(conn,row["slug"])):
@@ -293,16 +336,10 @@ def register(app, db):
             _audit(conn,g.user["id"],"editorial.media.remove",mid)
         return redirect(url_for("editorial_index")+"#media",303)
 
-    def image_response(mid):
-        row = db().execute("SELECT data,mime FROM num_editorial_media WHERE id=?", (mid,)).fetchone()
-        if not row:
-            abort(404)
-        return send_file(io.BytesIO(row["data"]),mimetype=row["mime"],download_name=f"editorial-{mid}.jpg",conditional=False)
-
     @app.get("/admin/editorial/media/<int:mid>")
     def editorial_private_image(mid):
         require_editor(db)
-        return image_response(mid)
+        return asset_response(db(),mid)
 
     @app.get("/articles/media/<int:mid>")
     def editorial_public_image(mid):
@@ -310,7 +347,7 @@ def register(app, db):
             "SELECT 1 FROM num_editorial_live_media m JOIN num_admin_article a ON a.slug=m.slug WHERE m.media_id=? AND a.published_at IS NOT NULL LIMIT 1", (mid,)
         ).fetchone():
             abort(404)
-        return image_response(mid)
+        return asset_response(db(),mid)
 
     @app.route("/admin/editorial/edit/<slug>",methods=["GET","POST"])
     @app.route("/admin/editorial/new",defaults={"slug":""},methods=["GET","POST"])
@@ -331,7 +368,7 @@ def register(app, db):
                     if action == "save":
                         recovered = {name: request.form.get(name,"")[:limit] for name,limit in (
                             ("title",160),("summary",500),("body",40_000),("category",80),
-                            ("cover",10),("seo_title",100),("seo_description",200)
+                            ("cover",10),("seo_title",100),("seo_description",200),("locale",4)
                         )}
                     return render_template("editorial_conflict.html", slug=key,
                                            recovered=recovered, is_new=not bool(slug)), 409
@@ -350,9 +387,18 @@ def register(app, db):
                     publish(connection,key,g.user["id"])
                 elif action=="unpublish":
                     unpublish(connection,key,g.user["id"])
+                elif action=="publish-bot":
+                    if request.form.get("confirm_bot")!="1":
+                        abort(400)
+                    publish_bot(connection,key,g.user["id"])
+                elif action=="unpublish-bot":
+                    if request.form.get("confirm_bot")!="1":
+                        abort(400)
+                    unpublish_bot(connection,key,g.user["id"])
                 elif action in {"archive","unarchive"}:
                     if action=="archive":
                         unpublish(connection,key,g.user["id"])
+                        unpublish_bot(connection,key,g.user["id"])
                     connection.execute("INSERT INTO num_editorial_article(slug,archived) VALUES(?,?) ON CONFLICT(slug) DO UPDATE SET archived=excluded.archived",(key,int(action=="archive")))
                     save_version(connection,key,g.user["id"],action)
                 elif action=="restore":
@@ -373,7 +419,7 @@ def register(app, db):
         if slug and not row:
             abort(404)
         return render_template("editorial_edit.html", article=row, metadata=meta(conn,slug),
-                               archived=archive_state(conn,slug), revision=revision(conn,slug),
+                               archived=archive_state(conn,slug), revision=revision(conn,slug), bot=bot_snapshot(conn,slug),
                                categories=conn.execute("SELECT * FROM num_editorial_category ORDER BY title").fetchall(),
                                media=asset_metadata(conn), versions=conn.execute("SELECT id,event,at FROM num_editorial_revision WHERE slug=? ORDER BY id DESC LIMIT 50",(slug,)).fetchall())
 

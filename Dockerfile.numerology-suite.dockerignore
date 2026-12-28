@@ -123,3 +123,6 @@
 !telegram_bot/numerology_bot/report_locale.py
 !telegram_bot/numerology_bot/localization_drafts/
 !telegram_bot/numerology_bot/localization_drafts/*.json
+
+!development_portal/editorial_media.py
+!development_portal/news_publication.py
