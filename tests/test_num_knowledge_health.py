@@ -83,3 +83,43 @@ def test_owner_only_and_snapshot_route(tmp_path,monkeypatch):
     response=owner.post(route,data={"csrf":token,"action":"backup"})
     assert response.status_code==200 and "Копия создана и проверена" in response.text
     assert len(backup_guard.status())==1
+
+
+def test_launch_readiness_and_snapshot_rehearsal(tmp_path,monkeypatch):
+    monkeypatch.setattr(backup_guard,"MOUNT",tmp_path)
+    app,path=setup(tmp_path,NUMEROLOGY_ADMIN_OWNER_ID="1")
+    owner=login(app,"owner-test")
+    other=login(app,"client-test")
+    route="/admin/launch-readiness"
+    assert other.get(route).status_code==404
+    response=owner.get(route)
+    assert response.status_code==200
+    assert "Внешняя проверка не подтверждена" in response.text
+    assert "Почта не настроена" in response.text
+    with sqlite3.connect(path) as database:
+        database.execute("CREATE TABLE rehearsal(value TEXT)")
+        database.execute("INSERT INTO rehearsal VALUES ('synthetic before')")
+    now=datetime(2026,12,27,tzinfo=UTC)
+    assert backup_guard.create(path,now=now)=="created"
+    label="snapshot-2026-12-27"
+    assert backup_guard.verify(label)=="verified"
+    with sqlite3.connect(path) as database:
+        database.execute("UPDATE rehearsal SET value='synthetic after'")
+    folder=backup_guard.snapshot_root()/label
+    with sqlite3.connect(":memory:") as restored:
+        with sqlite3.connect((folder/"portal.sqlite3").as_uri()+"?mode=ro",uri=True) as source:
+            source.backup(restored)
+        assert restored.execute("SELECT value FROM rehearsal").fetchone()==("synthetic before",)
+    health="/admin/knowledge-health"
+    token=csrf(owner,health)
+    verified=owner.post(health,data={"csrf":token,"action":"verify","label":label})
+    assert "целостность и структура подтверждены" in verified.text
+    # Keep exact original length but change the bytes; metadata-only status cannot detect it.
+    source=folder/"portal.sqlite3"
+    with source.open("r+b") as handle:
+        handle.seek(-1,2); original=handle.read(1)
+        handle.seek(-1,2); handle.write(bytes([original[0]^1]))
+    assert len(backup_guard.status())==1
+    with pytest.raises(backup_guard.BackupError,match="checksum"):
+        backup_guard.verify(label)
+    assert "Проверка не пройдена" in owner.post(health,data={"csrf":token,"action":"verify","label":label}).text

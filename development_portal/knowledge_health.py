@@ -13,6 +13,8 @@ from numerology_bot.knowledge_store import _valid_rows, TABLE
 from numerology_bot.editorial import _ReadFailure
 
 import backup_guard
+import commerce
+import email_delivery
 from numerology_admin import admin_role
 
 LOG=logging.getLogger(__name__)
@@ -104,6 +106,16 @@ def startup(catalog):
 
 
 def register(app,db):
+    @app.get("/admin/launch-readiness")
+    def launch_readiness():
+        if admin_role(db)!="owner":
+            abort(404)
+        payment=commerce.policy(db)
+        return render_template("launch_readiness.html",
+                               payment=payment, mail_configured=email_delivery.configured(),
+                               mail_paused=email_delivery.paused(db),
+                               backups=backup_guard.status())
+
     @app.route("/admin/knowledge-health",methods=["GET","POST"])
     def knowledge_health():
         if admin_role(db)!="owner":
@@ -122,6 +134,11 @@ def register(app,db):
                     copied=str(error)
                 except (OSError,ValueError,sqlite3.Error):
                     copied="storage_error"
+            elif action=="verify":
+                try:
+                    copied=backup_guard.verify(request.form.get("label",""))
+                except (backup_guard.BackupError,OSError,ValueError,sqlite3.Error):
+                    copied="verification_failed"
             else:
                 abort(400)
         return render_template("knowledge_health.html",result=detail,copied=copied,

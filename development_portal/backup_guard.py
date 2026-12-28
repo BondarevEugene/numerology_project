@@ -75,6 +75,42 @@ def status():
     return result[:MAX_SNAPSHOTS]
 
 
+def verify(label):
+    """Read-only recheck of a private snapshot; never restore over the active DB."""
+    if not re.fullmatch(r"snapshot-\d{4}-\d{2}-\d{2}",label):
+        raise BackupError("invalid_label")
+    if not any(item["label"]==label for item in status()):
+        raise BackupError("missing_or_invalid")
+    folder=snapshot_root()/label
+    if stat.S_IMODE(folder.stat().st_mode)&0o077:
+        raise BackupError("unsafe_directory")
+    manifest=folder/"manifest.json"
+    if stat.S_IMODE(manifest.stat().st_mode)&0o077:
+        raise BackupError("unsafe_manifest")
+    files=json.loads(manifest.read_text())["files"]
+    required={"portal.sqlite3":{"account","route"},
+              "knowledge.sqlite3":{"numerology_knowledge_v1"}}
+    deadline=time.monotonic()+30
+    for item in files:
+        source=folder/item["name"]
+        with source.open("rb") as handle:
+            digest=hashlib.sha256()
+            while chunk:=handle.read(1024*1024):
+                if time.monotonic()>deadline:
+                    raise BackupError("timeout")
+                digest.update(chunk)
+        if digest.hexdigest()!=item["sha256"]:
+            raise BackupError("checksum")
+        with closing(sqlite3.connect(source.as_uri()+"?mode=ro&immutable=1",uri=True,timeout=5)) as conn:
+            conn.set_progress_handler(lambda: int(time.monotonic()>deadline),1000)
+            if conn.execute("PRAGMA integrity_check").fetchall()!=[("ok",)]:
+                raise BackupError("integrity")
+            tables={row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if not required[item["name"]].issubset(tables):
+                raise BackupError("schema")
+    return "verified"
+
+
 def _copy(source, destination, required):
     fd = os.open(destination, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     os.close(fd)
