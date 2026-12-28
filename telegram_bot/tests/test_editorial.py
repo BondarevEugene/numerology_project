@@ -6,13 +6,14 @@ import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.methods import SendDocument
 from aiogram.types import Update
+from pypdf import PdfReader
+from test_telegram_flow import RecordingSession
+
 from numerology_bot import editorial
 from numerology_bot.engine import calculate
 from numerology_bot.pdf_report import render_pdf
 from numerology_bot.report import report_content
 from numerology_bot.telegram import Visits, build_router
-from pypdf import PdfReader
-from test_telegram_flow import RecordingSession
 
 PORTAL = "https://portal.example/"
 FICTIONAL_DATE = date(1992, 9, 14)

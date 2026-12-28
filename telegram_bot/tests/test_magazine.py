@@ -6,6 +6,10 @@ import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.methods import SendDocument, SendPhoto
 from aiogram.types import ReplyKeyboardMarkup, Update
+from PIL import Image
+from pypdf import PdfReader
+from test_telegram_flow import RecordingSession
+
 from numerology_bot.cycle import CALENDAR_METHOD_SOURCE, personal_year
 from numerology_bot.first_step import SOURCE_URL
 from numerology_bot.first_step import WORDS as STEP_WORDS
@@ -14,9 +18,6 @@ from numerology_bot.i18n import LANGUAGES
 from numerology_bot.magazine import COPY
 from numerology_bot.portal_bridge import PortalBridge
 from numerology_bot.telegram import MAIN_CHOICES, Visits, build_router
-from PIL import Image
-from pypdf import PdfReader
-from test_telegram_flow import RecordingSession
 
 PORTAL = "https://portal.example/closed"
 BIO = "https://www.nps.gov/people/example.htm"

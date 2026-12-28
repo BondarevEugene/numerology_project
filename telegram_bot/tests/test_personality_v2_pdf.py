@@ -14,6 +14,9 @@ from aiogram.methods import (
 )
 from aiogram.types import Update
 from cryptography.fernet import Fernet
+from pypdf import PdfReader
+from test_telegram_flow import RecordingSession
+
 from numerology_bot.engine import calculate
 from numerology_bot.knowledge_store import KnowledgeCatalog, open_knowledge, seed_rows
 from numerology_bot.personality_v2 import PersonalityCatalog
@@ -23,8 +26,6 @@ from numerology_bot.social_knowledge import SocialCatalog, seed_social
 from numerology_bot.stars import Orders, Quote, Settings
 from numerology_bot.stars_flow import StarsPDF
 from numerology_bot.telegram import Visits, build_router
-from pypdf import PdfReader
-from test_telegram_flow import RecordingSession
 
 
 def _page_text(data):
@@ -311,8 +312,9 @@ def test_russian_pair_consent_and_modern_downloads_use_same_editorial_catalog(tm
 
 @pytest.mark.parametrize("ready, unavailable", [(False, False), (True, True), (True, False)])
 def test_telegram_explicit_localized_rollout_and_same_language_fallback(monkeypatch, ready, unavailable):
-    from numerology_bot.localized_catalog import LocalizationUnavailable
     from reportlab.pdfgen.canvas import Canvas
+
+    from numerology_bot.localized_catalog import LocalizationUnavailable
 
     class LocalizedFixture:
         def __init__(self):

@@ -10,6 +10,8 @@ from aiogram.methods import (
     SendMessage,
 )
 from aiogram.types import Chat, KeyboardButton, Message, ReplyKeyboardMarkup, Update
+from pypdf import PdfReader
+
 from numerology_bot.explorer import portal_link
 from numerology_bot.i18n import LANGUAGES
 from numerology_bot.monitoring import Metrics
@@ -21,7 +23,6 @@ from numerology_bot.telegram import (
     bottom_keys,
     build_router,
 )
-from pypdf import PdfReader
 
 
 class RecordingSession(BaseSession):
