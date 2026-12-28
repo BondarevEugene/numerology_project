@@ -133,7 +133,8 @@ def test_campaign_locked_audience_delivery_recheck_and_email_block(tmp_path,monk
     assert admin("resume",id=3,confirm="RESUME").status_code==409
     assert admin("cancel",id=3,confirm="CANCEL").status_code==303
     # Public single-purpose one-click POST unsubscription; GET merely confirms.
-    with sqlite3.connect(path) as conn:
+    with app.app.app_context(), sqlite3.connect(path) as conn:
+        conn.row_factory=sqlite3.Row
         token=news_campaigns.create_unsubscribe(conn,2,"news","uk")
     url="/notifications/unsubscribe/"+token
     assert guest.get(url).status_code==200
@@ -143,8 +144,23 @@ def test_campaign_locked_audience_delivery_recheck_and_email_block(tmp_path,monk
     assert guest.post(url,data={"List-Unsubscribe":"One-Click"}).status_code==200
     with sqlite3.connect(path) as conn:
         assert conn.execute("SELECT state FROM num_notification_consent WHERE user_id=2 AND channel='email' AND topic='news'").fetchone()[0]=="off"
+        assert conn.execute("SELECT state FROM num_notification_consent WHERE user_id=3 AND channel='email' AND topic='news'").fetchone()[0]=="off"
         assert conn.execute("SELECT state FROM num_notification_consent WHERE user_id=2 AND channel='email' AND topic='reminders'").fetchone()[0]=="active"
+        assert conn.execute("SELECT count(*) FROM num_news_email_suppression").fetchone()[0]==1
+    # A same-inbox re-selection cannot bypass the local suppression until future
+    # marketing reactivation is independently verified and reconciled.
+    assert submit(second,"save",CHOICES).status_code==303
+    assert admin("refresh",id=1).status_code==303
+    with sqlite3.connect(path) as conn:
+        assert conn.execute("SELECT audience_count FROM num_news_campaign WHERE id=1").fetchone()[0]==0
     assert guest.post(url,data={"confirm":"1"}).status_code==200
+    # Old mailbox token may still suppress the old address but not a newly verified one.
+    with sqlite3.connect(path) as conn:
+        conn.execute("UPDATE num_email_address SET address='new@example.test',verified_at=2 WHERE user_id=3")
+    assert submit(second,"save",CHOICES).status_code==303
+    assert guest.post(url,data={"confirm":"1"}).status_code==200
+    with sqlite3.connect(path) as conn:
+        assert conn.execute("SELECT state FROM num_notification_consent WHERE user_id=3 AND channel='email' AND topic='news'").fetchone()[0]=="active"
     assert guest.get("/notifications/unsubscribe/"+"x"*32).status_code==404
 
 

@@ -83,8 +83,13 @@ CREATE TABLE IF NOT EXISTS num_news_outbox (
 CREATE INDEX IF NOT EXISTS num_news_outbox_dispatch ON num_news_outbox(state,campaign_id,user_id);
 CREATE INDEX IF NOT EXISTS num_news_outbox_rate ON num_news_outbox(claimed_at);
 CREATE TABLE IF NOT EXISTS num_news_unsubscribe (
- digest TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES account(id) ON DELETE CASCADE,
- topic TEXT NOT NULL CHECK(topic IN ('news','reminders')), locale TEXT NOT NULL, created INTEGER NOT NULL
+ digest TEXT PRIMARY KEY,
+ topic TEXT NOT NULL CHECK(topic IN ('news','reminders')), locale TEXT NOT NULL, created INTEGER NOT NULL,
+ address_hash TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS num_news_email_suppression (
+ address_hash TEXT NOT NULL, topic TEXT NOT NULL CHECK(topic IN ('news','reminders')), created INTEGER NOT NULL,
+ PRIMARY KEY(address_hash,topic)
 );
 """
 
@@ -147,6 +152,8 @@ def audience(conn,channel,topic,lang,cipher,pepper):
         if not destination:
             continue
         dedup=hash_private([channel,destination])
+        if channel=="email" and conn.execute("SELECT 1 FROM num_news_email_suppression WHERE address_hash=? AND topic=?",(dedup,topic)).fetchone():
+            continue
         if dedup in seen:
             continue
         seen.add(dedup)
@@ -175,8 +182,16 @@ def create_unsubscribe(conn,uid,topic,lang):
     """For a future authorized marketing adapter; no token is sent or exposed now."""
     if topic not in TOPICS or lang not in LOCALES:
         raise ValueError("Invalid topic")
+    contact=conn.execute("""SELECT e.address FROM num_email_address e JOIN num_notification_consent c ON c.user_id=e.user_id
+                           WHERE e.user_id=? AND c.channel='email' AND c.topic=? AND c.locale=? AND c.version=? AND c.state='active'""",
+                         (uid,topic,lang,VERSION)).fetchone()
+    if not contact:
+        raise ValueError("No active verified email consent")
+    target=hash_private(["email",contact["address"].casefold()])
+    if conn.execute("SELECT 1 FROM num_news_email_suppression WHERE address_hash=? AND topic=?",(target,topic)).fetchone():
+        raise ValueError("Mailbox is suppressed")
     token=secrets.token_urlsafe(24)
-    conn.execute("INSERT INTO num_news_unsubscribe VALUES(?,?,?,?,?)",(hashlib.sha256(token.encode()).hexdigest(),uid,topic,lang,epoch()))
+    conn.execute("INSERT INTO num_news_unsubscribe VALUES(?,?,?,?,?)",(hashlib.sha256(token.encode()).hexdigest(),topic,lang,epoch(),target))
     return token
 
 
@@ -464,5 +479,12 @@ def register(app,db,*,bridge_enabled,pepper,api_bridge):
             abort(400)
         with conn:
             conn.execute("BEGIN IMMEDIATE")
-            store(conn,row["user_id"],"email",row["topic"],"off","email-unsubscribe",language)
+            # Multiple verified accounts may share an inbox. Suppress the precise
+            # recipient/topic, not unrelated new addresses or any transactional mail.
+            conn.execute("INSERT OR IGNORE INTO num_news_email_suppression VALUES(?,?,?)",
+                         (row["address_hash"],row["topic"],epoch()))
+            for contact in conn.execute("SELECT user_id,address FROM num_email_address"):
+                target=hash_private(["email",contact["address"].casefold()])
+                if hmac.compare_digest(target,row["address_hash"]):
+                    store(conn,contact["user_id"],"email",row["topic"],"off","email-unsubscribe")
         return render_template("news_email_unsubscribe.html",copy=COPY[language],lang=language,topic=row["topic"],done=True)
