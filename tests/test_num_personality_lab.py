@@ -129,3 +129,49 @@ class LabDeepTests(unittest.TestCase):
             assert first.post(url,data={"csrf":csrf,"action":"experiment_delete","experiment":eid}).status_code==400
             assert first.post(url,data={"csrf":csrf,"action":"experiment_delete","experiment":eid,"confirm":"1"}).status_code==303
             assert "test-only-action" not in first.get(url).text
+
+
+def test_life_spheres_inline_editor_draft_cancel_and_saved_count():
+    """The same private page opens an editor and keeps missing scores distinct from zero."""
+    with TemporaryDirectory() as folder:
+        app = create_app({
+            "TESTING": True, "DATABASE": str(Path(folder) / "p.sqlite"),
+            "SECRET_KEY": "test-key-" + "x"*32, "PILOT_CODE": "test-only-invite",
+            "SESSION_COOKIE_SECURE": False,
+        })
+        client = Client(app, Response)
+        csrf = re.search(r'name="csrf" value="([^"]+)"', client.get("/register").text)[1]
+        assert client.post("/register", data={"csrf": csrf, "login": "spheres",
+                           "password": "test-only-password-123", "invite": "test-only-invite"}).status_code == 303
+        url = "/cabinet/personality-lab"
+        page = client.get(url)
+        assert page.text.count('id="checkin"') == 1
+        assert 'id="checkin" class="lab-editor">' in page.text
+        assert "0 из 8 сегодня" in page.text
+        csrf = re.search(r'name="csrf" value="([^"]+)"', page.text)[1]
+        from personality_lab import DOMAINS
+        opened = client.get(url + "?edit=1")
+        assert 'id="checkin" class="lab-editor" open' in opened.text
+        for d in DOMAINS:
+            assert d.short_label in opened.text and d.example in opened.text
+            assert opened.text.count(f'name="rating_{d.key}"') == 1
+        day = today().isoformat()
+        payload = {"csrf": csrf, "action": "save", "day": day, "rating_rest": "0", "rating_work": "6"}
+        invalid = client.post(url, data=payload)
+        assert invalid.status_code == 400
+        assert 'id="checkin" class="lab-editor" open' in invalid.text
+        assert 'value="0" selected' in invalid.text and 'value="6" selected' in invalid.text
+        cancelled = client.get(url)
+        assert 'id="checkin" class="lab-editor">' in cancelled.text
+        assert "0 из 8 сегодня" in cancelled.text
+        saved = client.post(url, data={**payload, "consent": "1"})
+        assert saved.status_code == 303 and saved.location.endswith("#lab-domains")
+        page = client.get(saved.location)
+        assert "2 из 8 сегодня" in page.text and "Оценки сохранены." in page.text
+        assert "Сегодня сохранено: 0/10" in page.text
+        assert "Сегодня сохранено: 6/10" in page.text
+        # A blank answer must not overwrite the already saved zero.
+        assert client.post(url, data={**payload, "rating_rest": "", "rating_work": "7",
+                                      "consent": "1"}).status_code == 303
+        export = client.post(url, data={"csrf": csrf, "action": "export"}).text
+        assert f"{day},rest,0" in export and f"{day},work,7" in export

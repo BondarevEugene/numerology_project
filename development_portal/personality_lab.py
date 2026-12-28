@@ -11,7 +11,7 @@ from math import cos, pi, sin
 from unicodedata import category
 from zoneinfo import ZoneInfo
 
-from flask import Response, abort, g, redirect, render_template, request, url_for
+from flask import Response, abort, flash, g, redirect, render_template, request, url_for
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,25 +22,35 @@ class Domain:
     prompt: str
     step: str
     section: int
+    short_label: str
+    example: str
 
 
 DOMAINS = (
-    Domain("clarity", "Внутренняя ясность", "◇", "Насколько доволен пониманием своих целей и желаний?",
-           "Выбери одно решение, выпиши два варианта и то, чего хочешь от результата.", 0),
-    Domain("rest", "Отдых и восстановление", "◔", "Насколько доволен балансом нагрузки и отдыха?",
-           "Отметь, какое реально доступное время для отдыха ты хочешь сохранить.", 5),
-    Domain("relationships", "Отношения", "◎", "Насколько доволен своими отношениями и общением?",
-           "Выбери один разговор, где полезно сначала уточнить ожидания обеих сторон.", 3),
-    Domain("work", "Работа и реализация", "▣", "Насколько доволен продвижением в выбранном деле?",
-           "Выбери один конкретный результат. Что будет означать, что следующий этап завершён?", 4),
-    Domain("resources", "Материальные ресурсы", "▤", "Насколько доволен ясностью и порядком в собственных ресурсах?",
-           "Опиши одну цель и какие фактические данные нужны для её проверки. Без денежных сумм на этой странице.", 4),
-    Domain("learning", "Обучение", "✦", "Насколько доволен тем, как учишься и применяешь знания?",
-           "Вспомни одну изученную идею и найди небольшой практический пример.", 7),
-    Domain("organization", "Повседневный порядок", "⌘", "Насколько доволен своим повседневным ритмом?",
-           "Выбери одну повторяющуюся задачу и простой способ уменьшить лишние действия.", 6),
-    Domain("meaning", "Смысл и ценности", "◈", "Насколько доволен отношением своих поступков к важным принципам?",
-           "Назови одну ценность и один недавний поступок, который ей соответствует.", 0),
+    Domain("clarity", "Внутренняя ясность", "◇", "Понимаю ли я, чего хочу и что делать дальше?",
+           "Выбери одно решение и запиши два варианта. Что хочешь получить в итоге?", 0,
+           "Цели и желания", "Хочу сменить работу и понимаю, с чего начать."),
+    Domain("rest", "Отдых и восстановление", "◔", "Хватает ли сил и времени на отдых?",
+           "Найди время, когда сможешь спокойно отдохнуть без новых обязанностей.", 5,
+           "Отдых и силы", "После работы есть время выспаться и побыть наедине с собой."),
+    Domain("relationships", "Отношения", "◎", "Устраивает ли меня общение с близкими и другими людьми?",
+           "Выбери один разговор и сначала спроси другого человека, чего он ждёт.", 3,
+           "Отношения", "Могу спокойно обсудить с близкими то, что меня беспокоит."),
+    Domain("work", "Работа и реализация", "▣", "Устраивает ли меня то, чем я занимаюсь, и как у меня получается?",
+           "Выбери одну рабочую задачу и определи, когда она будет закончена.", 4,
+           "Работа и дела", "Мне нравится моя работа, и я вижу результат своих усилий."),
+    Domain("resources", "Материальные ресурсы", "▤", "Устраивает ли меня положение с деньгами и необходимыми вещами?",
+           "Назови одну бытовую цель и подумай, что для неё уже есть, а чего не хватает.", 4,
+           "Деньги и быт", "Понимаю, на что хватает денег сейчас и что стоит отложить."),
+    Domain("learning", "Обучение", "✦", "Доволен ли я тем, что узнаю новое и применяю это в жизни?",
+           "Вспомни одну полезную идею и попробуй применить её в обычном деле.", 7,
+           "Новые знания", "Научился готовить новое блюдо и сделал его сам."),
+    Domain("organization", "Повседневный порядок", "⌘", "Успеваю ли я делать важные дела без постоянной спешки?",
+           "Выбери одно повторяющееся дело и подумай, как делать его проще.", 6,
+           "Порядок в делах", "Помню о нужных делах и остаётся время на себя."),
+    Domain("meaning", "Смысл и ценности", "◈", "Делаю ли я то, что действительно важно лично для меня?",
+           "Назови то, что тебе важно, и вспомни один поступок, который это подтверждает.", 0,
+           "Что для меня важно", "Для меня важна семья, и я нахожу время для близких."),
 )
 BY_KEY = {domain.key: domain for domain in DOMAINS}
 SCHEMA = """
@@ -195,9 +205,24 @@ def register(app, db):
             abort(400)
         error = None
         reflection = None
+        edit_day = now.isoformat()
+        submitted = {}
+        edit_open = request.args.get("edit") == "1"
         if request.method == "POST":
             action = request.form.get("action")
             if action == "save":
+                edit_open = True
+                # Keep valid draft fields after an error; nothing is written until all
+                # validation and explicit consent succeed.
+                try:
+                    edit_day = parse_day(request.form.get("day"), now).isoformat()
+                except ValueError:
+                    pass
+                submitted = {
+                    key: request.form.get("rating_" + key)
+                    for key in BY_KEY
+                    if request.form.get("rating_" + key) in {str(n) for n in range(11)}
+                }
                 if request.form.get("consent") != "1":
                     error = "Подтверди, что хочешь сохранить эти личные самооценки."
                 else:
@@ -215,7 +240,8 @@ def register(app, db):
                                     DO UPDATE SET value=excluded.value,updated=excluded.updated""",
                                     (uid, day.isoformat(), key, value, datetime.now(ZoneInfo("Europe/Kyiv")).isoformat()),
                                 )
-                        return redirect(url_for("personality_lab", focus=focus, period=period), code=303)
+                        flash("Оценки сохранены.", "lab_saved")
+                        return redirect(url_for("personality_lab", focus=focus, period=period) + "#lab-domains", code=303)
             elif action == "delete":
                 if request.form.get("confirm") != "1":
                     abort(400)
@@ -396,6 +422,7 @@ def register(app, db):
             points=chart(grouped[focus],start,now), history=history, readings=readings, methods=METHODS,
             today=now.isoformat(), start=start.isoformat(), minimum=(now-timedelta(days=365)).isoformat(),
             current=current, period=period, error=error, reflection=reflection,
+            edit_open=edit_open, edit_day=edit_day, submitted=submitted,
             trend_note=trend_note, latest=latest, observation_dates=observation_dates,
             left_date=left_date,right_date=right_date,comparison=comparison(left,right),
             wheel_axes=wheel_axes,wheel_rings=wheel_rings,wheel_full=wheel_full,
