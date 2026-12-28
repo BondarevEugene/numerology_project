@@ -130,8 +130,8 @@
 .na-museum-copy a{display:block;font-size:.83rem;padding:.4rem 0}
 .na-museum-related{font-size:.75rem!important;color:#d6ccd9!important}
 @keyframes na-orbital{from{transform:rotate(0)}to{transform:rotate(360deg)}}
-@keyframes na-rise{from{opacity:.5;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@keyframes na-cell-flash{from{opacity:.45;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+@keyframes na-rise{from{transform:translateY(8px)}to{transform:translateY(0)}}
+@keyframes na-cell-flash{from{transform:scale(.96)}to{transform:scale(1)}}
 @media(max-width:760px){
 .na-shell{padding-top:1rem}
 .na-hero{grid-template-columns:1fr;gap:.8rem;padding:1rem 0 1.2rem}
