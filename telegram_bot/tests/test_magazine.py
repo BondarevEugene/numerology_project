@@ -6,10 +6,6 @@ import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.methods import SendDocument, SendPhoto
 from aiogram.types import ReplyKeyboardMarkup, Update
-from PIL import Image
-from pypdf import PdfReader
-from test_telegram_flow import RecordingSession
-
 from numerology_bot.cycle import CALENDAR_METHOD_SOURCE, personal_year
 from numerology_bot.first_step import SOURCE_URL
 from numerology_bot.first_step import WORDS as STEP_WORDS
@@ -18,6 +14,9 @@ from numerology_bot.i18n import LANGUAGES
 from numerology_bot.magazine import COPY
 from numerology_bot.portal_bridge import PortalBridge
 from numerology_bot.telegram import MAIN_CHOICES, Visits, build_router
+from PIL import Image
+from pypdf import PdfReader
+from test_telegram_flow import RecordingSession
 
 PORTAL = "https://portal.example/closed"
 BIO = "https://www.nps.gov/people/example.htm"
@@ -153,13 +152,14 @@ def test_real_bot_magazine_story_scene_behavior_without_dob_and_cycle_with_pdf(l
             pdf = await incoming(cb=download)
             assert isinstance(pdf, SendDocument)
             pages = PdfReader(BytesIO(pdf.document.data)).pages
-            recap = pages[-2]
-            assert STEP_WORDS[locale].title in recap.extract_text()
+            recap = next(page for page in pages if STEP_WORDS[locale].title in page.extract_text())
             assert local.outcomes[2] in recap.extract_text()
             assert local.plans[0][1] in recap.extract_text()
             assert "17.02.2001" not in recap.extract_text()
-            assert recap["/Annots"][0].get_object()["/A"]["/URI"] == SOURCE_URL
-            assert pages[-1]["/Annots"][0].get_object()["/A"]["/URI"] == PORTAL
+            assert any(link.get_object().get("/A", {}).get("/URI") == SOURCE_URL
+                       for link in recap["/Annots"])
+            assert any(link.get_object().get("/A", {}).get("/URI") == PORTAL
+                       for page in pages for link in page.get("/Annots", ()))
 
             result = await incoming(cb=prefix+"story")
             assert all(word in result.text for word in ("Fixture biography", "01.01.1900", local.story_disclaimer))
@@ -191,7 +191,14 @@ def test_real_bot_magazine_story_scene_behavior_without_dob_and_cycle_with_pdf(l
             await incoming(cb=prefix+"behavior")
             await incoming(cb=prefix+"redo")
             plain = await incoming(cb=download)
-            assert len(PdfReader(BytesIO(plain.document.data)).pages) == len(pages) - 1
+            plain_pages = PdfReader(BytesIO(plain.document.data)).pages
+            if locale == "ru":
+                # The optional final portal link page remains, but answers
+                # and the first-step recap have been removed.
+                assert len(plain_pages) == len(pages)
+                assert not any(local.outcomes[2] in page.extract_text() for page in plain_pages)
+            else:
+                assert len(plain_pages) == len(pages) - 1
 
             # Other users/groups cannot act on a private portrait, and erased
             # visits and old callbacks cannot recover a date or previous choices.

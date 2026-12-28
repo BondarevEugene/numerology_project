@@ -41,11 +41,11 @@ from numerology_bot.explorer import (
     portal_link,
     topic_card,
 )
-from numerology_bot.extended_pdf import ReportFacts, render_extended
 from numerology_bot.first_step import WORDS as STEP_WORDS
 from numerology_bot.first_step import FirstStep
 from numerology_bot.guide_catalog import Guide, GuideCatalog
 from numerology_bot.i18n import LANGUAGES, ui
+from numerology_bot.knowledge_store import KnowledgeCatalog
 from numerology_bot.magazine import COPY as JOURNAL
 from numerology_bot.monitoring import Metrics
 from numerology_bot.observations import LABELS
@@ -53,13 +53,16 @@ from numerology_bot.pdf_report import render_pdf
 from numerology_bot.personality_v2 import PersonalityCatalog
 from numerology_bot.portal_bridge import WORDS as BRIDGE_WORDS
 from numerology_bot.portal_bridge import PortalBridge
-from numerology_bot.report import details, report_content, summary
+from numerology_bot.portrait_patterns import PatternsCatalog
+from numerology_bot.portrait_report import load_report
+from numerology_bot.report import details, summary
 from numerology_bot.social_knowledge import SocialCatalog
 from numerology_bot.stars_flow import MESSAGES, StarsPDF
 
 WELCOME = "◇ NUMEROLOGY\n\nОбери мову · Выбери язык · Choose a language"
 CLOSED = "Пілот закритий · Пилот закрыт · Private pilot"
 EXAMPLE = date(1992, 9, 14)
+_DEFAULT_PATTERNS = object()
 
 NAV_ACTIONS = ("start", "home", "create", "example", "pdf", "help", "language", "pair")
 LEGACY_NAV = {
@@ -375,14 +378,27 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                  guide_catalog: GuideCatalog | None = None,
                  portal_bridge: PortalBridge | None = None,
                  personality_catalog: PersonalityCatalog | None = None,
+                 knowledge_catalog: KnowledgeCatalog | None = None,
+                 social_catalog: SocialCatalog | None = None,
+                 patterns_catalog=_DEFAULT_PATTERNS,
                  daily: advice_client.AdviceClient | None = None) -> Router:
     url = portal_link(portal_url)
     router = Router(name="numerology")
     payments = stars or StarsPDF(metrics=metrics)
     catalog = editorial_catalog or EditorialCatalog()
     guides = guide_catalog or GuideCatalog()
-    personalities = personality_catalog or PersonalityCatalog()
-    social_catalog = SocialCatalog.from_env(Path(gettempdir()) / "numerology-social-v1.sqlite3")
+    # Retain the personality_catalog argument for callers of older releases;
+    # the full Russian report no longer combines two independent revisions.
+    knowledge_catalog = knowledge_catalog or KnowledgeCatalog.from_env(
+        Path(gettempdir()) / "numerology-knowledge-v1.sqlite3"
+    )
+    social_catalog = social_catalog or SocialCatalog.from_env(
+        Path(gettempdir()) / "numerology-social-v1.sqlite3"
+    )
+    if patterns_catalog is _DEFAULT_PATTERNS:
+        patterns_catalog = PatternsCatalog.from_env(
+            Path(gettempdir()) / "numerology-patterns-v1.sqlite3"
+        )
 
     def journal_keys(visit, rows=(), *, portal=False):
         lang = visit.lang
@@ -478,27 +494,20 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                 return
         first_step = visit.journal.first_step() if not paid and not visit.sample else None
         try:
-            data = None
-            extended = await personalities.get(visit.profile.archetype, visit.lang)
-            if visits.get(user_id) is not visit:
-                return
-            if extended is not None:
-                doc = report_content(visit.profile, visit.lang, editorial=visit.editorial)
+            if visit.lang == "ru":
+                report = await load_report(
+                    visit.profile.birth, knowledge_catalog, social_catalog,
+                    patterns_catalog=patterns_catalog,
+                )
+                if visits.get(user_id) is not visit:
+                    return
                 observations = tuple(zip(LABELS[visit.lang]["short"], visit.scores, strict=True)) if len(visit.scores) == 3 else ()
-                try:
-                    social = (await social_catalog.get(visit.profile.archetype))[0] if visit.lang == "ru" else None
-                    if visits.get(user_id) is not visit:
-                        return
-                    data = await asyncio.to_thread(
-                        render_extended, ReportFacts.day(visit.profile.birth), extended,
-                        observations=observations, first_step=first_step.cards(visit.lang) if first_step else (),
-                        portal_url=url, sample=visit.sample, short_description=doc["describing"],
-                        extra_sections=tuple((ui(visit.lang, key), value) for key, value in doc["sections"]),
-                        social=social,
-                    )
-                except ValueError:
-                    logging.getLogger("numerology.personality").warning("Extended layout unavailable; retaining standard PDF")
-            if data is None:
+                data = await asyncio.to_thread(
+                    report.render, portal_url=url, sample=visit.sample,
+                    observations=observations,
+                    first_step=first_step.cards(visit.lang) if first_step else (),
+                )
+            else:
                 data = await asyncio.to_thread(render_pdf, visit.profile, visit.lang, visit.scores,
                                                sample=visit.sample, portal_url=url, editorial=visit.editorial,
                                                first_step=first_step)
@@ -513,7 +522,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
         else:
             try:
                 await message.answer_document(
-                    BufferedInputFile(data, filename="GENESIS-portrait.pdf"),
+                    BufferedInputFile(data, filename="Numerology-portrait.pdf"),
                     caption=cta.INVITE[visit.lang] + "\n\n" + cta.SEPARATE[visit.lang] if url else None,
                     reply_markup=_keyboard(portal_row(visit.lang, url)) if url else None,
                 )
@@ -776,8 +785,26 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             await query.message.edit_text(COPY[visit.lang]["focus"], reply_markup=pair_keys(visit, url))
         elif action in {"0", "1", "2"}:
             first, second = map(calculate, visit.pair_dates)
-            await query.message.edit_text(pair_card(first, second, visit.lang, int(action)),
-                                          reply_markup=pair_keys(visit, url, result=True))
+            if visit.lang == "ru" and patterns_catalog is not None:
+                data, _source = await patterns_catalog.get()
+                if visits.get(query.from_user.id) is not visit:
+                    return
+                a, b = sorted((first.archetype, second.archetype))
+                row = data["pairs"][f"{a}-{b}"]
+                fields = (
+                    (("Повод для разногласий", "conflict"), ("О чём договориться", "agreement")),
+                    (("Семья", "family"), ("Дружба", "friendship")),
+                    (("Деловое партнёрство", "work"), ("О чём договориться", "agreement")),
+                )[int(action)]
+                paragraphs = "\n\n".join(f"{heading}\n{row[key]}" for heading, key in fields)
+                text = (
+                    f"{PAIR_ICONS[int(action)]} {COPY['ru']['focuses'][int(action)]}\n\n"
+                    f"Числа {first.archetype} и {second.archetype} · {row['title']}\n\n"
+                    f"{paragraphs}\n\n{COPY['ru']['pair_notice']}"
+                )
+            else:
+                text = pair_card(first, second, visit.lang, int(action))
+            await query.message.edit_text(text, reply_markup=pair_keys(visit, url, result=True))
 
     @router.callback_query(F.data.startswith("mag:"))
     async def journal(query: CallbackQuery):

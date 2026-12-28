@@ -107,3 +107,10 @@
 
 !telegram_bot/numerology_bot/social_knowledge.py
 !telegram_bot/numerology_bot/social_knowledge_ru.json
+!telegram_bot/numerology_bot/portrait_patterns.py
+!telegram_bot/numerology_bot/portrait_patterns_ru.json
+!telegram_bot/numerology_bot/portrait_roles_ru.json
+!telegram_bot/numerology_bot/portrait_pairs_ru.json
+!telegram_bot/numerology_bot/portrait_report.py
+
+!development_portal/portrait_catalog_admin.py

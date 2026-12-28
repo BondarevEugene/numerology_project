@@ -11,6 +11,8 @@ from numerology_suite import create_app  # suite sets the explicit shared module
 
 # isort: split
 from numerology_bot.extended_pdf import ReportFacts, render_deep, render_extended
+from numerology_bot.knowledge_store import KnowledgeCatalog, seed_rows
+from numerology_bot.portrait_report import load_report
 from numerology_bot.personality_v2 import KEYS, VISUAL, PersonalityCatalog, context_cases, portal_personality, validate
 from pypdf import PdfReader
 from werkzeug.test import Client
@@ -58,11 +60,16 @@ class ExtendedTests(unittest.TestCase):
         async def read(number, locale):
             seen.append((number, locale))
             return fixture(number)
+        async def knowledge_read(number, locale):
+            assert (number, locale) == (1,"ru")
+            return {"records": {str(k): v for k,v in seed_rows().items()}}
         with TemporaryDirectory() as folder:
-            client = Client(create_app({"TESTING": True, "DATABASE": str(Path(folder)/"p.sqlite"),
+            app = create_app({"TESTING": True, "DATABASE": str(Path(folder)/"p.sqlite"),
                 "SECRET_KEY": "test-key-"+"x"*32, "PILOT_CODE": "test-only-invite",
                 "SESSION_COOKIE_SECURE": False, "PERSONALITY_V2_ENABLED": True,
-                "PERSONALITY_V2_CATALOG": PersonalityCatalog(read)}), Response)
+                "PERSONALITY_V2_CATALOG": PersonalityCatalog(read),
+                "KNOWLEDGE_CATALOG": KnowledgeCatalog(Path(folder)/"knowledge.sqlite",knowledge_read)})
+            client=Client(app,Response)
             assert client.get("/cabinet/reading").status_code == 302
             page = client.get("/register")
             csrf = re.search(r'name="csrf" value="([^"]+)"',page.text)[1]
@@ -70,16 +77,19 @@ class ExtendedTests(unittest.TestCase):
                 "invite":"test-only-invite"}).status_code == 303
             page = client.get("/cabinet/reading")
             csrf = re.search(r'name="csrf" value="([^"]+)"',page.text)[1]
-            for action, n in (("pdf_v2_day",8),("pdf",8)):
+            shared=asyncio.run(load_report(date(2000,2,17),app.app.config["KNOWLEDGE_CATALOG"],app.app.config["SOCIAL_CATALOG"],patterns_catalog=app.app.config["PATTERNS_CATALOG"]))
+            expected=[p.extract_text() for p in PdfReader(BytesIO(shared.render())).pages]
+            for action in ("pdf_v2_day","pdf"):
                 result = client.post("/cabinet/reading",data={"csrf":csrf,"birth":"2000-02-17","action":action})
                 assert result.status_code == 200
-                assert len(PdfReader(BytesIO(result.data)).pages) == 17
-                assert seen[-1] == (n,"ru")
-            assert len(seen) == 2
+                actual=PdfReader(BytesIO(result.data))
+                assert len(actual.pages) == 22
+                assert [p.extract_text() for p in actual.pages] == expected
+            assert seen == []
             preview = client.post("/cabinet/reading", data={"csrf":csrf,"birth":"2000-02-17","action":"preview"})
             assert preview.status_code == 200
             assert "1 + 7 = 8" in preview.text
-            assert "Проверка текста 8." in preview.text
+            assert "Справедливый / Эксперт" in preview.text
             assert "pdf_v2_full" not in preview.text
             assert "актуальная база знаний Neon" in preview.text
             assert client.post("/cabinet/reading",data={"csrf":csrf,"birth":"2000-02-17","action":"pdf_v2_full"}).status_code == 400

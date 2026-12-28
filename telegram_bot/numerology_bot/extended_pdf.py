@@ -469,7 +469,99 @@ def render_extended(facts: ReportFacts, editorial: Personality, *, observations=
     c.save()
     return out.getvalue()
 
-def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(), sample=False, matrix_detail=(), social=None) -> bytes:
+def _patterns_appendix(c, facts, patterns, accent, start, total):
+    """Five chapters of reusable editorial text with only literal arithmetic."""
+    from numerology_bot.portrait_patterns import line_reading
+
+    def page(offset, title, subtitle):
+        _header(c, start+offset, facts.number, accent, "Жизненные проявления", total)
+        return _heading(c, title, subtitle, accent)
+
+    def block(title, body, y, *, size=11.7, leading=17):
+        y = _p(c,title,X,y,font="NumBold",size=12,leading=17,color=accent)-5
+        return _p(c,body,X,y,size=size,leading=leading)-12
+
+    y=page(0, "День рождения и его состав", "Один архетип · дополнительный символический ракурс")
+    day=patterns["days"][str(facts.birth.day)]
+    if day["number"] != facts.number:
+        raise ValueError("Day pattern mismatch")
+    _box(c,X,y-130,CW,130,DARK,LINE,14)
+    _p(c,f"{facts.birth.day:02d}",X+24,y-22,150,font="NumDisplay",size=42,leading=49,color=accent)
+    _p(c,"ДЕНЬ РОЖДЕНИЯ",X+24,y-86,160,size=9,leading=13,color=SOFT,font="NumBold")
+    _p(c,"→",X+188,y-42,70,font="NumBold",size=31,leading=39,color=accent)
+    _p(c,f"{facts.number:02d}",X+311,y-22,150,font="NumDisplay",size=42,leading=49,color=accent)
+    _p(c,"ЧИСЛО СОЗНАНИЯ",X+311,y-86,180,size=9,leading=13,color=SOFT,font="NumBold")
+    y -= 150
+    y=block("Арифметика",facts.formula(),y)
+    y=block(day["title"],day["body"],y)
+    y=block("Вопрос для самонаблюдения",day["question"],y)
+    _p(c,"День рождения может служить метафорой разных способов проявления одного архетипа. Это не отдельный расчёт личности и не установленная психологическая закономерность.",X,y,size=10.7,leading=16,color=SOFT)
+    c.showPage()
+
+    lines=line_reading(facts.counts,patterns)
+    for offset, items in ((1,lines[:4]),(2,lines[4:])):
+        y=page(offset,"Линии психоматрицы","Три ячейки в каждой линии · частоты, а не шкала способностей")
+        for item in items:
+            rail=104
+            side=26
+            for i,d in enumerate(item["digits"]):
+                xx=X+i*(side+4)
+                fill="#28494c" if facts.counts[d-1] else "#202d36"
+                _box(c,xx,y-44,side,44,fill,LINE,5)
+                _p(c,str(d),xx+5,y-5,side-7,size=10,leading=13,font="NumBold",color=accent,bottom=y-45)
+                _p(c,f"×{facts.counts[d-1]}",xx+4,y-22,side-6,size=8.3,leading=11,bottom=y-45)
+            x=X+rail
+            width=CW-rail
+            y=_p(c,item["title"],x,y,width,font="NumBold",size=12,leading=16,color=accent)-4
+            y=_p(c,item["meaning"],x,y,width,size=10.7,leading=14.6)-4
+            y=_p(c,item["reading"],x,y,width,size=10.7,leading=14.6)-4
+            y=_p(c,item["question"],x,y,width,size=10.2,leading=14,color=SOFT)-10
+            _line(c,X,y,W-X,y)
+            y-=10
+        _p(c,"Наличие цифры означает только её присутствие в вычислении. Пустая линия не говорит об отсутствии качества; вопрос остаётся приглашением к наблюдению.",X,y,size=9.5,leading=13.5,color=SOFT)
+        c.showPage()
+
+    row=patterns["roles"][str(facts.number)]
+    y=page(3,"Один образ — четыре роли","Конкретные ситуации и контрпримеры")
+    for item in row["roles"]:
+        y=_p(c,item["role"],X,y,size=13,leading=18,font="NumBold",color=accent)-4
+        y=_p(c,item["example"],X,y,size=11.3,leading=15.6)-4
+        y=_p(c,"Контрпример: "+item["counterexample"],X,y,size=10.5,leading=14.4,color=SOFT)-9
+        _line(c,X,y,W-X,y)
+        y-=10
+    c.showPage()
+
+    y=page(4,"Карта выхода из минуса","Триггер → реакция → последствия → альтернатива")
+    for idx,item in enumerate(row["shadows"],1):
+        y=_p(c,f"СИТУАЦИЯ {idx:02d}",X,y,font="NumBold",size=11,leading=15,color=accent)-4
+        for label,key in (("Триггер","trigger"),("Реакция","reaction"),
+                          ("Последствия","consequence"),("Альтернатива","action")):
+            y=_p(c,f"{label}: {item[key]}",X,y,size=10.5,leading=14.2)-3
+        y=_p(c,item["question"],X,y,size=10,leading=13.6,color=SOFT)-9
+        _line(c,X,y,W-X,y)
+        y-=9
+    c.showPage()
+
+
+def _voluntary_recap(c, facts, accent, page, total, observations, first_step, portal_url):
+    _header(c,page,facts.number,accent,"Личные заметки",total)
+    y=_heading(c,"Мой первый шаг","Добровольная рабочая страница, не результат расчёта",accent)
+    for label,value in observations:
+        y=_p(c,f"{label}: {value}/5",X,y,size=10.5,leading=15)-4
+    for title,body in first_step:
+        y=_p(c,title,X,y,font="NumBold",size=11,leading=16,color=accent)-3
+        y=_p(c,body,X,y,size=10.7,leading=15)-7
+    if first_step:
+        y=_p(c,"Источник практики ↗",X,y,size=10,leading=14,color=accent)
+        c.linkURL("https://doi.org/10.1016/S0065-2601(06)38002-1",(X,y-2,X+180,y+14),relative=0,thickness=0)
+        y-=12
+    if portal_url:
+        y=_p(c,"Открыть портал Numerology ↗",X,y,size=11,leading=16,font="NumBold",color=accent)
+        c.linkURL(portal_url,(X,y-2,X+230,y+16),relative=0,thickness=0)
+    c.showPage()
+
+
+def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(), sample=False, matrix_detail=(), social=None, patterns=None, observations=(), first_step=(), portal_url=None) -> bytes:
     """Text-rich folios; one full chapter per section, with visible arithmetic."""
     if facts.method != "day" or facts.number != editorial.number:
         raise ValueError("Birth-day report mismatch")
@@ -478,7 +570,7 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
     if len(facts.counts) != 9 or any(type(n) is not int or not 0 <= n <= 32 for n in facts.counts):
         raise ValueError("Invalid digit frequency")
     base_total = 12 if matrix_detail else 10
-    total = base_total + (5 if social else 0)
+    total = base_total + (5 if social else 0) + (5 if patterns else 0) + bool(observations or first_step or portal_url)
     if matrix_detail and (len(matrix_detail) != 9 or tuple(x["count"] for x in matrix_detail) != facts.counts):
         raise ValueError("Matrix detail mismatch")
     _fonts()
@@ -618,5 +710,9 @@ def render_deep(facts: ReportFacts, editorial: Personality, *, context_cases=(),
             c.showPage()
     if social:
         _social_appendix(c, social, editorial.number, accent, base_total+1, total)
+    if patterns:
+        _patterns_appendix(c,facts,patterns,accent,base_total+1+(5 if social else 0),total)
+    if observations or first_step or portal_url:
+        _voluntary_recap(c,facts,accent,total,total,observations,first_step,portal_url)
     c.save()
     return out.getvalue()

@@ -70,6 +70,7 @@ def create_app(settings=None):
         PERSONALITY_V2_CATALOG=None,
         KNOWLEDGE_CATALOG=None,
         SOCIAL_CATALOG=None,
+        PATTERNS_CATALOG=None,
         NUMEROLOGY_ATLAS_ENABLED=False,
         EMAIL_DELIVERY_ENABLED=os.getenv("NUMEROLOGY_EMAIL_ENABLED") == "1",
         EMAIL_API_KEY=os.getenv("NUMEROLOGY_BREVO_API_KEY", ""),
@@ -126,6 +127,10 @@ def create_app(settings=None):
         from numerology_bot.social_knowledge import SocialCatalog
         path=Path(app.config["DATABASE"]).with_name("numerology-social-v1.sqlite3")
         app.config["SOCIAL_CATALOG"]=SocialCatalog.from_env(path)
+    if app.config["SUITE_ENABLED"] and app.config["PATTERNS_CATALOG"] is None:
+        from numerology_bot.portrait_patterns import PatternsCatalog
+        path = Path(app.config["DATABASE"]).with_name("numerology-patterns-v1.sqlite3")
+        app.config["PATTERNS_CATALOG"] = PatternsCatalog.from_env(path)
     dummy_hash = generate_password_hash(secrets.token_urlsafe(32))
 
     @app.teardown_appcontext
@@ -162,7 +167,7 @@ def create_app(settings=None):
             request.max_content_length = 24_000
         if request.endpoint == "commerce_webhook":
             request.max_content_length = 32768
-        if request.endpoint == "admin_knowledge":
+        if request.endpoint in {"admin_knowledge", "admin_portrait_catalog"}:
             request.max_content_length = 128_000
         elif request.endpoint == "numerology_admin_articles":
             request.max_content_length = 24_000
@@ -306,24 +311,22 @@ def create_app(settings=None):
             return redirect(url_for("login"))
         from flask import send_file
         from hr_v82 import parse_birth
-        from numerology_bot.extended_pdf import ReportFacts, render_deep
-        from numerology_bot.knowledge_store import (
-            cases_from_rows,
-            matrix_reading,
-            published_portrait,
-        )
-        from numerology_bot.personality_v2 import PersonalityCatalog
+        from numerology_bot.extended_pdf import ReportFacts
+        from numerology_bot.knowledge_store import cases_from_rows, matrix_reading
+        from numerology_bot.portrait_patterns import line_reading
+        from numerology_bot.portrait_report import load_report
 
-        async def load_editorial(number):
-            catalog = None
-            if app.config["PERSONALITY_V2_ENABLED"]:
-                catalog = app.config["PERSONALITY_V2_CATALOG"] or PersonalityCatalog.from_env()
-            return await published_portrait(number, app.config["KNOWLEDGE_CATALOG"], catalog)
+        async def load_editorial(birth_date):
+            return await load_report(
+                birth_date,app.config["KNOWLEDGE_CATALOG"],app.config["SOCIAL_CATALOG"],
+                patterns_catalog=app.config["PATTERNS_CATALOG"],
+            )
 
         uid = g.user["id"]
         report = error = None
         editorial = source = rows = knowledge_source = None
-        social = social_source = None
+        social = social_source = patterns = None
+        publication = None
         birth = ""
         reading_id = request.args.get("id", type=int)
         if reading_id is not None:
@@ -387,11 +390,9 @@ def create_app(settings=None):
                         return redirect(url_for("cabinet_email", result="required" if ready else "disabled"), code=303)
                 from io import BytesIO
 
-                editorial, source, rows, knowledge_source = asyncio.run(load_editorial(report.number))
-                social,social_source=asyncio.run(app.config["SOCIAL_CATALOG"].get(report.number))
+                publication=asyncio.run(load_editorial(report.birth))
                 try:
-                    pdf = render_deep(report, editorial, context_cases=cases_from_rows(editorial.number, rows),
-                                      matrix_detail=matrix_reading(report.counts, rows), social=social)
+                    pdf=publication.render()
                 except ValueError:
                     error = "Не удалось сформировать PDF. Полный текст доступен ниже."
                 else:
@@ -452,10 +453,10 @@ def create_app(settings=None):
             from numerology_portrait import portrait
 
             visual_portrait = portrait(parse_birth(birth))
-            if editorial is None:
-                editorial, source, rows, knowledge_source = asyncio.run(load_editorial(report.number))
-            if social is None:
-                social,social_source=asyncio.run(app.config["SOCIAL_CATALOG"].get(report.number))
+            if publication is None:
+                publication=asyncio.run(load_editorial(report.birth))
+            editorial,source,rows,knowledge_source=publication.editorial,publication.source,publication.rows,publication.knowledge_source
+            social,social_source,patterns=publication.social,publication.social_source,publication.patterns
         from commerce import access as commerce_access
         return render_template(
             "numerology_reading.html",
@@ -471,6 +472,7 @@ def create_app(settings=None):
             matrix_detail=matrix_reading(report.counts, rows) if editorial else (),
             knowledge_source=knowledge_source,
             social=social,social_source=social_source,
+            patterns=patterns, lines=line_reading(report.counts,patterns) if patterns else (),
             today=datetime.now(UTC).date().isoformat(),
         ), 400 if error else 200
 
@@ -796,6 +798,7 @@ def create_app(settings=None):
         from editorial_cms import register as register_editorial
         from footer_cms import register as register_footer
         from knowledge_admin import register as register_knowledge_admin
+        from portrait_catalog_admin import register as register_portrait_catalog
         from knowledge_health import register as register_knowledge_health
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
@@ -833,6 +836,7 @@ def create_app(settings=None):
         register_advice_preview(app, db)
         register_advice_delivery(app, db, bridge_enabled=enabled, pepper=pepper)
         register_knowledge_admin(app, db)
+        register_portrait_catalog(app, db)
         register_knowledge_health(app, db)
         register_focus(app, db)
         register_articles(app, db)

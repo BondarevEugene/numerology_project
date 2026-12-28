@@ -12,8 +12,6 @@ from aiogram.methods import (
 )
 from aiogram.types import Update
 from cryptography.fernet import Fernet
-from test_telegram_flow import RecordingSession
-
 from numerology_bot.engine import calculate
 from numerology_bot.monitoring import Metrics
 from numerology_bot.stars import (
@@ -28,6 +26,7 @@ from numerology_bot.stars import (
 )
 from numerology_bot.stars_flow import StarsPDF
 from numerology_bot.telegram import Visits, build_router
+from test_telegram_flow import RecordingSession
 
 PDF = b"%PDF-1.4\nfictional-only\n"
 TERMS = "https://merchant.example/terms-v1"
@@ -198,6 +197,7 @@ def test_aiogram_purchase_restart_resend_and_price_change(tmp_path, monkeypatch)
             await incoming(resumed,message=message(successful_payment=payload))
             pdf=session.calls[-1]
             assert isinstance(pdf,SendDocument) and pdf.document.data.startswith(b"%PDF-")
+            assert pdf.document.filename == "Numerology-portrait.pdf"
             assert invoice.payload in pdf.caption
             assert (metrics.pdf_delivered, metrics.pdf_failed) == (1, 0)
             send_count=sum(isinstance(x,SendDocument) for x in session.calls)

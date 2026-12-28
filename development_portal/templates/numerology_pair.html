@@ -55,7 +55,7 @@
           <g font-family="Georgia, serif" text-anchor="middle">
             <text x="215" y="211" font-size="59" fill="#abe0d4">{{ result.first.number if result else 'I' }}</text>
             <text x="465" y="211" font-size="59" fill="#efd0dd">{{ result.second.number if result else 'II' }}</text>
-            <text x="340" y="204" font-size="23" fill="#f0ce97">{{ result.pair_arcane if result else '◇' }}</text>
+            <text x="340" y="204" font-size="23" fill="#f0ce97">◇</text>
             <text x="215" y="283" font-size="13" fill="#98c5bc">ПЕРВАЯ ДАТА</text>
             <text x="465" y="283" font-size="13" fill="#d1a0af">ВТОРАЯ ДАТА</text>
           </g>
@@ -69,7 +69,7 @@
     <h2 id="np-input-title">Начните с двух дат</h2>
     <p>Введённые даты обрабатываются только для этого расчёта. Мы не сохраняем их в кабинете и не передаём боту. Имена не нужны.</p>
     {% if error %}<p class="np-error" role="alert">{{ error }}</p>{% endif %}
-    <form method="post" action="{{ url_for('numerology_pair') }}">
+    <form id="np-pair-form" method="post" action="{{ url_for('numerology_pair') }}">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <div class="np-date-fields">
         <label class="np-date-field np-first"><span>01 · Первая дата</span><input type="date" name="first_date" value="{{ first_date }}" min="1900-01-01" max="{{ today }}" required></label>
@@ -77,7 +77,7 @@
       </div>
       <label class="np-consent"><input type="checkbox" name="consent" value="1" {% if consent %}checked{% endif %} required><span>Я использую вторую дату с согласия человека или сравниваю вымышленные даты.</span></label>
       <div class="np-actions">
-        <button type="submit" class="np-primary">Сравнить две даты ↗</button>
+        <button type="submit" class="np-primary" name="action" value="preview">Сравнить две даты ↗</button>
         {% if result or error %}<a href="{{ url_for('numerology_pair') }}">Очистить даты и результат</a>{% endif %}
       </div>
     </form>
@@ -86,39 +86,43 @@
   {% if result %}
   <section class="np-section" aria-labelledby="np-portraits-title">
     <p class="np-eyebrow">01 · АРХЕТИПЫ</p><h2 id="np-portraits-title">Два портрета</h2>
-    <p>Метод сайта v8.2: складываем день, месяц и год; результат последовательно сводим к одной цифре. Метод бота по дню месяца указан отдельно ниже.</p>
+    <p>Число портрета рассчитывается только по дню рождения: например, 17 → 8. Месяц и год участвуют только в расчёте психоматрицы.</p>
     <div class="np-portraits">
-      {% for label, profile, full_sum in [('Первая дата', result.first, result.first_full_sum), ('Вторая дата', result.second, result.second_full_sum)] %}
+      {% for label, profile in [('Первая дата', result.first), ('Вторая дата', result.second)] %}
       <article class="np-portrait {{ 'np-first' if loop.index == 1 else 'np-second' }}">
         <div class="np-portrait-head">
           <div class="np-symbol" aria-hidden="true">{{ profile.number }}</div>
-          <div><small>{{ label }} · {{ profile.birth }}</small><h3>{{ profile.title }}</h3><span class="np-formula">{{ full_sum }} → {{ profile.number }}</span></div>
+          <div><small>{{ label }} · {{ profile.birth }}</small><h3>{{ profile.title }}</h3><span class="np-formula">{{ profile.formula }}</span></div>
         </div>
-        <dl class="np-facts">
-          <div><dt>Символическая планета</dt><dd>{{ profile.planet }}</dd></div>
-          <div><dt>Стихия</dt><dd>{{ profile.element }}</dd></div>
-          {% if profile.arcane %}<div><dt>Аркан из архива</dt><dd>{{ profile.arcane }}</dd></div>{% endif %}
-        </dl>
-        <details class="np-interpretation"><summary>Архивная трактовка</summary><p class="np-notice">Исходный текст традиции. Он не устанавливает реальные качества или судьбу человека.</p><div class="nm-text">{{ profile.text }}</div></details>
+        <p class="np-portrait-theme">{{ profile.theme }}</p>
+        <p class="np-portrait-motto">{{ profile.motto }}</p>
       </article>
       {% endfor %}
     </div>
   </section>
 
-  <section class="np-section np-pair-method" aria-labelledby="np-pair-title">
-    <div class="np-pair-glyph" aria-hidden="true">◇</div>
-    <div>
-      <p class="np-eyebrow">02 · ОТДЕЛЬНАЯ ФОРМУЛА</p>
-      <h2 id="np-pair-title">Символический аркан пары <span>{{ result.pair_arcane }}</span></h2>
-      <p>Архивная формула пары использует однозначное число <strong>дня месяца</strong> каждой даты, как при расчёте числа архетипа в Telegram-боте, а не архетипы полной даты сайта.</p>
-      <div class="np-equation" aria-label="Расчёт аркана пары">
-        <span class="np-first">{{ result.first_day_raw }} → <b>{{ result.first_day }}</b></span>
-        <span aria-hidden="true">+</span>
-        <span class="np-second">{{ result.second_day_raw }} → <b>{{ result.second_day }}</b></span>
-        <span aria-hidden="true">=</span>
-        <span class="np-joint"><b>{{ result.pair_arcane }}</b></span>
+  <section class="np-section np-pair-context" aria-labelledby="np-pair-title">
+    <p class="np-eyebrow">02 · СЦЕНАРИИ ВЗАИМОДЕЙСТВИЯ</p>
+    <h2 id="np-pair-title">Два числа: <span>{{ result.first.number }} и {{ result.second.number }}</span></h2>
+    <p class="np-notice">Одна из 45 редакционных комбинаций. Это возможные темы для обсуждения, а не описание вашей пары, процент совместимости или прогноз.</p>
+    {% if result.pair_text %}
+      <h3 class="np-pair-caption">{{ result.pair_text.title }}</h3>
+      <div class="np-context-grid">
+        {% for field, label in pair_topics %}
+        <article class="np-context-card">
+          <p class="np-eyebrow">0{{ loop.index }}</p>
+          <h3>{{ label }}</h3>
+          <p>{{ result.pair_text[field] }}</p>
+        </article>
+        {% endfor %}
       </div>
-      <p class="np-notice">Число показано без неподтверждённой расшифровки, рейтинга или процента совместимости.</p>
+      <p class="np-notice">Редакционная база: {{ 'Neon' if pair_source == 'neon' else 'локальная проверенная редакция' }}.</p>
+    {% else %}
+      <p>Комментарий для этой пары пока недоступен. Ниже остаются числовые подсчёты и общие вопросы.</p>
+    {% endif %}
+    <div class="np-actions">
+      <button form="np-pair-form" type="submit" class="np-primary" name="action" value="pdf">Скачать PDF пары ↗</button>
+      <span class="np-notice">В PDF нет полных дат: только числа, матрицы и темы для диалога.</span>
     </div>
   </section>
 
@@ -129,6 +133,7 @@
       {% for label, profile in [('Первая дата', result.first), ('Вторая дата', result.second)] %}
       <article class="np-matrix-pane {{ 'np-first' if loop.index == 1 else 'np-second' }}">
         <h3>{{ label }}</h3>
+        <p class="np-notice">Рабочие числа: {{ profile.working_numbers|join(' · ') }}</p>
         <div class="np-matrix">
           {% for digit in '147258369' %}
           <div class="np-matrix-cell"><small>Цифра {{ digit }}</small><b>{{ profile.matrix[digit] or '—' }}</b></div>
@@ -175,7 +180,7 @@
     <div class="np-notice">Если вопрос вам не подходит — пропустите его. Личные границы и действительное согласие важнее любых символических трактовок.</div>
   </section>
 </main>
-<div class="nm-shell nm-footer" role="note"><div><b>◇ NUMEROLOGY</b><small>Архивная традиция · открытый диалог · отдельный продукт OmniFactory</small></div><a href="/">На главную ↑</a></div>
+<div class="nm-shell nm-footer" role="note"><div><b>◇ NUMEROLOGY</b><small>Символическая традиция · открытый диалог · отдельный продукт OmniFactory</small></div><a href="/">На главную ↑</a></div>
 {% include "numerology_signature.html" %}
 </body>
 </html>
