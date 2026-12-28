@@ -184,7 +184,9 @@ def create_app(settings=None):
         elif request.endpoint == "editorial_edit":
             request.max_content_length = 512_000
         elif request.endpoint == "editorial_upload":
-            request.max_content_length = 2_100_000
+            request.max_content_length = 8_100_000
+            request.max_form_memory_size = 131072
+            request.max_form_parts = 8
         g.user = None
         user_id = session.get("uid")
         if user_id is not None:
@@ -204,6 +206,9 @@ def create_app(settings=None):
                 abort(403)
             if request.endpoint in feature_routes and not feature_enabled(db, feature_routes[request.endpoint]):
                 abort(404)
+        if request.endpoint == "editorial_upload":
+            from editorial_cms import require_editor
+            require_editor(db)
         if request.method == "POST" and request.endpoint not in {
             "telegram_claim",
             "telegram_issue", "advice_service",
@@ -233,6 +238,8 @@ def create_app(settings=None):
             "default-src 'none'; style-src 'self'; form-action 'self'; "
             "img-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'"
         )
+        if request.endpoint in {"public_article","editorial_preview","editorial_index","editorial_edit"}:
+            response.headers["Content-Security-Policy"] += "; media-src 'self'"
         if request.endpoint == "commerce_order":
             response.headers["Content-Security-Policy"] = response.headers["Content-Security-Policy"].replace("form-action 'self';", "form-action 'self' https://secure.wayforpay.com;")
         return response
@@ -823,18 +830,17 @@ def create_app(settings=None):
 
     if app.config["SUITE_ENABLED"]:
         from account_security import register as register_account_security
-        from advice_preview import register as register_advice_preview
         from advice_delivery import register as register_advice_delivery
+        from advice_preview import register as register_advice_preview
         from change_route import register as register_change_route
         from commerce import register as register_commerce
         from daily_focus import register as register_focus
         from development_book import register as register_book
         from development_vector import register as register_vector
-        from email_delivery import register as register_email
         from editorial_cms import register as register_editorial
+        from email_delivery import register as register_email
         from footer_cms import register as register_footer
         from knowledge_admin import register as register_knowledge_admin
-        from portrait_catalog_admin import register as register_portrait_catalog
         from knowledge_health import register as register_knowledge_health
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
@@ -845,6 +851,7 @@ def create_app(settings=None):
         from personality_lab import register as register_lab
         from personality_map import register as register_map
         from personality_verify import register as register_verify
+        from portrait_catalog_admin import register as register_portrait_catalog
         from public_articles import PUBLIC_ENDPOINTS as ARTICLE_ENDPOINTS
         from public_articles import register as register_articles
         from public_encyclopedia import PUBLIC_ENDPOINTS as ENCYCLOPEDIA_ENDPOINTS

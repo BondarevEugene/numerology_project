@@ -42,3 +42,9 @@ body.na-body{background:var(--ec-bg);color:var(--ec-text);font:15px/1.55 system-
 @font-face{font-family:NumerologyEditorial;src:url("brand-fonts/editorial-regular.woff") format("woff");font-display:swap;font-weight:400 600}
 .ec-head h1{font-family:NumerologyEditorial,Georgia,serif;font-size:clamp(2.2rem,6vw,4rem);font-weight:500;line-height:1.1}
 .ec-card h2{font-family:NumerologyEditorial,Georgia,serif;font-weight:500}
+.ec-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:650px){.ec-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ec-media-file{display:flex;min-height:72px;align-items:center;justify-content:center;border:1px dashed var(--ec-border);border-radius:6px;background:#102020;font-weight:650}
+.ec-media-grid article{overflow-wrap:anywhere}
+.ec-form [data-editorial-album-picker]{border:1px solid var(--ec-border);border-radius:6px;padding:.65rem}
+.ec-form [data-editorial-album-picker][hidden]{display:none}

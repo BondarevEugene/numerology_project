@@ -32,8 +32,8 @@ STARTER_ARTICLES = (
 
 
 def register(app, db):
-    from numerology_admin import published_article, published_articles
     from editorial_cms import article_blocks, decorated
+    from numerology_admin import published_article, published_articles
 
     # Initial editorial issues ship with the release; never overwrite an owner's draft or publication.
     with app.app_context(), db() as connection:
@@ -49,6 +49,9 @@ def register(app, db):
     @app.get("/articles")
     def public_articles():
         rows = [decorated(db(),row) for row in published_articles(db)]
+        chosen_lang = request.args.get("lang","")
+        if chosen_lang not in {"","ru","uk","en"}:
+            abort(404)
         categories = {row["metadata"]["category"]:row["metadata"]["category_title"] for row in rows
                       if row["metadata"].get("category") and row["metadata"].get("category_title")}
         chosen = request.args.get("category","")
@@ -56,7 +59,9 @@ def register(app, db):
             abort(404)
         if chosen:
             rows = [row for row in rows if row["metadata"].get("category")==chosen]
-        return render_template("public_articles.html", articles=rows, article=None, categories=categories, chosen=chosen)
+        if chosen_lang:
+            rows = [row for row in rows if row["locale"]==chosen_lang]
+        return render_template("public_articles.html", articles=rows, article=None, categories=categories, chosen=chosen, chosen_lang=chosen_lang)
 
     @app.get("/articles/<slug>")
     def public_article(slug):

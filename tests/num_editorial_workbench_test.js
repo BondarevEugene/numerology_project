@@ -12,3 +12,7 @@ assert.equal(imageLine("Текст",0,5,2).value,"Текст\n[image:2]\n");
 assert.equal(imageLine("",0,0,2).value,"[image:2]\n");
 assert.equal(imageLine("Текст",0,5,"bad"),null);
 console.log("Editorial workbench tests passed.");
+const {mediaLine}=require("../development_portal/static/editorial-workbench.js");
+assert.equal(mediaLine("",0,0,"video",4).value,"[video:4]\n");
+assert.equal(mediaLine("",0,0,"attachment",5).value,"[attachment:5]\n");
+assert.equal(mediaLine("",0,0,"album",[3,4]).value,"[album:3,4]\n");

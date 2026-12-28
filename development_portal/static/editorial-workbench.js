@@ -23,14 +23,17 @@
     }).join("\n");
     return {value:value.slice(0,left)+transformed+value.slice(stop),start:left+prefix.length,end:left+transformed.length};
   }
-  function imageLine(value,start,end,id) {
-    if (!/^[1-9][0-9]{0,9}$/.test(String(id))) return null;
+  function mediaLine(value,start,end,kind,id) {
+    const ids=String(id).split(",");
+    if (!["image","video","attachment","album"].includes(kind) || ids.some(x=>! /^[1-9][0-9]{0,9}$/.test(x))) return null;
+    if (kind==="album" ? (ids.length<2 || ids.length>10 || new Set(ids).size!==ids.length) : ids.length!==1) return null;
     const left=value.slice(0,end), right=value.slice(end);
-    const marker=(left && !left.endsWith("\n") ? "\n" : "")+"[image:"+id+"]"+(right && right.startsWith("\n") ? "" : "\n");
+    const marker=(left && !left.endsWith("\n") ? "\n" : "")+"["+kind+":"+ids.join(",")+"]"+(right && right.startsWith("\n") ? "" : "\n");
     return {value:left+marker+right,start:left.length+marker.length,end:left.length+marker.length};
   }
+  const imageLine=(value,start,end,id)=>mediaLine(value,start,end,"image",id);
   if (typeof module !== "undefined" && module.exports) {
-    module.exports={slugify,formatLines,imageLine};
+    module.exports={slugify,formatLines,imageLine,mediaLine};
   }
   if (typeof document === "undefined") return;
   const form=document.querySelector("[data-editorial-form]");
@@ -66,7 +69,15 @@
   const capture=()=>{selection={start:body.selectionStart,end:body.selectionEnd};};
   ["select","keyup","click","input","blur"].forEach(event=>body.addEventListener(event,capture));
   select.addEventListener("change",()=>{insert.disabled=!select.value;});
-  insert.addEventListener("click",()=>apply(imageLine(body.value,selection.start,selection.end,select.value)));
+  insert.addEventListener("click",()=>apply(mediaLine(body.value,selection.start,selection.end,select.selectedOptions[0].dataset.kind || "image",select.value)));
+  const albumPicker=form.querySelector("[data-editorial-album-picker]");
+  if(albumPicker){
+    const album=albumPicker.querySelector("[data-editorial-album]");
+    const insertAlbum=albumPicker.querySelector("[data-album-insert]");
+    albumPicker.hidden=album.options.length<2;
+    album.addEventListener("change",()=>{insertAlbum.disabled=album.selectedOptions.length<2||album.selectedOptions.length>10;});
+    insertAlbum.addEventListener("click",()=>apply(mediaLine(body.value,selection.start,selection.end,"album",Array.from(album.selectedOptions,x=>x.value).join(","))));
+  }
   title.addEventListener("input",()=>{if(!slug.readOnly&&!slugManual) slug.value=slugify(title.value);refresh();});
   slug.addEventListener("input",()=>{slugManual=Boolean(slug.value);});
   form.addEventListener("input",refresh);form.addEventListener("change",refresh);
