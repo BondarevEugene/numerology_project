@@ -126,3 +126,5 @@
 
 !development_portal/editorial_media.py
 !development_portal/news_publication.py
+
+!development_portal/notification_preferences.py

@@ -69,6 +69,20 @@ class PortalBridge:
             return f"{self.origin}/telegram/login#{token}"
         return None
 
+    async def notification_preferences(self,user_id,topic=None):
+        if type(user_id) is not int or not 0<user_id<2**63 or topic not in (None,"news","reminders","all"):
+            return None
+        result=await self._call("notifications",{"telegram_id":user_id,"action":"status" if topic is None else "disable",
+                                                  "topic":topic or ""})
+        if result=={"status":"not_linked"}:
+            return result
+        if not result or set(result)!={"status","preferences"} or result["status"]!="ok":
+            return None
+        prefs=result["preferences"]
+        if not isinstance(prefs,dict) or set(prefs)!={"news","reminders"} or any(v not in ("off","pending","active") for v in prefs.values()):
+            return None
+        return result
+
 
 WORDS = {
     "ru": ("Код привязки: {}. Введи его на портале. Не пересылай другим.",
