@@ -10,7 +10,6 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import telegram_bridge as bridge
 from flask import (
     Flask,
     Response,
@@ -23,8 +22,10 @@ from flask import (
     session,
     url_for,
 )
-from tracks import TRACKS
 from werkzeug.security import check_password_hash, generate_password_hash
+
+import telegram_bridge as bridge
+from tracks import TRACKS
 
 USERNAME = re.compile(r"[a-z0-9][a-z0-9_.-]{2,23}", re.ASCII)
 SCHEMA = """
@@ -211,7 +212,7 @@ def create_app(settings=None):
             require_editor(db)
         if request.method == "POST" and request.endpoint not in {
             "telegram_claim",
-            "telegram_issue", "advice_service",
+            "telegram_issue", "advice_service", "notification_preferences_bridge",
             "numerology_admin_api_features",
             "commerce_api_update", "commerce_webhook", "commerce_return",
         }:
@@ -254,7 +255,16 @@ def create_app(settings=None):
             from numerology_admin import FEATURES, admin_role, feature_enabled
             flags = {key: feature_enabled(db, key) for key in FEATURES}
             role = admin_role(db) if g.user else None
+        if app.config["SUITE_ENABLED"]:
+            from notification_preferences import locale, words
+            notification_lang=locale(request.args.get("lang") or session.get("notification_locale"))
+            notification_copy=words(notification_lang)
+        else:
+            notification_lang="ru"
+            notification_copy={}
         return {
+            "notification_lang":notification_lang,
+            "notification_copy":notification_copy,
             "csrf": session.get("csrf", ""),
             "bridge_enabled": enabled,
             "suite_enabled": app.config["SUITE_ENABLED"],
@@ -546,7 +556,13 @@ def create_app(settings=None):
                             "INSERT INTO account (login, password_hash) VALUES (?, ?)",
                             (login, generate_password_hash(password)),
                         )
-                    return sign_in(cur.lastrowid)
+                    response=sign_in(cur.lastrowid)
+                    if app.config["SUITE_ENABLED"]:
+                        from notification_preferences import locale
+                        session["notification_welcome"]=True
+                        session["notification_locale"]=locale(request.form.get("notification_lang"))
+                        return redirect(url_for("notification_preferences"),303)
+                    return response
                 except sqlite3.IntegrityError:
                     error = "Этот логин уже занят."
         return render_template(
@@ -844,6 +860,7 @@ def create_app(settings=None):
         from knowledge_health import register as register_knowledge_health
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
+        from notification_preferences import register as register_notifications
         from numerology_admin import register as register_admin
         from numerology_atlas import register as register_atlas
         from numerology_cycles import register as register_cycles
@@ -871,6 +888,7 @@ def create_app(settings=None):
         register_situations(app)
         register_book(app, db)
         register_email(app, db)
+        register_notifications(app, db, bridge_enabled=enabled, pepper=pepper, api_bridge=api_bridge)
         register_map(app, db)
         register_change_route(app, db)
         register_vector(app, db)

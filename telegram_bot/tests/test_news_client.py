@@ -121,3 +121,56 @@ def test_contract_and_origin_reject_malformed_news(monkeypatch):
         assert news_client.NewsClient.from_env() is None
     monkeypatch.delenv("NUMEROLOGY_NEWS_ORIGIN")
     assert news_client.NewsClient.from_env().origin==news_client.ORIGIN
+
+
+def test_notifications_entrypoint_and_unsubscribe(monkeypatch):
+    from numerology_bot.portal_bridge import PortalBridge
+
+    async def scenario():
+        requests=[]
+        prefs={"news":"active","reminders":"pending"}
+        async def call(self,action,payload):
+            requests.append((action,payload))
+            if payload["action"]=="disable":
+                for topic in prefs if payload["topic"]=="all" else (payload["topic"],):
+                    prefs[topic]="off"
+            return {"status":"ok","preferences":dict(prefs)}
+        monkeypatch.setattr(PortalBridge,"_call",call)
+        bridge=PortalBridge("https://example.test","a"*40)
+        session=RecordingSession()
+        bot=Bot("12345678:"+"x"*35,session=session)
+        dp=Dispatcher()
+        dp.include_router(build_router(frozenset({20}),Visits(),portal_url="https://example.test",portal_bridge=bridge))
+        seq=0
+        async def incoming(text="/notifications",callback=None,sender=20,group=False):
+            nonlocal seq
+            seq+=1
+            user={"id":sender,"is_bot":False,"first_name":"Tester","language_code":"uk"}
+            msg={"message_id":4,"date":1700000000,"chat":{"type":"group" if group else "private","id":-100 if group else sender},
+                 "from":user,"text":text}
+            if callback:
+                msg["from"]={"id":12345678,"is_bot":True,"first_name":"Bot"}
+                payload={"callback_query":{"id":str(seq),"from":user,"chat_instance":"fake","data":callback,"message":msg}}
+            else:
+                payload={"message":msg}
+            await dp.feed_update(bot,Update.model_validate({"update_id":seq,**payload},context={"bot":bot}))
+        try:
+            await incoming(group=True)
+            await incoming(sender=21)
+            assert not requests
+            await incoming()
+            assert "Мої сповіщення" in session.calls[-1].text
+            assert "Згоду збережено" in session.calls[-1].text
+            assert "notifications:off:news" in str(session.calls[-1].reply_markup)
+            assert requests==[("notifications",{"telegram_id":20,"action":"status","topic":""})]
+            await incoming(callback="notifications:off:news")
+            assert "Вимкнено" in session.calls[-1].text
+            assert "notifications:off:news" not in str(session.calls[-1].reply_markup)
+            await incoming(callback="notifications:off:all")
+            assert prefs=={"news":"off","reminders":"off"}
+            assert "notifications:off:" not in str(session.calls[-1].reply_markup)
+            assert "https://example.test/cabinet/notifications?lang=uk" in str(session.calls[-1].reply_markup)
+            assert requests[-1]==("notifications",{"telegram_id":20,"action":"disable","topic":"all"})
+        finally:
+            await bot.session.close()
+    asyncio.run(scenario())

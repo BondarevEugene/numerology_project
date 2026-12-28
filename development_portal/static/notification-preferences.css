@@ -1,0 +1,26 @@
+.np {max-width: 960px; padding-block: 2rem 4rem;}
+.np-panel {padding: clamp(1rem,4vw,2.6rem); border:1px solid #485c5f; border-radius: 1.25rem; background:#142125;}
+.np-top {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.75rem;}
+.np-languages {display:flex;gap:.45rem;}
+.np-languages a {border:1px solid #829b9b;border-radius:.5rem;padding:.5rem .75rem;min-height:44px;color:#dfeae8;display:flex;align-items:center;}
+.np-languages a[aria-current] {background:#bfdfd6;color:#193435;border-color:#bfdfd6;font-weight:bold;}
+.np h1 {font-size:clamp(2rem,6vw,3.3rem); line-height:1.1; margin:.8rem 0;}
+.np-intro {font-size:1.15rem;line-height:1.6;color:#e4e8e3;}
+.np-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.5rem 0;}
+.np-channel {min-width:0;border:1px solid #597177;border-radius:.9rem;padding:1rem;margin:0;}
+.np-channel legend {padding:0 .3rem;font-size:1.15rem;color:#e1c58b;font-weight:bold;}
+.np-state {font-size:.88rem;color:#bbcfcc;margin:0 0 .8rem;}
+.np-choice {display:flex;align-items:flex-start;gap:.65rem;padding:.7rem .4rem;border-top:1px solid #3d5156;cursor:pointer;min-height:48px;color:#f0eee5;}
+.np-choice input {appearance:auto;accent-color:#c6a872;width:21px;height:21px;flex:0 0 21px;margin:.15rem 0 0;}
+.np-choice span {display:grid;gap:.25rem;overflow-wrap:anywhere;}
+.np-choice small,.np-channel small {color:#b3c7c3;line-height:1.4;}
+.np-channel a {display:inline-flex;min-height:44px;align-items:center;color:#e1c58b;}
+.np-note,.np-message {padding:.95rem 1rem;border-radius:.65rem;border:1px solid #6a9289;background:#243c3d;color:#e1f2ea;line-height:1.55;}
+.np-privacy {line-height:1.65;color:#cad5d1;font-size:.95rem;}
+.np-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:1.2rem 0;}
+.np .np-primary,.np .np-secondary {min-height:48px;padding:.9rem;border-radius:.75rem;font:inherit;font-weight:600;cursor:pointer;text-align:center;}
+.np .np-primary {border:1px solid #e0c78f;background:#dec48b;color:#251d10;}
+.np .np-secondary {border:1px solid #8aa9a8;background:#253c40;color:#ecf5f0;}
+.np :is(a,button,input):focus-visible {outline:3px solid #a9e2d4;outline-offset:3px;}
+.np-back {min-height:44px;display:inline-flex;align-items:center;color:#e1c58b;}
+@media(max-width:640px){.np-grid,.np-actions{grid-template-columns:1fr;}.np-panel{padding:1rem;}.np-channel{padding:.8rem;}}

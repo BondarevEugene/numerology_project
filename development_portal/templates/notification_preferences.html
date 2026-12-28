@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{copy.title}} · Numerology</title>
+<link rel="stylesheet" href="{{url_for('static',filename='numerology.css')}}">
+<link rel="stylesheet" href="{{url_for('static',filename='notification-preferences.css')}}">
+<link rel="stylesheet" href="{{url_for('static',filename='numerology-signature.css')}}"></head>
+<body class="num-brand">
+<header class="nm-shell nm-header"><a class="nm-logo" href="/">◇ NUMEROLOGY</a><nav><a href="{{url_for('cabinet')}}">{{copy.back}}</a></nav></header>
+<main class="nm-shell np">
+<section class="np-panel">
+<div class="np-top"><p class="nm-eyebrow">◇ &nbsp; STAY IN TOUCH</p><nav class="np-languages" aria-label="{{copy.language}}">{% for code in ['ru','uk','en'] %}<a href="{{url_for('notification_preferences',lang=code)}}" {% if code==lang %}aria-current="page"{% endif %}>{{code|upper}}</a>{% endfor %}</nav></div>
+<h1>{{copy.title}}</h1>
+<p class="np-intro">{{copy.intro}}</p>
+{% if result in ('saved','disabled','conflict') %}<p class="np-message" role="status">{{copy[result]}}</p>{% endif %}
+<form method="post" class="np-form">
+<input type="hidden" name="csrf" value="{{csrf}}">
+<input type="hidden" name="version" value="{{version}}">
+<input type="hidden" name="revision" value="{{revision}}">
+<input type="hidden" name="lang" value="{{lang}}">
+<div class="np-grid">
+{% for channel in channels %}<fieldset class="np-channel">
+  <legend>{{'✉' if channel=='email' else '↗'}} {{copy[channel]}}</legend>
+  <div class="np-state">{{copy.linked if available[channel] else copy.unlinked}}</div>
+  {% for topic in topics %}{% set state=values[(channel,topic)] %}<label class="np-choice">
+  <input type="checkbox" name="choice" value="{{channel}}:{{topic}}" {% if welcome or state!='off' %}checked{% endif %}>
+  <span><b>{{copy[topic]}}</b><small>{{copy.suggested if welcome and state=='off' else copy.ready if state=='pending' and available[channel] else copy[state]}}</small></span>
+  </label>{% endfor %}
+  {% if channel=='email' %}<a href="{{url_for('cabinet_email')}}">{{copy.email_settings}}</a>{% elif bridge_enabled %}<a href="{{url_for('telegram_settings')}}">{{copy.telegram_settings}}</a>{% else %}<small>{{copy.telegram_unavailable}}</small>{% endif %}
+</fieldset>{% endfor %}
+</div>
+<aside class="np-note">{{copy.pending_help}}</aside>
+<p class="np-privacy">{{copy.privacy}}</p>
+<div class="np-actions">
+<button type="submit" name="action" value="save" class="np-primary">{{copy.agree if welcome else copy.save}}</button>
+<button type="submit" name="action" value="{{'skip' if welcome else 'disable'}}" class="np-secondary">{{copy.skip if welcome else copy.disable}}</button>
+</div>
+</form>
+<a class="np-back" href="{{url_for('cabinet')}}">{{copy.back}}</a>
+</section></main>{% include "numerology_signature.html" %}</body></html>

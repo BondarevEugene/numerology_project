@@ -28,7 +28,13 @@ from aiogram.types import (
     ReplyKeyboardMarkup,
 )
 
-from numerology_bot import advice_client, cta, cycle, news_client
+from numerology_bot import (
+    advice_client,
+    cta,
+    cycle,
+    news_client,
+    notification_preferences,
+)
 from numerology_bot.cycle_image import preview as cycle_preview
 from numerology_bot.daily_advice import DOMAINS as ADVICE_DOMAINS
 from numerology_bot.editorial import Editorial, EditorialCatalog
@@ -212,12 +218,13 @@ def languages():
     return _bottom([[KeyboardButton(text=label) for label in LANGUAGES.values()]])
 
 
-def menu_keys(lang, *, advice=False, news=False):
+def menu_keys(lang, *, advice=False, news=False, notifications=False):
     primary_style = {"style": "success"} if "style" in KeyboardButton.model_fields else {}
     return _bottom([[KeyboardButton(text=label, **(primary_style if i == j == 0 else {}))
                      for j, label in enumerate(row)] for i, row in enumerate(MAIN_CHOICES[lang])]
                     + ([[KeyboardButton(text=advice_client.LABELS[lang])]] if advice else [])
-                    + ([[KeyboardButton(text=news_client.LABELS[lang])]] if news else []))
+                    + ([[KeyboardButton(text=news_client.LABELS[lang])]] if news else [])
+                    + ([[KeyboardButton(text=notification_preferences.LABELS[lang])]] if notifications else []))
 
 
 def bottom_keys(lang: str) -> ReplyKeyboardMarkup:
@@ -607,7 +614,7 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
     async def show_home(message: Message, lang: str, visit: Visit | None):
         if visit is not None:
             visit.flow_keyboard = False
-        await message.answer(menu_text(lang), reply_markup=menu_keys(lang, advice=daily is not None, news=news is not None))
+        await message.answer(menu_text(lang), reply_markup=menu_keys(lang, advice=daily is not None, news=news is not None, notifications=portal_bridge is not None))
 
     async def enter_flow(message: Message, visit: Visit):
         if not visit.flow_keyboard:
@@ -777,6 +784,25 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
             await query.message.answer(WELCOME, reply_markup=languages())
             return
         await run_menu(query.message, query.from_user.id, lang, "home" if name == "back" else name)
+
+    @router.message(Command("notifications"),F.chat.type=="private")
+    @router.message(F.chat.type=="private",F.text.in_(notification_preferences.LABELS.values()))
+    async def notifications_intro(message: Message):
+        if await access(message):
+            await notification_preferences.show(message,portal_bridge,message.from_user.id,bridge_locale(message))
+
+    @router.callback_query(F.data.startswith("notifications:off:"))
+    async def notifications_off(query: CallbackQuery):
+        if not await accessible_query(query):
+            return
+        await query.answer()
+        topic=query.data.removeprefix("notifications:off:")
+        if topic not in ("news","reminders","all"):
+            return
+        visit=visits.get(query.from_user.id)
+        lang=visit.lang if visit else (query.from_user.language_code or "en").lower().split("-",1)[0]
+        await notification_preferences.show(query.message,portal_bridge,query.from_user.id,
+                                            lang if lang in notification_preferences.COPY else "en",topic)
 
     @router.message(Command("news"), F.chat.type == "private")
     @router.message(F.chat.type == "private", F.text.in_(news_client.LABELS.values()))

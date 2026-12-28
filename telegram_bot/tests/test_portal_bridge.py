@@ -27,3 +27,18 @@ def test_bridge_transfers_no_birth_or_profile(monkeypatch):
     call.assert_awaited_once_with("issue", {"telegram_id": 987654})
     call.return_value = {"token": "https://evil.test"}
     assert asyncio.run(instance.issue(987654)) is None
+
+
+def test_notification_preferences_only_telegram_identity_and_opt_out(monkeypatch):
+    instance=PortalBridge("https://example.test","a"*40)
+    call=AsyncMock(return_value={"status":"ok","preferences":{"news":"active","reminders":"pending"}})
+    monkeypatch.setattr(PortalBridge,"_call",call)
+    assert asyncio.run(instance.notification_preferences(987654))["preferences"]["news"]=="active"
+    call.assert_awaited_once_with("notifications",{"telegram_id":987654,"action":"status","topic":""})
+    call.reset_mock()
+    call.return_value={"status":"ok","preferences":{"news":"off","reminders":"pending"}}
+    assert asyncio.run(instance.notification_preferences(987654,"news"))["preferences"]["news"]=="off"
+    call.assert_awaited_once_with("notifications",{"telegram_id":987654,"action":"disable","topic":"news"})
+    assert asyncio.run(instance.notification_preferences(987654,"subscribe")) is None
+    call.return_value={"status":"ok","preferences":{"news":"active","reminders":"unknown"}}
+    assert asyncio.run(instance.notification_preferences(987654)) is None
