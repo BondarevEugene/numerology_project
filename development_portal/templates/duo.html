@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ c.title }} · Numerology</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='duo.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='numerology-signature.css') }}">
+{% if join %}<script defer src="{{ url_for('static',filename='duo.js') }}"></script>{% endif %}
+</head>
+<body class="duo num-brand">
+<header class="duo-shell duo-header"><a href="/">◇ NUMEROLOGY</a>
+<nav aria-label="Navigation"><a href="{{ url_for('numerology_pair') }}">{{ c.pair }}</a><a href="{{ url_for('cabinet') }}">{{ c.cabinet }}</a></nav></header>
+<main class="duo-shell duo-main">
+{% macro csrf_field() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+{% macro edit(action) %}{{ csrf_field() }}<input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="board" value="{{ board.id }}"><input type="hidden" name="version" value="{{ board.version }}">{% endmacro %}
+<div class="duo-hero">
+<p class="duo-eyebrow">NUMEROLOGY · DUO &nbsp; / &nbsp; <a href="?lang=ru">RU</a> · <a href="?lang=uk">UK</a> · <a href="?lang=en">EN</a></p>
+<h1>{{ c.title }}</h1><p>{{ c.sub }}</p>
+<svg class="duo-orbit" viewBox="0 0 420 180" aria-hidden="true"><defs><linearGradient id="orbit-color"><stop stop-color="#b5dace"/><stop offset="1" stop-color="#c8b2e4"/></linearGradient></defs>
+<g fill="none" stroke-width="1.2"><ellipse cx="130" cy="90" rx="116" ry="52" transform="rotate(-23 130 90)" stroke="#9bcfc4" opacity=".7"/><ellipse cx="290" cy="90" rx="116" ry="52" transform="rotate(23 290 90)" stroke="#bca9da" opacity=".7"/><circle cx="130" cy="90" r="66" stroke="#9bcfc4" stroke-dasharray="2 9"/><circle cx="290" cy="90" r="66" stroke="#bca9da" stroke-dasharray="2 9"/><path d="M32 90 C32 10 141 10 210 90 C279 170 388 170 388 90 C388 10 279 10 210 90 C141 170 32 170 32 90Z" stroke="url(#orbit-color)" stroke-width="2"/><path d="M210 73l17 17-17 17-17-17z" stroke="#d8bc8a"/></g><circle cx="130" cy="90" r="5" fill="#b5dace"/><circle cx="290" cy="90" r="5" fill="#c8b2e4"/></svg>
+</div>
+{% if message %}<p class="duo-alert" role="alert">{{ c[message] }}</p>{% endif %}
+{% if join %}
+<section class="duo-panel">
+<h2>{{ c.join }}</h2><p>{{ c.join_intro }}</p>
+{% if not staged and not session.get('duo_pending') %}
+<form method="post" class="duo-form" id="duo-stage">
+{{ csrf_field() }}<input type="hidden" name="action" value="stage">
+<label>{{ c.token }}<input name="token" type="password" maxlength="64" autocomplete="off" required id="duo-token"></label>
+<button class="duo-primary">{{ c.stage }}</button>
+</form>
+{% elif not g.user %}
+<div class="duo-actions"><a class="duo-primary" href="{{ url_for('login') }}">{{ c.login }}</a><a href="{{ url_for('register') }}">{{ c.register }}</a></div>
+{% elif not verified %}
+<a class="duo-primary" href="{{ url_for('cabinet_email') }}">{{ c.verify }}</a>
+<p><a href="{{ url_for('duo_join',lang=language) }}">{{ c.join }}</a></p>
+{% else %}
+<form method="post" class="duo-form">{{ csrf_field() }}<input type="hidden" name="action" value="accept"><label class="duo-check"><input type="checkbox" name="adult" value="1" required>{{ c.adult }}</label><button class="duo-primary">{{ c.join }}</button></form>
+{% endif %}
+<form method="post">{{ csrf_field() }}<input type="hidden" name="action" value="decline"><button class="duo-link">{{ c.decline }}</button></form>
+</section>
+{% elif not board %}
+<section class="duo-panel"><h2>{{ c.invite }}</h2><p>{{ c.intro }}</p>
+{% if not verified %}<p>{{ c.own_email }} <a href="{{ url_for('cabinet_email') }}">{{ c.verify }}</a></p>{% endif %}
+<form method="post" class="duo-form">{{ csrf_field() }}<input type="hidden" name="action" value="invite">
+<label>{{ c.email }}<input type="email" name="address" maxlength="254" autocomplete="off" required></label>
+<label class="duo-check"><input type="checkbox" name="adult" value="1" required>{{ c.adult }}</label>
+{% if verified %}<label class="duo-check"><input type="checkbox" name="send" value="1">{{ c.send }}</label>{% endif %}
+<button class="duo-primary">{{ c.invite }}</button></form>
+<p><a href="{{ url_for('duo_join',lang=language) }}">{{ c.join }}</a></p>
+</section>
+{% elif waiting %}
+<section class="duo-panel"><h2>{{ c.title }}</h2>
+<p>{{ c.expired if expired else c.pending }}</p>
+{% if link %}<p class="duo-alert">{{ c[delivery] }}</p><label>{{ c.copy }}<textarea readonly rows="3" class="duo-copy">{{ link }}</textarea></label>{% endif %}
+<form method="post" class="duo-form">{{ edit("leave") }}<input type="hidden" name="confirm" value="1"><button class="duo-secondary">{{ c.revoke }}</button></form></section>
+{% else %}
+<section class="duo-panel" id="constellation"><h2>{{ c.graph }}</h2><p>{{ c.graph_note }}</p>
+<div class="duo-labels"><span>{{ c.me }}</span><span></span><span>{{ c.other }}</span></div>
+<div class="duo-map">
+{% for row in rows %}
+<article class="duo-map-row {{ row.state }}">
+<h3>{{ fields[row.field][0] }}</h3>
+<div class="duo-connection">
+<div class="duo-node">{{ fields[row.field][row.own.choice] if row.own and row.own.shared else c.neutral_short }}</div>
+<div class="duo-bridge"><span aria-hidden="true"></span><b>{{ c[row.state] if row.state != 'neutral' else '·' }}</b><span aria-hidden="true"></span></div>
+<div class="duo-node">{{ fields[row.field][row.partner.choice] if row.partner else c.neutral_short }}</div>
+</div>
+{% if row.state == "neutral" %}<p class="duo-small">{{ c.neutral }}</p>{% elif row.state in ("different","complement") %}
+<form method="post">{{ edit("complement") }}<input type="hidden" name="field" value="{{ row.field }}"><input type="hidden" name="affirm" value="{{ '0' if row.acknowledged else '1' }}"><button class="duo-link">{{ c.undo_complement if row.acknowledged else c.both_complement }}</button></form>{% endif %}
+</article>{% endfor %}
+</div></section>
+<section class="duo-panel"><h2>{{ c.answers }}</h2><div class="duo-grid">
+{% for row in rows %}
+<form method="post" class="duo-item duo-form">{{ edit("value") }}<input type="hidden" name="field" value="{{ row.field }}">
+<label>{{ fields[row.field][0] }}<select name="choice"><option value="0">{{ c.choose }}</option>{% for i in range(1,4) %}<option value="{{ i }}" {% if row.own and row.own.choice==i %}selected{% endif %}>{{ fields[row.field][i] }}</option>{% endfor %}</select></label>
+<label class="duo-check"><input type="checkbox" name="shared" value="1" {% if row.own and row.own.shared %}checked{% endif %}>{{ c.share }}</label>
+<button class="duo-secondary">{{ c.save }}</button></form>
+{% endfor %}</div></section>
+<section class="duo-panel"><h2>{{ c.note_title }}</h2><p>{{ c.note_help }}</p>
+<div class="duo-list">
+{% for n in notes if n.user_id == uid %}
+<article class="duo-item {{ 'boundary' if n.kind=='boundary' else '' }}"><small>{{ kinds[n.kind] }} · {{ c.shared if n.shared else c.private }}</small><p class="duo-txt">{{ n.body }}</p>
+<div class="duo-actions">
+<form method="post">{{ edit("note-share") }}<input type="hidden" name="id" value="{{ n.id }}"><input type="hidden" name="shared" value="{{ '0' if n.shared else '1' }}"><button class="duo-secondary">{{ c.hide if n.shared else c.reveal }}</button></form>
+<form method="post">{{ edit("note-delete") }}<input type="hidden" name="id" value="{{ n.id }}"><button class="duo-link">{{ c.delete }}</button></form></div></article>
+{% endfor %}</div>
+<form method="post" class="duo-item duo-form">{{ edit("note") }}
+<label>{{ c.note_text }}<select name="kind">{% for code,title in kinds.items() %}<option value="{{ code }}">{{ title }}</option>{% endfor %}</select><textarea name="body" maxlength="240" rows="3" required></textarea></label>
+<label class="duo-check"><input type="checkbox" name="shared" value="1">{{ c.reveal }}</label><button class="duo-primary">{{ c.add_note }}</button>
+</form>
+<h3>{{ c.other_notes }}</h3><div class="duo-list">{% for n in notes if n.user_id != uid %}<article class="duo-item {{ 'boundary' if n.kind=='boundary' else '' }}"><small>{{ kinds[n.kind] }}</small><p class="duo-txt">{{ n.body }}</p></article>{% endfor %}</div>
+</section>
+<section class="duo-panel"><h2>{{ c.world }}</h2>
+{% for p in proposals %}
+<article class="duo-item"><small>{{ c[p.kind] }} · {{ c.approved if p.both else c.proposed }}</small><h3>{{ p.title }}</h3>
+<p class="duo-small">{{ c.my_confirm if p.confirmed else c.no_confirm }}</p>
+{% if p.steps %}<label class="duo-progress">{{ c.progress }}: {{ p.completed }}/{{ p.steps|length }}<progress value="{{ p.completed }}" max="{{ p.steps|length }}"></progress></label>
+<ul class="duo-steps">{% for s in p.steps %}<li><span>{{ '✓ ' if s.completed else '○ ' }}{{ s.body }}</span>{% if p.both %}<form method="post">{{ edit("step") }}<input type="hidden" name="id" value="{{ p.id }}"><input type="hidden" name="step" value="{{ s.id }}"><input type="hidden" name="complete" value="{{ '0' if s.completed else '1' }}"><button class="duo-link">{{ c.undone if s.completed else c.done }}</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+<div class="duo-actions"><form method="post">{{ edit("approval") }}<input type="hidden" name="id" value="{{ p.id }}"><input type="hidden" name="affirm" value="{{ '0' if p.confirmed else '1' }}"><button class="duo-secondary">{{ c.withdraw if p.confirmed else c.confirm }}</button></form>
+{% if p.mine %}<form method="post">{{ edit("proposal-delete") }}<input type="hidden" name="id" value="{{ p.id }}"><button class="duo-link">{{ c.delete }}</button></form>{% endif %}</div>
+</article>{% endfor %}
+<form method="post" class="duo-item duo-form">{{ edit("proposal") }}
+<label>{{ c.goal }} / {{ c.agreement }}<select name="kind"><option value="goal">{{ c.goal }}</option><option value="agreement">{{ c.agreement }}</option></select></label>
+<label>{{ c.proposal_title }}<textarea name="title" maxlength="200" rows="2" required></textarea></label>
+<label>{{ c.steps }}<textarea name="steps" rows="4" maxlength="505"></textarea></label>
+<button class="duo-primary">{{ c.proposal }}</button></form>
+</section>
+<section class="duo-panel duo-exit"><h2>{{ c.leave }}</h2><p>{{ c.safety }}</p><p>{{ c.leave_note }}</p><a href="{{ url_for('duo_export') }}">{{ c.export }}</a>
+<form method="post" class="duo-form">{{ edit("leave") }}<label class="duo-check"><input type="checkbox" name="confirm" value="1" required>{{ c.confirm_leave }}</label><button class="duo-secondary">{{ c.leave }}</button></form>
+</section>
+{% endif %}
+</main>
+{% include 'numerology_signature.html' ignore missing %}
+</body></html>

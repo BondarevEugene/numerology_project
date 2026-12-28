@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from flask import abort, current_app, g, redirect, render_template, request, url_for
+from flask import abort, current_app, g, redirect, render_template, request, session, url_for
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS num_email_address (
@@ -44,7 +44,7 @@ CREATE INDEX IF NOT EXISTS num_email_event_user_time ON num_email_event(user_id,
 CREATE INDEX IF NOT EXISTS num_email_event_target_time ON num_email_event(target, created);
 CREATE INDEX IF NOT EXISTS num_email_event_time ON num_email_event(created);
 """
-KINDS = {"verification": "Подтверждение адреса", "portrait": "Личный портрет", "book": "Книга развития", "recovery": "Восстановление доступа"}
+KINDS = {"duo_invite": "Приглашение для двоих", "verification": "Подтверждение адреса", "portrait": "Личный портрет", "book": "Книга развития", "recovery": "Восстановление доступа"}
 STATES = {"pending": "Запрос обрабатывается", "accepted": "Принято почтовым сервисом",
           "rejected": "Не принято почтовым сервисом", "unknown": "Результат неизвестен"}
 RESULTS = {
@@ -286,6 +286,8 @@ def register(app, db):
                         result = "wrong"
             else:
                 abort(400)
+            if result == "verified" and session.get("duo_pending"):
+                return redirect(url_for("duo_join"), 303)
             return redirect(url_for("cabinet_email", result=result), code=303)
         with conn:
             conn.execute("DELETE FROM num_email_challenge WHERE user_id=? AND expiration<=?", (uid, now))
