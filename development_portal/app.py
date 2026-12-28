@@ -547,6 +547,11 @@ def create_app(settings=None):
                 url_for("cabinet" if app.config["SUITE_ENABLED"] else "graph"), code=303
             )
         error = None
+        campaign = None
+        if app.config["SUITE_ENABLED"]:
+            from marketing import signup_campaign
+
+            campaign = signup_campaign(request.form if request.method == "POST" else request.args)
         if request.method == "POST":
             login = request.form.get("login", "").strip().lower()
             password = request.form.get("password", "")
@@ -567,6 +572,11 @@ def create_app(settings=None):
                             "INSERT INTO account (login, password_hash) VALUES (?, ?)",
                             (login, generate_password_hash(password)),
                         )
+                        if app.config["SUITE_ENABLED"]:
+                            from marketing import record_registration
+
+                            accepted = request.form.getlist("marketing_consent") == ["1"]
+                            record_registration(db(), cur.lastrowid, campaign if accepted else None)
                     response=sign_in(cur.lastrowid)
                     if app.config["SUITE_ENABLED"]:
                         from notification_preferences import locale
@@ -579,7 +589,7 @@ def create_app(settings=None):
                 except sqlite3.IntegrityError:
                     error = "Этот логин уже занят."
         return render_template(
-            "portal.html", view="register", error=error
+            "portal.html", view="register", error=error, signup_campaign=campaign,
         ), 400 if error else 200
 
     @app.route("/login", methods=["GET", "POST"])
@@ -876,6 +886,7 @@ def create_app(settings=None):
         from legal_center import register as register_legal
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
+        from marketing import register as register_marketing
         from news_campaigns import register as register_news_campaigns
         from notification_preferences import register as register_notifications
         from numerology_admin import register as register_admin
@@ -924,6 +935,7 @@ def create_app(settings=None):
         register_library(app, db)
         register_discovery(app, db)
         register_commerce(app, db)
+        register_marketing(app, db)
         register_account_security(app, db, sign_in)
         register_technical_api(app, db)
         register_footer(app, db)

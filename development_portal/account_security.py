@@ -48,6 +48,7 @@ NOTICE = {
     "cancelled": "Запрос отменён.",
     "password": "Пароль изменён, остальные сеансы завершены.",
     "sessions": "Другие сеансы завершены.",
+    "marketing-withdrawn": "Связь аккаунта с кампанией удалена. Анонимные счётчики не изменились.",
     "limited": "Слишком много попыток. Попробуйте через несколько минут.",
 }
 
@@ -112,6 +113,7 @@ def export_account(conn, uid):
         "route", "numerology_reading", "change_goal", "change_review", "daily_focus_entry", "lila_game",
         "personality_checkin", "personality_experiment", "reflection_entry", "profile_ipip", "profile_ipip_draft",
         "profile_preferences", "num_library_save", "self_discovery_day", "numerology_observation",
+        "num_marketing_acquisition",
         "personality_map_selection", "num_email_address", "num_data_request",
     }
     output = {
@@ -240,6 +242,8 @@ def register(app, db, sign_in):
                     if request.form.get("confirm")!="1":
                         abort(400)
                     data=export_account(conn,uid)
+                elif action=="marketing-withdraw":
+                    conn.execute("DELETE FROM num_marketing_acquisition WHERE user_id=?", (uid,))
                 elif action=="delete-request":
                     if _owner_uid(db)==uid or request.form.get("confirm")!="1":
                         abort(400)
@@ -253,6 +257,8 @@ def register(app, db, sign_in):
                 # Change the current session's epoch only after committing; copied old cookies expire.
                 session["recovery_epoch"]=epoch
                 return redirect(url_for("account_security",result=action),303)
+            if action=="marketing-withdraw":
+                return redirect(url_for("account_security",result="marketing-withdrawn"),303)
             if action=="export":
                 response=app.response_class(json.dumps(data,ensure_ascii=False,indent=2),mimetype="application/json")
                 response.headers["Content-Disposition"]='attachment; filename="Numerology-my-data.json"'
@@ -260,7 +266,10 @@ def register(app, db, sign_in):
             return redirect(url_for("account_security",result="requested" if action=="delete-request" else "cancelled"),303)
         pending=db().execute("SELECT status FROM num_data_request WHERE user_id=? AND status IN ('pending','reviewed')",(uid,)).fetchone()
         return render_template("account_security.html",recovery=False,message=NOTICE.get(request.args.get("result")),
-                               pending=pending,owner=_owner_uid(db)==uid)
+                               pending=pending,owner=_owner_uid(db)==uid,
+                               marketing_linked=bool(db().execute(
+                                   "SELECT 1 FROM num_marketing_acquisition WHERE user_id=?", (uid,)
+                               ).fetchone()))
 
     @app.post("/admin/data-requests")
     def admin_data_request():

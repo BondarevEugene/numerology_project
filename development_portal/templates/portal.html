@@ -94,13 +94,25 @@
       <a class="quiet" href="{{ url_for('home') }}">← На главную</a>
       <p class="eyebrow">◇ &nbsp; ЛИЧНОЕ ПРОСТРАНСТВО</p>
       <h1>{{ ('Создай личный кабинет' if suite_enabled else 'Начни свой маршрут') if view == 'register' else ('Войди в кабинет' if suite_enabled else 'Вернись к маршруту') }}</h1>
-      {% if view == "register" %}<p>Для закрытого доступа нужны только логин, пароль и выданный код. Дату рождения и данные Telegram не просим.</p>{% if suite_enabled %}<aside><p>{{notification_copy.registration}}</p><nav aria-label="{{notification_copy.language}}">{% for code in ['ru','uk','en'] %}<a href="{{url_for('register',lang=code)}}"{% if code==notification_lang %} aria-current="page"{% endif %}>{{code|upper}}</a> &nbsp;{% endfor %}</nav></aside>{% endif %}{% endif %}
+      {% if view == "register" %}<p>Для закрытого доступа нужны только логин, пароль и выданный код. Дату рождения и данные Telegram не просим.</p>{% if suite_enabled %}<aside><p>{{notification_copy.registration}}</p><nav aria-label="{{notification_copy.language}}">{% for code in ['ru','uk','en'] %}<a href="{{url_for('register',lang=code,utm_source=signup_campaign.source,utm_campaign=signup_campaign.slug) if signup_campaign else url_for('register',lang=code)}}"{% if code==notification_lang %} aria-current="page"{% endif %}>{{code|upper}}</a> &nbsp;{% endfor %}</nav></aside>{% endif %}{% endif %}
       {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
       <form class="fields" method="post">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <label>Логин<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" required></label>
         <label>Пароль<input type="password" name="password" autocomplete="{{ 'new-password' if view == 'register' else 'current-password' }}" minlength="12" maxlength="128" required></label>
         {% if view == "register" %}<label>Код пилота<input type="password" name="invite" autocomplete="off" minlength="16" maxlength="128" required></label>{% if suite_enabled %}<input type="hidden" name="notification_lang" value="{{notification_lang}}">{% endif %}{% endif %}
+        {% if view == "register" and suite_enabled and signup_campaign %}
+        <input type="hidden" name="utm_source" value="{{signup_campaign.source}}">
+        <input type="hidden" name="utm_campaign" value="{{signup_campaign.slug}}">
+        <label><input type="checkbox" name="marketing_consent" value="1">
+          {% if notification_lang == 'uk' %}Дозволяю зберегти код кампанії у моєму акаунті для зведеної статистики реєстрацій і покупок — необов’язково.
+          {% elif notification_lang == 'en' %}Allow storing the campaign code in my account for aggregate signup and purchase statistics — optional.
+          {% else %}Разрешаю сохранить код кампании в моём аккаунте для сводной статистики регистраций и покупок. Необязательно.{% endif %}
+        </label>
+        <p class="fine">{% if notification_lang == 'uk' %}Без рекламних cookie, розсилок або передачі ідентифікаторів. Дозвіл можна відкликати у розділі безпеки.
+        {% elif notification_lang == 'en' %}No advertising cookies, marketing messages or sharing of account identifiers. Withdraw permission in Security.
+        {% else %}Без рекламных cookie, рассылок или передачи идентификаторов. Разрешение можно отозвать в разделе безопасности.{% endif %}</p>
+        {% endif %}
         <button class="primary">{{ ('Создать аккаунт' if suite_enabled else 'Создать мой маршрут') if view == 'register' else 'Войти' }} <span aria-hidden="true">↗</span></button>
         {% if suite_enabled and view == "login" %}<a class="quiet" href="{{ url_for('password_recovery') }}">Забыл пароль →</a>{% endif %}
       </form>
