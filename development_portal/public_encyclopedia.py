@@ -18,6 +18,8 @@ from scientific_profile import RUSSIAN, SCORING, SOURCE
 from decision_lenses import decision_lenses
 from situation_cases import BY_CASE, CASES
 from situation_library import BY_TOPIC, TOPICS, search_cases
+from learning_collections import PUBLIC_ENDPOINTS as LEARNING_ENDPOINTS
+from learning_collections import register as register_learning
 
 DIGITS = tuple(range(1, 10))
 # Same cell arrangement as the existing cabinet matrix; illustrative counts
@@ -35,6 +37,7 @@ PUBLIC_ENDPOINTS = (
     "public_encyclopedia_case",
     "public_encyclopedia_practice",
     "public_encyclopedia_evidence",
+    *LEARNING_ENDPOINTS,
 )
 PAGE_SIZE = 12
 # Independent verification pointers, not citations supporting numerology.
@@ -163,7 +166,7 @@ def _number_orbit():
 
 def register(app, db):
     """GET-only public education on the integrated suite, never access db()."""
-    del db
+    register_learning(app, db)
 
     def display(view, *, title, description, **context):
         if not app.config.get("SUITE_ENABLED"):

@@ -12,7 +12,7 @@ def test_search_and_no_implicit_tracking(tmp_path):
     client = Client(app, Response)
     result = client.get("/learn/search")
     assert result.status_code == 200
-    assert "Найдено: 272" in result.text  # 9 + 72 + 188 + 3
+    assert "Найдено: 372" in result.text  # 9 + 72 + 188 + 3 + 100
     assert result.headers["X-Robots-Tag"] == "noindex, nofollow"
     assert result.headers.get("Set-Cookie") is None
     for path, fragment in [

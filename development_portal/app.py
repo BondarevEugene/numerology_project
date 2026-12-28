@@ -180,6 +180,8 @@ def create_app(settings=None):
             request.max_content_length = 32768
         if request.endpoint in {"admin_knowledge", "admin_portrait_catalog"}:
             request.max_content_length = 128_000
+        elif request.endpoint == "learning_editor":
+            request.max_content_length = 96_000
         elif request.endpoint == "numerology_admin_articles":
             request.max_content_length = 24_000
         elif request.endpoint == "editorial_edit":
@@ -932,6 +934,7 @@ def create_app(settings=None):
             from xml.etree.ElementTree import Element, SubElement, tostring
 
             from numerology_admin import feature_enabled, published_articles
+            from learning_collections import sitemap_paths as learning_sitemap_paths
             from situation_cases import CASES
 
             from legal_content import DOCS
@@ -941,6 +944,7 @@ def create_app(settings=None):
                 paths += ["/learn", "/learn/matrix", "/learn/evidence", "/learn/practice",
                           "/learn/situations", "/articles"]
                 paths += [f"/learn/numbers/{n}" for n in range(1, 10)]
+                paths += learning_sitemap_paths()
                 paths += [f"/learn/situations/{case.id}" for case in CASES]
                 paths += [url_for("public_article", slug=row["slug"]) for row in published_articles(db)]
             if app.config["NUMEROLOGY_ATLAS_ENABLED"] and feature_enabled(db, "atlas"):
