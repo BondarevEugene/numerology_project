@@ -6,7 +6,14 @@
 .pm h2{font-size:clamp(2rem,5vw,3.3rem)}.pm h3{font-size:clamp(1.5rem,3vw,2rem)}.pm h4{font-size:.83rem;font-weight:650;color:var(--pm-muted);margin:1.1rem 0 .5rem}
 .pm p{margin:.45rem 0 .75rem}.pm-muted,.pm-note,.pm-intro p:not(.pm-kicker){color:var(--pm-muted);font-size:.92rem}
 .pm-action,.pm-secondary{display:inline-flex;justify-content:center;align-items:center;gap:10px;min-height:44px;border-radius:8px;text-decoration:none;font-weight:650;padding:.7rem 1rem;line-height:1.4}
-.pm-action{background:var(--pm-accent);color:#102822;border:1px solid var(--pm-accent)}.pm-secondary{border:1px solid var(--pm-line);color:var(--pm-ink)}
+/* These controls are also used outside .pm (journal, reflection and routes).
+   Resolve each token locally so a missing component scope never hides a button. */
+.pm-action{background:var(--pm-accent,var(--num-teal,#a5d8c8));color:#102822;border:1px solid var(--pm-accent,var(--num-teal,#a5d8c8))}
+.pm-secondary{background:var(--num-well,#172322);border:1px solid var(--pm-line,var(--num-rule,#718e89));color:var(--pm-ink,var(--num-ink,#e8efec))}
+.pm-action:hover,.pm-action:focus-visible{background:#b9e9dc;color:#102822;border-color:#b9e9dc}
+.pm-secondary:hover,.pm-secondary:focus-visible{background:#29434a;color:#f3eee6;border-color:var(--num-teal,#a5d8c8)}
+.pm-action:focus-visible,.pm-secondary:focus-visible{outline:2px solid var(--num-brass,#ddbd87);outline-offset:3px}
+.pm-action:disabled,.pm-secondary:disabled{background:#29383d;color:#bdc9ca;border-color:#617575;cursor:not-allowed}
 .pm-link{display:inline-flex;align-items:center;min-height:44px;color:var(--pm-accent);text-decoration:none;border-bottom:1px solid transparent;font-weight:600;line-height:1.3}
 .pm-link:hover,.pm-link:focus-visible{border-bottom-color:var(--pm-accent)}.pm a:focus-visible,.pm button:focus-visible,.pm summary:focus-visible,.pm select:focus-visible{outline:2px solid var(--pm-brass);outline-offset:3px}
 .pm-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--pm-line);border-top:0;border-radius:0 0 18px 18px;overflow:hidden;background:#121c1c;margin-bottom:1rem}

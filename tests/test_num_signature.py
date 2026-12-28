@@ -46,3 +46,19 @@ def test_brand_across_public_and_private_pages(tmp_path):
     root = Path(__file__).resolve().parents[1]
     assert (root/"development_portal/templates/numerology_signature.html").read_bytes() == (
         root/"numerology_project/templates/numerology_signature.html").read_bytes()
+
+
+def test_shared_personality_actions_have_visible_unscoped_fallback():
+    root = Path(__file__).resolve().parents[1] / "development_portal"
+    css = (root / "static/personality-map.css").read_text()
+    # The diary and its sibling pages use pm-action without a .pm ancestor.
+    diary = (root / "templates/self_discovery.html").read_text()
+    assert 'class="pm-action" name="action" value="journal_save"' in diary
+    assert "background:var(--pm-accent,var(--num-teal,#a5d8c8))" in css
+    assert "color:var(--pm-ink,var(--num-ink,#e8efec))" in css
+    assert ".pm-action:focus-visible,.pm-secondary:focus-visible" in css
+    # Entrance animations must never dim text of active controls.
+    portrait_css = (root / "static/numerology-portrait.css").read_text()
+    atlas_css = (root / "static/numerology-atlas.css").read_text()
+    assert "@keyframes np-appear{from{transform:" in portrait_css
+    assert "@keyframes na-rise{from{transform:" in atlas_css
