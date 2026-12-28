@@ -13,6 +13,19 @@ GROUPS = {
     "explore":"Исследуй","contact":"Обратная связь","social":"Социальные сети",
     "information":"Информация","account":"Личный кабинет","support":"Служба поддержки","legal":"Правовая информация",
 }
+LEGACY_LEGAL = [
+    ("legal","Политика конфиденциальности","",10,0),("legal","Условия использования","",20,0),
+    ("legal","Оплата и возврат","",30,0),
+]
+LEGAL_LINKS = [
+    ("legal","Политика конфиденциальности","/legal/privacy?lang=ru",10,1),
+    ("legal","Условия использования","/legal/terms?lang=ru",20,1),
+    ("legal","Оплата и возврат","/legal/payments?lang=ru",30,1),
+    ("legal","Cookies и приватность","/legal/cookies?lang=ru",40,1),
+    ("legal","Контакты и реквизиты","/legal/contact?lang=ru",50,1),
+    ("legal","Границы метода","/legal/method?lang=ru",60,1),
+    ("legal","Новости и уведомления","/legal/communications?lang=ru",70,1),
+]
 DEFAULTS = [
     ("explore","Энциклопедия","/learn",10,1),("explore","Журнал","/articles",20,1),
     ("explore","Методы и источники","/learn/evidence",30,1),("explore","Музей чисел","/atlas",40,1),
@@ -26,8 +39,7 @@ DEFAULTS = [
     ("contact","Связь с OmniFactory","https://omnifactory.up.railway.app/studio#contact",5,1),
     ("contact","Телефон","",10,0),("contact","Электронная почта","",20,0),
     ("social","Facebook","",20,0),("social","Instagram","",30,0),("social","YouTube","",40,0),
-    ("legal","Политика конфиденциальности","",10,0),("legal","Условия использования","",20,0),
-    ("legal","Оплата и возврат","",30,0),
+    *LEGAL_LINKS,
 ]
 SCHEMA="""
 CREATE TABLE IF NOT EXISTS num_footer_link (
@@ -35,6 +47,7 @@ CREATE TABLE IF NOT EXISTS num_footer_link (
  href TEXT NOT NULL, position INTEGER NOT NULL, visible INTEGER NOT NULL CHECK(visible IN (0,1))
 );
 CREATE TABLE IF NOT EXISTS num_footer_init (id INTEGER PRIMARY KEY CHECK(id=1));
+CREATE TABLE IF NOT EXISTS num_legal_footer_init (id INTEGER PRIMARY KEY CHECK(id=1));
 """
 
 
@@ -88,6 +101,18 @@ def register(app,db):
         with conn:
             if conn.execute("INSERT OR IGNORE INTO num_footer_init VALUES(1)").rowcount:
                 conn.executemany("INSERT INTO num_footer_link(section,label,href,position,visible) VALUES(?,?,?,?,?)",DEFAULTS)
+            # One additive revision. Only replace the exact, untouched placeholder
+            # set from the original release; never overwrite a customized group.
+            if conn.execute("INSERT OR IGNORE INTO num_legal_footer_init VALUES(1)").rowcount:
+                existing=[tuple(row) for row in conn.execute(
+                    "SELECT section,label,href,position,visible FROM num_footer_link WHERE section='legal' ORDER BY position,id"
+                )]
+                if existing==LEGACY_LEGAL:
+                    for section,label,href,position,visible in LEGAL_LINKS[:3]:
+                        conn.execute("UPDATE num_footer_link SET href=?,visible=? WHERE section=? AND label=? AND position=?",
+                                     (href,visible,section,label,position))
+                    conn.executemany("INSERT INTO num_footer_link(section,label,href,position,visible) VALUES(?,?,?,?,?)",
+                                     LEGAL_LINKS[3:])
         g.pop("db").close()
 
     @app.context_processor

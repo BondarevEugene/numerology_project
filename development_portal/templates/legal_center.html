@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ doc.title if doc else ui.title }} · Numerology</title>
+  <meta name="description" content="{{ doc.summary if doc else ui.notice }}">
+  {% for code in languages %}
+    <link rel="alternate" hreflang="{{ code }}" href="{{ url_for('legal_document',slug=slug,lang=code) if slug else url_for('legal_index',lang=code) }}">
+  {% endfor %}
+  <link rel="stylesheet" href="{{ url_for('static',filename='numerology.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='legal-center.css') }}">
+</head>
+<body class="num-brand">
+<header class="nm-shell nm-header legal-header">
+  <a class="nm-logo" href="/"><span aria-hidden="true">◇</span> NUMEROLOGY</a>
+  <nav aria-label="{{ ui.title }}"><a href="/">{{ ui.home }}</a><a href="/cabinet">{{ ui.cabinet }}</a></nav>
+</header>
+<main class="nm-shell legal-main">
+  <nav class="legal-languages" aria-label="Language">
+    {% for code,label in languages.items() %}
+      <a href="{{ url_for('legal_document',slug=slug,lang=code) if slug else url_for('legal_index',lang=code) }}" lang="{{ code }}" hreflang="{{ code }}"{% if code == lang %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="legal-hero">
+    <p class="nm-eyebrow">◇ &nbsp; NUMEROLOGY / LEGAL</p>
+    {% if doc %}<a class="legal-back" href="{{ url_for('legal_index',lang=lang) }}">← {{ ui.index }}</a>{% endif %}
+    <h1>{{ doc.title if doc else ui.title }}</h1>
+    {% if doc %}<p class="legal-summary">{{ doc.summary }}</p>{% endif %}
+    <p class="legal-revision">{{ ui.revision }} · {{ revision }}</p>
+  </div>
+  <aside class="legal-notice">
+    <strong>{{ ui.status }}</strong><p>{{ ui.notice }}</p>
+  </aside>
+  {% if doc %}
+  <article class="legal-article">
+    <div class="legal-download"><a class="nm-primary" href="{{ url_for('legal_pdf',lang=lang,slug=slug) }}" download>{{ ui.pdf }} ↓</a></div>
+    {% for heading,body in doc.sections %}
+      <section><h2>{{ loop.index }}. {{ heading }}</h2><p>{{ body }}</p></section>
+    {% endfor %}
+    {% if doc.links %}<nav class="legal-reference-links">{% for label,href in doc.links %}<a href="{{ href }}" rel="noreferrer">{{ label }} ↗</a>{% endfor %}</nav>{% endif %}
+    {% if doc.sources %}<section class="legal-sources"><h2>{{ ui.sources }}</h2><ul>{% for key in doc.sources %}<li><a href="{{ source_urls[key] }}" rel="noreferrer">{{ source_labels[key] }} ↗</a></li>{% endfor %}</ul></section>{% endif %}
+    <a class="legal-back" href="{{ url_for('legal_index',lang=lang) }}">← {{ ui.index }}</a>
+  </article>
+  {% else %}
+  <div class="legal-cards">
+    {% for key, entry in docs.items() %}
+      <article class="legal-card"><p class="legal-number">{{ '%02d'|format(loop.index) }}</p><h2>{{ entry.title }}</h2><p>{{ entry.summary }}</p>
+        <div class="legal-card-links"><a href="{{ url_for('legal_document',slug=key,lang=lang) }}">{{ ui.read }} →</a><a href="{{ url_for('legal_pdf',lang=lang,slug=key) }}" download>{{ ui.pdf }} ↓</a></div>
+      </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</main>
+<footer class="nm-shell legal-footer"><a class="nm-logo" href="/">◇ NUMEROLOGY</a><a href="{{ url_for('legal_index',lang=lang) }}">{{ ui.index }}</a><span>{{ ui.copyright }}</span></footer>
+</body>
+</html>

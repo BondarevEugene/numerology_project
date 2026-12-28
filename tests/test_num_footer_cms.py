@@ -16,7 +16,8 @@ def test_footer_links_owner_managed_and_legacy_consistent(tmp_path):
     assert guest.get("/admin/footer").status_code==404
     assert "Telegram · NumerologicsBot" in guest.get("/").text
     assert "Telegram · NumerologicsBot" in guest.get("/numerology/").text
-    assert "Политика конфиденциальности" not in guest.get("/").text
+    assert "Политика конфиденциальности" in guest.get("/").text
+    assert 'href="/legal"' in guest.get("/numerology/").text
     assert owner.post("/register",data={"csrf":csrf(owner,"/register"),"login":"footer-owner",
                  "password":"synthetic-password-123","invite":"footer-fixture-invite"}).status_code==303
     path="/admin/footer"

@@ -842,6 +842,8 @@ def create_app(settings=None):
         from footer_cms import register as register_footer
         from knowledge_admin import register as register_knowledge_admin
         from knowledge_health import register as register_knowledge_health
+        from legal_center import PUBLIC_ENDPOINTS as LEGAL_ENDPOINTS
+        from legal_center import register as register_legal
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
         from numerology_admin import register as register_admin
@@ -891,6 +893,8 @@ def create_app(settings=None):
         register_account_security(app, db, sign_in)
         register_technical_api(app, db)
         register_footer(app, db)
+        register_legal(app)
+        public_endpoints.update(LEGAL_ENDPOINTS)
         public_endpoints.add("library_search")
         feature_routes["library_search"] = "public_library"
         public_endpoints.update(ARTICLE_ENDPOINTS)
@@ -910,7 +914,9 @@ def create_app(settings=None):
             from numerology_admin import feature_enabled, published_articles
             from situation_cases import CASES
 
-            paths = ["/"]
+            from legal_content import DOCS
+
+            paths = ["/", "/legal", *[f"/legal/{slug}" for slug in DOCS["uk"]]]
             if feature_enabled(db, "public_library"):
                 paths += ["/learn", "/learn/matrix", "/learn/evidence", "/learn/practice",
                           "/learn/situations", "/articles"]
