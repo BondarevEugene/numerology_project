@@ -36,4 +36,4 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r telegram_bot/requirements-dev.txt
       - run: PYTHONPATH=telegram_bot python -m pytest -q telegram_bot/tests
-      - run: python -m ruff check telegram_bot/numerology_bot/advice_client.py telegram_bot/numerology_bot/telegram.py telegram_bot/numerology_bot/__main__.py telegram_bot/tests/test_advice_client.py telegram_bot/numerology_bot/news_client.py telegram_bot/tests/test_news_client.py
+      - run: cd telegram_bot && python -m ruff check numerology_bot/advice_client.py numerology_bot/telegram.py numerology_bot/__main__.py tests/test_advice_client.py numerology_bot/news_client.py tests/test_news_client.py

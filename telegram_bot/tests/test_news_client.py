@@ -1,19 +1,43 @@
 """Actual Aiogram dispatcher plus mocked canonical HTTP, never sends Telegram traffic."""
 import asyncio
 import json
+from datetime import UTC, datetime
 
 from aiogram import Bot, Dispatcher
+from aiogram.client.session.base import BaseSession
 from aiogram.methods import (
+    AnswerCallbackQuery,
     SendDocument,
     SendMediaGroup,
     SendMessage,
     SendPhoto,
     SendVideo,
 )
-from aiogram.types import Update
+from aiogram.types import Chat, Message, Update
+
 from numerology_bot import news_client
 from numerology_bot.telegram import Visits, build_router
-from test_telegram_flow import RecordingSession
+
+
+class RecordingSession(BaseSession):
+    def __init__(self):
+        super().__init__()
+        self.calls=[]
+
+    async def close(self):
+        pass
+
+    async def stream_content(self,*args,**kwargs):
+        yield b""
+
+    async def make_request(self,bot,method,timeout=None):
+        self.calls.append(method)
+        if isinstance(method,AnswerCallbackQuery):
+            return True
+        result=Message(message_id=99,date=datetime.now(UTC),chat=Chat(id=20,type="private"),
+                       text=getattr(method,"text",None)).as_(bot)
+        return [result for _ in method.media] if isinstance(method,SendMediaGroup) else result
+
 
 ITEM={"id":19,"slug":"test-news","title":"Новина 👋 <b>literal</b>","summary":"Опис",
       "locale":"uk","published_at":"2026-12-28T01:00:00+00:00","revision":"1a"*8,
