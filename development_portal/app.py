@@ -142,7 +142,6 @@ def create_app(settings=None):
     feature_routes = {
         "daily_focus": "daily_focus", "personality_lab": "personality", "personality_verify": "personality", "self_discovery": "personality",
         "scientific_profile": "scientific_profile", "reflection_point": "reflection",
-        "decision_workshop": "reflection", "decision_sheet": "reflection",
         "change_route": "change_route", "development_vector": "change_route", "cabinet_cycles": "cycles", "numerology_pair": "pair",
         "cabinet_reading": "portrait", "personality_map_portrait": "portrait",
         "lila_home": "lila", "lila_game": "lila", "lila_start": "lila", "lila_action": "lila",
@@ -154,9 +153,7 @@ def create_app(settings=None):
 
     @app.before_request
     def authenticate():
-        if request.endpoint == "decision_sheet":
-            request.max_content_length = 128_000
-        elif request.endpoint in {"reflection_point", "change_route", "self_discovery", "development_vector", "personality_verify"}:
+        if request.endpoint in {"reflection_point", "change_route", "self_discovery", "development_vector", "personality_verify"}:
             request.max_content_length = 24_000
         if request.endpoint == "commerce_webhook":
             request.max_content_length = 32768
@@ -285,17 +282,12 @@ def create_app(settings=None):
             )
             .fetchall()
         )
-        from decision_workshop import milestone_summary
-        from numerology_admin import feature_enabled
         from personality_map import current_map
-
-        decision_milestones = milestone_summary(db(), g.user["id"]) if feature_enabled(db,"reflection") else None
 
         return render_template(
             "numerology_home.html",
             view="cabinet",
             personality=current_map(db(), g.user["id"]),
-            decision_milestones=decision_milestones,
             archived=count,
             linked=linked,
             readings=readings,
@@ -788,7 +780,6 @@ def create_app(settings=None):
         from change_route import register as register_change_route
         from commerce import register as register_commerce
         from daily_focus import register as register_focus
-        from decision_workshop import register as register_decisions
         from development_book import register as register_book
         from development_vector import register as register_vector
         from email_delivery import register as register_email
@@ -820,7 +811,6 @@ def create_app(settings=None):
         register_pair(app, db)
         register_lab(app, db)
         register_reflection(app, db)
-        register_decisions(app, db)
         register_profile(app, db)
         register_situations(app)
         register_book(app, db)

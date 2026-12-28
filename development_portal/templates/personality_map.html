@@ -86,8 +86,6 @@
       <p class="pm-muted">Содержание записей остаётся в личном журнале.</p><a class="pm-link" href="{{ url_for('reflection_point') }}">Открыть журнал →</a><a class="pm-link" href="{{ url_for('situation_library') }}">188 ситуаций для осмысления →</a>
     </article>
   </div>
-  {% if decision_milestones %}<link rel="stylesheet" href="{{ url_for('static',filename='decision-workshop.css') }}">
-  {% set milestones=decision_milestones %}{% set entry=none %}{% include "decision_graph.html" %}{% endif %}
   <article class="pm-panel pm-symbol" id="pm-symbol">
     <p class="pm-kicker">ОТДЕЛЬНЫЙ КОНТУР / СИМВОЛИЧЕСКИЙ ВЗГЛЯД</p>
     <h3>Мой числовой портрет</h3>
