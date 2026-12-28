@@ -69,6 +69,14 @@ class PortalBridge:
             return f"{self.origin}/telegram/login#{token}"
         return None
 
+    async def news_delivery(self,user_id,action="status"):
+        if type(user_id) is not int or not 0<user_id<2**63 or action not in ("status","connect","disconnect"):
+            return None
+        result=await self._call("news-delivery",{"telegram_id":user_id,"action":action})
+        if not result or set(result)!={"status"} or result["status"] not in ("unavailable","not_linked","consent_required","connected","disconnected"):
+            return None
+        return result["status"]
+
     async def notification_preferences(self,user_id,topic=None):
         if type(user_id) is not int or not 0<user_id<2**63 or topic not in (None,"news","reminders","all"):
             return None

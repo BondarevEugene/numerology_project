@@ -174,3 +174,50 @@ def test_notifications_entrypoint_and_unsubscribe(monkeypatch):
         finally:
             await bot.session.close()
     asyncio.run(scenario())
+
+
+def test_notification_delivery_connection_explicit_button(monkeypatch):
+    from numerology_bot.portal_bridge import PortalBridge
+
+    async def scenario():
+        requests=[]
+        connected=False
+        async def call(self,action,payload):
+            nonlocal connected
+            requests.append((action,payload))
+            if action=="notifications":
+                return {"status":"ok","preferences":{"news":"active","reminders":"off"}}
+            if payload["action"]=="connect":
+                connected=True
+            elif payload["action"]=="disconnect":
+                connected=False
+            return {"status":"connected" if connected else "disconnected"}
+        monkeypatch.setattr(PortalBridge,"_call",call)
+        session=RecordingSession()
+        bot=Bot("12345678:"+"x"*35,session=session)
+        dp=Dispatcher()
+        dp.include_router(build_router(frozenset({20}),Visits(),portal_url="https://example.test",
+                                        portal_bridge=PortalBridge("https://example.test","a"*40),campaign_delivery=True))
+        seq=0
+        async def incoming(callback=None):
+            nonlocal seq
+            seq+=1
+            user={"id":20,"is_bot":False,"first_name":"Tester","language_code":"en"}
+            msg={"message_id":4,"date":1700000000,"chat":{"type":"private","id":20},"from":user,"text":"/notifications"}
+            payload={"message":msg}
+            if callback:
+                msg["from"]={"id":12345678,"is_bot":True,"first_name":"Bot"}
+                payload={"callback_query":{"id":str(seq),"from":user,"chat_instance":"fake","data":callback,"message":msg}}
+            await dp.feed_update(bot,Update.model_validate({"update_id":seq,**payload},context={"bot":bot}))
+        try:
+            await incoming()
+            assert not connected and requests[-1]==("news-delivery",{"telegram_id":20,"action":"status"})
+            assert "notifications:delivery:connect" in str(session.calls[-1].reply_markup)
+            await incoming("notifications:delivery:connect")
+            assert connected and requests[-1]==("news-delivery",{"telegram_id":20,"action":"connect"})
+            assert "notifications:delivery:disconnect" in str(session.calls[-1].reply_markup)
+            await incoming("notifications:delivery:disconnect")
+            assert not connected and requests[-1]==("news-delivery",{"telegram_id":20,"action":"disconnect"})
+        finally:
+            await bot.session.close()
+    asyncio.run(scenario())

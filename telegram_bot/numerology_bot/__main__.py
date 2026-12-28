@@ -13,6 +13,7 @@ from numerology_bot.advice_client import AdviceClient, run_delivery
 from numerology_bot.editorial import EditorialCatalog
 from numerology_bot.guide_catalog import GuideCatalog
 from numerology_bot.monitoring import Metrics, MonitorSettings, run_monitor
+from numerology_bot.news_campaign_client import CampaignClient, run_campaign_worker
 from numerology_bot.news_client import NewsClient
 from numerology_bot.personality_v2 import PersonalityCatalog
 from numerology_bot.portal_bridge import PortalBridge
@@ -72,10 +73,13 @@ async def run():
     metrics = Metrics() if monitor_settings else None
     editorial_catalog = EditorialCatalog.from_env()
     daily = AdviceClient.from_env()
+    bridge=PortalBridge.from_env()
+    news=NewsClient.from_env()
+    campaign=CampaignClient.from_env(bridge,news)
     router.include_router(build_router(
         allowed, visits, portal_url=url, stars=StarsPDF(settings, orders, metrics=metrics), metrics=metrics,
-        editorial_catalog=editorial_catalog, guide_catalog=GuideCatalog.from_env(), portal_bridge=PortalBridge.from_env(),
-        personality_catalog=PersonalityCatalog.from_env(), daily=daily, news=NewsClient.from_env(),
+        editorial_catalog=editorial_catalog, guide_catalog=GuideCatalog.from_env(), portal_bridge=bridge,
+        personality_catalog=PersonalityCatalog.from_env(), daily=daily, news=news, campaign_delivery=campaign is not None,
     ))
     async with Bot(token) as bot:
         # Never delete an existing webhook or its updates. A reused token must
@@ -86,6 +90,7 @@ async def run():
         clean = asyncio.create_task(clean_expired(visits, orders))
         monitor = None
         delivery = asyncio.create_task(run_delivery(bot, daily, allowed)) if daily else None
+        news_worker=asyncio.create_task(run_campaign_worker(bot,campaign,allowed)) if campaign and campaign.worker_enabled else None
         if monitor_settings and metrics:
             bot.session.middleware.register(metrics.observe_polling)
             monitor = asyncio.create_task(run_monitor(bot, monitor_settings, metrics))
@@ -94,7 +99,7 @@ async def run():
                                        close_bot_session=False, handle_as_tasks=False)
         finally:
             await editorial_catalog.close()
-            tasks = tuple(task for task in (clean, monitor, delivery) if task is not None)
+            tasks = tuple(task for task in (clean, monitor, delivery, news_worker) if task is not None)
             for task in tasks:
                 task.cancel()
             for task in tasks:

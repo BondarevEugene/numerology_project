@@ -24,6 +24,7 @@
   <input type="checkbox" name="choice" value="{{channel}}:{{topic}}" {% if welcome or state!='off' %}checked{% endif %}>
   <span><b>{{copy[topic]}}</b><small>{{copy.suggested if welcome and state=='off' else copy.ready if state=='pending' and available[channel] else copy[state]}}</small></span>
   </label>{% endfor %}
+  <p class="np-state">{{copy.email_delivery_note if channel=='email' else copy.delivery_note}}</p>
   {% if channel=='email' %}<a href="{{url_for('cabinet_email')}}">{{copy.email_settings}}</a>{% elif bridge_enabled %}<a href="{{url_for('telegram_settings')}}">{{copy.telegram_settings}}</a>{% else %}<small>{{copy.telegram_unavailable}}</small>{% endif %}
 </fieldset>{% endfor %}
 </div>

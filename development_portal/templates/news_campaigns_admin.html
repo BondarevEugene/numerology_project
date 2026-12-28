@@ -1,0 +1,38 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кампании новостей · Numerology</title>
+<link rel="stylesheet" href="{{url_for('static',filename='numerology-admin.css')}}">
+<link rel="stylesheet" href="{{url_for('static',filename='editorial-cms.css')}}">
+<link rel="stylesheet" href="{{url_for('static',filename='news-campaigns.css')}}"></head>
+<body class="na-body"><main class="ec-shell nc">
+<header class="ec-head"><a href="{{url_for('editorial_index')}}">← Редакционная студия</a><span>NUMEROLOGY / NOTIFICATIONS</span><h1>Рассылки новостей</h1><p>Кампании для опубликованных материалов. Аудитория — только подтверждённые, явные подписки. По умолчанию отправка остановлена.</p></header>
+<section class="ec-card"><h2>Состояние доставки</h2>
+<div class="nc-status">
+<article><b>Telegram</b><strong>{{'Отправка разрешена' if running else 'Пауза / запрещено'}}</strong>
+<small>{{'Ключи и bridge настроены' if configured else 'Нужны отдельный worker-токен и ключ шифрования'}}</small><small>{{'Серверное разрешение включено' if env_on else 'Серверное разрешение выключено'}}</small><small>Heartbeat: {{heartbeat_display or 'ещё не подтверждён'}}{% if heartbeat_display and not worker_recent %} · устарел{% endif %}</small><small>Лимит {{cap}} попыток за 24 часа.</small></article>
+<article><b>Email · Brevo Marketing</b><strong>Только подготовка · отправка заблокирована</strong><small>Требуется отдельная маркетинговая настройка: проверка согласий, список контактов и синхронизация отписок. Транзакционная почта PDF/кодов не используется.</small></article>
+</div>
+<form class="ec-form nc-control" method="post"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="action" value="control">
+<button name="enabled" value="0">Поставить всю доставку на паузу</button>
+<label>Для разрешения: ENABLE TELEGRAM<input name="confirm" autocomplete="off" placeholder="ENABLE TELEGRAM"></label><button class="nc-danger" name="enabled" value="1" {% if not configured or not env_on or not worker_recent %}disabled{% endif %}>Разрешить Telegram (реальные отправки)</button></form>
+<p>Разрешение требует серверной переменной, ключей и недавнего heartbeat. Пауза запрещает новые отправки; уже переданная провайдеру доставка не отзывается.</p></section>
+<section class="ec-card"><h2>Подготовить кампанию</h2><div class="nc-grid">
+{% for channel,items in [('telegram',telegram_publications),('email',email_publications)] %}
+<form class="ec-form nc-compose" method="post"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="action" value="prepare"><input type="hidden" name="channel" value="{{channel}}">
+<h3>{{'Telegram' if channel=='telegram' else 'Email · только черновик'}}</h3>
+<label>Опубликованная версия<select name="publication_ref" required>{% for item in items %}<option value="{{item.slug}}|{{item.publication}}">{{item.locale|upper}} · {{item.title}}</option>{% else %}<option value="">Нет опубликованных версий</option>{% endfor %}</select></label>
+<label>Тема подписки<select name="topic"><option value="news">Новости и полезные материалы</option><option value="reminders">Напоминания о саморефлексии</option></select></label>
+<button>Подготовить без отправки</button></form>{% endfor %}</div></section>
+<section class="ec-card"><h2>Кампании и аудитория</h2>
+{% for campaign in campaigns %}<article class="nc-campaign">
+<div class="nc-heading"><div><span class="ec-badge">{{campaign.channel|upper}} · {{campaign.locale|upper}} · {{campaign.topic}}</span><h3>{{campaign.title}}</h3></div><span class="ec-badge">{{ {'draft':'Черновик','queued':'В очереди','paused':'Пауза','cancelled':'Отменено','complete':'Завершено'}[campaign.state] }}</span></div>
+<p>Версия {{campaign.publication}} · аудитория при подготовке <b>{{campaign.audience_count}}</b>{% if campaign.state=='draft' %} · сейчас готовых {{campaign.current_count}} из {{campaign.active_count}} активных согласий{% endif %}</p>
+{% if simulated==campaign.id %}<p class="nc-notice">Симуляция выполнена локально. Ни одного запроса доставки или сообщения.</p>{% endif %}
+<details><summary>Предпросмотр сообщения (без отправки)</summary><pre>{{campaign.preview}}</pre>{% if campaign.channel=='telegram' %}<small>Кнопка: {{campaign.preview_label}}</small>{% endif %}</details>
+{% if campaign.counts %}<p class="nc-counts">{% for state,count in campaign.counts.items() %}<span>{{{'pending':'В очереди','claimed':'Зарезервировано','sending':'На отправке','sent':'Принято Telegram','failed':'Отказ','blocked':'Чат заблокирован','unknown':'Неясный результат','skipped':'Пропущено'}[state]}}: {{count}}</span>{% endfor %}</p>{% endif %}
+{% if campaign.state in ('draft','queued','paused') %}{% if not campaign.publication_current %}<p class="nc-notice">Версия снята или изменена. Отмените эту кампанию и подготовьте новую опубликованную версию.</p>{% endif %}
+<form class="ec-form nc-actions" method="post"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="{{campaign.id}}">
+{% if campaign.state=='draft' %}<button name="action" value="refresh">Обновить аудиторию</button><button name="action" value="simulate">Симуляция</button>{% if campaign.channel=='telegram' %}<label>Подтверди QUEUE {{campaign.audience_count}}<input name="confirm" autocomplete="off" placeholder="QUEUE {{campaign.audience_count}}"></label><button class="nc-danger" name="action" value="queue" {% if not configured or campaign.audience_count==0 or not campaign.publication_current %}disabled{% endif %}>Поставить в очередь (при разрешении доставит)</button>{% else %}<p class="nc-notice">Email: отправка недоступна до отдельной маркетинговой интеграции.</p>{% endif %}
+{% elif campaign.state=='queued' %}<button name="action" value="pause">Пауза кампании</button>
+{% elif campaign.state=='paused' %}<label>Подтверди RESUME<input name="confirm" autocomplete="off" placeholder="RESUME"></label><button class="nc-danger" name="action" value="resume" {% if not campaign.publication_current %}disabled{% endif %}>Возобновить</button>{% endif %}
+</form><form method="post" class="ec-form nc-actions"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="{{campaign.id}}"><label>Подтверди CANCEL<input name="confirm" autocomplete="off" placeholder="CANCEL"></label><button name="action" value="cancel">Отменить необработанные доставки</button></form>{% endif %}
+</article>{% else %}<p>Нет подготовленных кампаний.</p>{% endfor %}</section></main></body></html>
