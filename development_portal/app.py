@@ -176,6 +176,8 @@ def create_app(settings=None):
     def authenticate():
         if request.endpoint in {"reflection_point", "change_route", "self_discovery", "development_vector", "personality_verify"}:
             request.max_content_length = 24_000
+        if request.endpoint in {"duo_board", "duo_join"}:
+            request.max_content_length = 8192
         if request.endpoint == "commerce_webhook":
             request.max_content_length = 32768
         if request.endpoint in {"admin_knowledge", "admin_portrait_catalog"}:
@@ -281,12 +283,19 @@ def create_app(settings=None):
             if is_suspended(db, uid):
                 session.clear()
                 abort(403)
+        duo_pending = session.get("duo_pending")
+        duo_continue = session.get("duo_continue")
         session.clear()
         session.permanent = True
         session["uid"] = uid
         epoch = recovery_epoch(uid)
         if epoch:
             session["recovery_epoch"] = epoch
+        if app.config["SUITE_ENABLED"] and duo_pending:
+            session["duo_pending"] = duo_pending
+            return redirect(url_for("duo_join"), 303)
+        if app.config["SUITE_ENABLED"] and duo_continue:
+            return redirect(url_for("duo_board"), 303)
         return redirect(
             url_for("cabinet" if app.config["SUITE_ENABLED"] else "graph"), code=303
         )
@@ -563,6 +572,8 @@ def create_app(settings=None):
                         from notification_preferences import locale
                         session["notification_welcome"]=True
                         session["notification_locale"]=locale(request.form.get("notification_lang"))
+                        if response.location in {url_for("duo_join"), url_for("duo_board")}:
+                            return response
                         return redirect(url_for("notification_preferences"),303)
                     return response
                 except sqlite3.IntegrityError:
@@ -861,6 +872,7 @@ def create_app(settings=None):
         from knowledge_admin import register as register_knowledge_admin
         from knowledge_health import register as register_knowledge_health
         from legal_center import PUBLIC_ENDPOINTS as LEGAL_ENDPOINTS
+        from duo import register as register_duo
         from legal_center import register as register_legal
         from library_workspace import register as register_library
         from lila_portal import register as register_lila
@@ -916,6 +928,7 @@ def create_app(settings=None):
         register_technical_api(app, db)
         register_footer(app, db)
         register_legal(app)
+        register_duo(app, db)
         public_endpoints.update(LEGAL_ENDPOINTS)
         public_endpoints.add("library_search")
         feature_routes["library_search"] = "public_library"

@@ -130,6 +130,8 @@ def export_account(conn, uid):
         "SELECT o.reference,o.product,o.amount_minor,o.currency,o.state,o.created,o.paid_at,s.birth "
         "FROM num_commerce_order o JOIN num_commerce_subject s ON s.reference=o.reference AND s.user_id=o.user_id "
         "WHERE o.user_id=?", (uid,))]
+    from duo import export_mine
+    output["records"]["duo"] = export_mine(conn, uid)
     return output
 
 

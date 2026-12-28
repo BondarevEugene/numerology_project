@@ -134,3 +134,6 @@
 
 !development_portal/legal_center.py
 !development_portal/legal_content.py
+
+!development_portal/duo.py
+!development_portal/duo_copy.py

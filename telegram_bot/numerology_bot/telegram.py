@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import gettempdir
+from urllib.parse import urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 from aiogram import F, Router
@@ -259,8 +260,14 @@ def pair_keys(visit: Visit, url: str | None, *, result=False) -> InlineKeyboardM
         if visit.lang == "ru" and visit.pair_consent and visit.pair_result is not None else []
     )
     if result:
+        duo = []
+        if url:
+            parts = urlsplit(url)
+            labels = {"ru": "Пригласить мою цифровую половину", "uk": "Запросити мою цифрову половинку", "en": "Invite my digital other half"}
+            duo = [[InlineKeyboardButton(text=labels[visit.lang], url=urlunsplit((parts.scheme, parts.netloc, "/cabinet/duo", "lang=" + visit.lang, "")))]]
         return _keyboard([
             *pdf_actions,
+            *duo,
             [_button("🗂 " + local["choose"], marker + "choose")],
             [_button("🔄 " + local["restart"], "menu:pair")],
             *portal_row(visit.lang, url),
