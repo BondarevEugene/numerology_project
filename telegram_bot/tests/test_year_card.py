@@ -5,10 +5,11 @@ from datetime import date
 from aiogram import Bot, Dispatcher
 from aiogram.methods import SendDocument, SendMessage
 from aiogram.types import Update
+from test_telegram_flow import RecordingSession
+
 from numerology_bot.engine import calculate
 from numerology_bot.telegram import MAIN_CHOICES, Visits, build_router
 from numerology_bot.year_card import campaign_year, phase_for
-from test_telegram_flow import RecordingSession
 
 
 def test_year_deeplink_and_current_reading():
