@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{w.title}} · Numerology</title><meta name="description" content="{{w.intro}}">
+<link rel="stylesheet" href="{{url_for('static',filename='numerology.css')}}">
+<link rel="stylesheet" href="{{url_for('static',filename='year-explorer.css')}}">
+<link rel="stylesheet" href="{{url_for('static',filename='numerology-signature.css')}}">
+</head>
+<body class="num-brand ye-body">
+<header class="nm-shell nm-header">
+<a class="nm-logo" href="{{url_for('home')}}">◇ NUMEROLOGY</a>
+<nav aria-label="Language"><a href="{{url_for('home')}}">{{w.home}}</a>
+{% for l in ('ru','uk','en') %}<a href="{{url_for('year_explorer',lang=l,source=origin or None)}}" {% if l==lang %}aria-current="page"{% endif %}>{{l|upper}}</a>{% endfor %}</nav>
+</header>
+<main class="nm-shell ye-main">
+<div class="ye-intro"><p class="ye-kicker">NUMEROLOGY / CYCLE STUDIO</p><h1>{{w.title}} <em>{{card.year if card else selected_year}}</em></h1><p>{{w.intro}}</p></div>
+{% if error %}<p class="ye-error" role="alert">{{w.error}}</p>{% endif %}
+<section class="ye-grid">
+<article class="ye-panel">
+<form method="post" class="ye-form" action="{{url_for('year_preview',lang=lang,source=origin or None)}}">
+<div class="ye-inputs"><label>{{w.day}}<input type="number" inputmode="numeric" min="1" max="31" name="day" required autocomplete="off" placeholder="17"></label>
+<label>{{w.month}}<select name="month" required>{% for m in months %}<option value="{{loop.index}}">{{loop.index}} · {{m}}</option>{% endfor %}</select></label>
+<label>{{w.year}}<select name="year">{% for y in years %}<option value="{{y}}" {% if y==selected_year %}selected{% endif %}>{{y}}</option>{% endfor %}</select></label></div>
+<button type="submit" class="ye-primary">{{w.make}} ↗</button>
+</form><p class="ye-small">{{w.privacy}}</p>
+{% if card %}
+<div class="ye-result"><p class="ye-kicker">{{copy[1]}} · {{card.year}}</p><h2><b>{{card.phase}}</b> {{copy[5][card.phase-1]}}</h2><p>{{copy[6][card.phase-1]}}</p>
+<h3>{{w.months}}</h3><div class="ye-months">{% for m in card.months %}<div><small>{{months[loop.index0]}}</small><strong>{{m}}</strong></div>{% endfor %}</div>
+<details><summary>{{copy[0]}}</summary><p>{{copy[3]}}</p><p>{{copy[4]}}</p></details>
+<p class="ye-small">{{w.sharing}}</p>
+<div class="ye-actions"><a class="ye-primary" href="{{url_for('year_story_image',year=card.year,phase=card.phase,lang=lang,download=1)}}">{{w.download}} ↓</a>
+<a class="ye-outline" href="{{share}}" rel="noreferrer">{{w.share}} ↗</a></div></div>
+{% endif %}
+<div class="ye-actions">
+{% if account %}<a href="{{url_for('cabinet_cycles')}}">{{w.cabinet}} →</a>{% else %}<a href="{{signup}}">{{w.signup}} →</a>{% endif %}
+{% if feature_flags.get('public_library',true) %}<a href="{{url_for('public_encyclopedia_home')}}">{{w.read}} →</a>{% endif %}<a href="{{bot_link}}" rel="noreferrer">{{w.bot}} ↗</a></div>
+</article>
+{% if card %}<figure class="ye-preview"><img src="{{url_for('year_story_image',year=card.year,phase=card.phase,lang=lang)}}" alt="{{copy[1]}} {{card.year}} · {{card.phase}} · {{copy[5][card.phase-1]}}" width="1080" height="1920"></figure>
+{% else %}<div class="ye-orbit" aria-hidden="true"><div><span>✧</span><b>{{selected_year}}</b><small>1 — 9</small></div></div>{% endif %}
+</section>
+<section class="ye-panel ye-tools"><div><p class="ye-kicker">01 / 02</p><h2>{{w.tools}}</h2><p>{{w.tools_intro}}</p><form method="post" class="ye-form" action="{{url_for('number_preview',lang=lang,source=origin or None)}}">
+<label>{{w.digits}}<input type="text" name="digits" inputmode="numeric" pattern="[0-9]{1,12}" maxlength="12" autocomplete="off" required placeholder="128"></label><button class="ye-primary">{{w.reduce}}</button></form><p class="ye-small">{{w.method}}</p></div>
+<div><p class="ye-kicker">02 / 02</p><h2>{{w.repeated}}</h2><p>{{w.repeated_intro}}</p><form class="ye-repeats" method="post" action="{{url_for('number_preview',lang=lang,source=origin or None)}}">{% for item in repeated %}<button name="digits" value="{{item}}">{{item}}</button>{% endfor %}</form></div>
+{% if number %}<div class="ye-number-result" role="status"><p class="ye-kicker">{{w.result}}</p><strong>{{number|join(' → ')}}</strong>{% if feature_flags.get('public_library',true) %}<a href="{{url_for('public_encyclopedia_number',number=number[-1])}}">{{w.article}} ↗</a>{% endif %}</div>{% endif %}</section>
+<aside class="ye-notice">ⓘ {{w.notice}}</aside>
+</main>
+{% include "numerology_signature.html" %}
+</body></html>

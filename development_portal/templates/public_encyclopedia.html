@@ -15,7 +15,7 @@
   <a class="nm-logo" href="{{ url_for('home') }}"><span aria-hidden="true">◇</span> NUMEROLOGY</a>
   <nav aria-label="Главное меню">
     <a href="{{ url_for('public_encyclopedia_home') }}" aria-current="page">Энциклопедия</a>
-    <a href="/articles">Статьи</a>
+    <a href="/articles">Статьи</a>{% if feature_flags.get("cycles",true) %}<a href="{{url_for('year_explorer')}}">Мой год</a>{% endif %}
     <a href="{{ url_for('library_search') }}">Поиск</a>
     {% if atlas_enabled %}<a href="/atlas">Музей чисел</a>{% endif %}
     {% if g.user %}<a href="{{ url_for('cabinet') }}">Кабинет</a>{% endif %}
