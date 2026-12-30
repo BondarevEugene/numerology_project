@@ -21,6 +21,7 @@
 <small>Для саморефлексии и развлечения. Не диагноз, не прогноз и не психологический тест.</small></div>
 {% include "numerology_orbit.html" %}
 </section>
+{% if feature_flags.get("cycles",true) %}<section class="nw-worlds"><a class="nw-card nw-cycles" href="{{url_for('year_explorer')}}"><div class="nw-card-copy"><span>ЛИЧНЫЙ ГОД · БЕСПЛАТНО</span><h3>Мой год</h3><p>Тема года и 12 месяцев. Создай красивую карточку для Stories без регистрации.</p><b>Создать карточку →</b></div></a></section>{% endif %}
 {% if feature_flags.get("public_library",true) %}
 <section class="nw-worlds" aria-labelledby="nw-learn-title">
   <div class="nw-section-title"><p class="nm-eyebrow">БИБЛИОТЕКА · БЕЗ РЕГИСТРАЦИИ</p><h2 id="nw-learn-title">Пространство открытий</h2><p>От символов к вопросам, от вопросов к собственным действиям. Читай, сравнивай и пробуй.</p></div>

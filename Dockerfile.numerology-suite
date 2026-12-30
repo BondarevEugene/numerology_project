@@ -24,6 +24,8 @@ COPY numerology_project/static/hr_v82.css ./numerology_project/static/
 COPY numerology_project/static/fonts/DejaVuSans.ttf ./numerology_project/static/fonts/
 COPY numerology_project/static/images/vitruvian.png ./numerology_project/static/images/
 RUN PYTHONPATH=/app/telegram_bot python -c "from numerology_bot.localized_catalog import DRAFT_ROOT, ROOT, _approved; [_approved(DRAFT_ROOT, locale, ROOT) for locale in ('uk','en')]"
+COPY telegram_bot/numerology_bot/year_card.py ./telegram_bot/numerology_bot/
+COPY development_portal/year_explorer.py ./development_portal/
 COPY development_portal/marketing.py development_portal/duo.py development_portal/duo_copy.py ./development_portal/
 COPY development_portal/legal_center.py development_portal/legal_content.py ./development_portal/
 USER 65534:65534

@@ -176,6 +176,8 @@ def create_app(settings=None):
     def authenticate():
         if request.endpoint in {"reflection_point", "change_route", "self_discovery", "development_vector", "personality_verify"}:
             request.max_content_length = 24_000
+        if request.endpoint in {"year_preview", "number_preview"}:
+            request.max_content_length = 1024
         if request.endpoint in {"duo_board", "duo_join"}:
             request.max_content_length = 8192
         if request.endpoint == "commerce_webhook":
@@ -219,6 +221,8 @@ def create_app(settings=None):
             "telegram_issue", "advice_service", "notification_preferences_bridge", "news_delivery_endpoint", "news_campaign_worker", "news_email_unsubscribe",
             "numerology_admin_api_features",
             "commerce_api_update", "commerce_webhook", "commerce_return",
+            # Read-only calculations; no session or record mutation.
+            "year_preview", "number_preview",
         }:
             expected = session.get("csrf", "")
             supplied = request.form.get("csrf", "")
@@ -233,7 +237,7 @@ def create_app(settings=None):
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Content-Type-Options"] = "nosniff"
         indexable = (app.config["SUITE_ENABLED"] and request.method in {"GET", "HEAD"}
-                     and request.endpoint in public_endpoints and request.endpoint != "library_search" and not request.args
+                     and request.endpoint in public_endpoints and request.endpoint not in {"library_search", "year_story_image"} and not request.args
                      and response.status_code == 200 and not g.user)
         response.headers["X-Robots-Tag"] = "index, follow" if indexable else "noindex, nofollow"
         if indexable and request.endpoint not in {"sitemap", "robots"}:
@@ -906,9 +910,17 @@ def create_app(settings=None):
         from self_discovery import register as register_discovery
         from situation_library import register as register_situations
         from technical_api import register as register_technical_api
+        from year_explorer import IMAGE_ENDPOINT, PREVIEW_ENDPOINTS
+        from year_explorer import PUBLIC_ENDPOINTS as YEAR_ENDPOINTS
+        from year_explorer import register as register_year
 
         register_lila(app, db)
         register_cycles(app, db)
+        register_year(app)
+        public_endpoints.update(YEAR_ENDPOINTS)
+        public_endpoints.update(PREVIEW_ENDPOINTS)
+        public_endpoints.add(IMAGE_ENDPOINT)
+        feature_routes.update({endpoint: "cycles" for endpoint in (*YEAR_ENDPOINTS, *PREVIEW_ENDPOINTS, IMAGE_ENDPOINT)})
         register_pair(app, db)
         register_lab(app, db)
         register_reflection(app, db)
@@ -965,6 +977,8 @@ def create_app(settings=None):
             from legal_content import DOCS
 
             paths = ["/", "/legal", *[f"/legal/{slug}" for slug in DOCS["uk"]]]
+            if feature_enabled(db, "cycles"):
+                paths.append("/year")
             if feature_enabled(db, "public_library"):
                 paths += ["/learn", "/learn/matrix", "/learn/evidence", "/learn/practice",
                           "/learn/situations", "/articles"]

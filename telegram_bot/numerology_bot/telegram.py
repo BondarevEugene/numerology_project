@@ -68,6 +68,8 @@ from numerology_bot.portrait_report import PortraitReport, load_report
 from numerology_bot.report import details, summary
 from numerology_bot.social_knowledge import SocialCatalog
 from numerology_bot.stars_flow import MESSAGES, StarsPDF
+from numerology_bot.year_card import LABEL as YEAR_LABEL
+from numerology_bot.year_card import campaign_year, phase_for, story_card
 
 WELCOME = "◇ NUMEROLOGY\n\nОбери мову · Выбери язык · Choose a language"
 CLOSED = "Пілот закритий · Пилот закрыт · Private pilot"
@@ -107,13 +109,13 @@ NAV_LOOKUP = {
 }
 MAIN_CHOICES = {
     "ru": (("🧠 Разбор по дате", "🧪 Как я действую"), ("🤝 Совместимость", "◇ NUMEROLOGY"),
-           ("🌐 Язык", "❔ Помощь")),
+           ("🌐 Язык", "❔ Помощь"), ("◇ Мой год",)),
     "uk": (("🧠 Розбір за датою", "🧪 Як я дію"), ("🤝 Сумісність", "◇ NUMEROLOGY"),
-           ("🌐 Мова", "❔ Допомога")),
+           ("🌐 Мова", "❔ Допомога"), ("◇ Мій рік",)),
     "en": (("🧠 Birth-date reading", "🧪 How I act"), ("🤝 Compatibility", "◇ NUMEROLOGY"),
-           ("🌐 Language", "❔ Help")),
+           ("🌐 Language", "❔ Help"), ("◇ My year",)),
 }
-MAIN_ACTIONS = (("create", "practice"), ("pair", "portal"), ("language", "help"))
+MAIN_ACTIONS = (("create", "practice"), ("pair", "portal"), ("language", "help"), ("year",))
 for _locale, _rows in MAIN_CHOICES.items():
     for _labels, _actions in zip(_rows, MAIN_ACTIONS, strict=True):
         for _label, _action in zip(_labels, _actions, strict=True):
@@ -665,8 +667,37 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                                  link_preview_options=LinkPreviewOptions(is_disabled=True))
         return True
 
+    year_words = {
+        "ru": ("Тема года и 12 месяцев. Карточка для Stories без полного дня рождения.",
+               "Рассчитать на сайте", "Карточка по текущему расчёту", "Сначала открой личный расчёт."),
+        "uk": ("Тема року й 12 місяців. Картка для Stories без повної дати народження.",
+               "Розрахувати на сайті", "Картка за поточним розрахунком", "Спочатку відкрий особистий розрахунок."),
+        "en": ("Yearly theme and 12 months. A Stories card without a full birth date.",
+               "Calculate on the website", "Card from current reading", "Open a personal reading first."),
+    }
+
+    def year_link(lang):
+        if not url:
+            return None
+        parts = urlsplit(url)
+        return urlunsplit((parts.scheme, parts.netloc, "/year", f"lang={lang}&source=telegram", ""))
+
+    async def show_year(message, user_id, lang):
+        words = year_words[lang]
+        visit = visits.get(user_id)
+        rows = []
+        if year_link(lang):
+            rows.append([InlineKeyboardButton(text=words[1], url=year_link(lang))])
+        if visit and visit.profile and not visit.sample and not visit.pair_mode:
+            rows.append([_button(words[2], "annual:" + visit.nonce)])
+        await message.answer(f"{YEAR_LABEL[lang]} {campaign_year()}\n\n{words[0]}",
+                             reply_markup=_keyboard(rows) if rows else None)
+
     async def run_menu(message: Message, user_id: int, lang: str, action: str):
         current = visits.get(user_id)
+        if action == "year":
+            await show_year(message, user_id, lang)
+            return
         if action in {"start", "language"}:
             visits.forget(user_id)
             await message.answer(WELCOME, reply_markup=languages())
@@ -747,8 +778,39 @@ def build_router(allowed: frozenset[int] | None, visits: Visits, *, portal_url: 
                 code = await portal_bridge.claim(payload[1][5:], message.from_user.id) if portal_bridge else None
                 await message.answer(words[0].format(code) if code else words[1])
                 return
+            if len(payload) == 2 and payload[1] == "year":
+                await show_year(message, message.from_user.id, bridge_locale(message))
+                return
             visits.forget(message.from_user.id)
             await message.answer(WELCOME, reply_markup=languages())
+
+    @router.message(Command("year"), F.chat.type == "private")
+    async def year_command(message: Message):
+        if await access(message):
+            await show_year(message, message.from_user.id, bridge_locale(message))
+
+    @router.callback_query(F.data.startswith("annual:"))
+    async def annual_card(query: CallbackQuery):
+        if not await accessible_query(query):
+            return
+        visit = visits.get(query.from_user.id)
+        if (not visit or not visit.profile or visit.sample or visit.pair_mode
+                or query.data != "annual:" + visit.nonce):
+            lang = visit.lang if visit else "en"
+            await query.answer(year_words[lang][3], show_alert=True)
+            return
+        await query.answer()
+        year = campaign_year()
+        birth = visit.profile.birth
+        phase = phase_for(birth.day, birth.month, year)
+        data = await asyncio.to_thread(story_card, visit.lang, year, phase)
+        link = year_link(visit.lang)
+        markup = _keyboard([[InlineKeyboardButton(text=year_words[visit.lang][1], url=link)]]) if link else None
+        await query.message.answer_document(
+            BufferedInputFile(data, f"Numerology-{year}-{phase}.png"),
+            caption=f"{YEAR_LABEL[visit.lang]} {year} · {phase}\n{cycle.COPY[visit.lang][4]}",
+            reply_markup=markup,
+        )
 
     @router.message(Command("portal"), F.chat.type == "private")
     async def linked_portal(message: Message):
